@@ -7,21 +7,24 @@
  * @return {Array<*>} Fila canonica lista para setValues().
  */
 function translateStelOrderRecord(record, kind) {
-  const amount = normalizeMvpNumber(record.amount, record["total-amount"]);
-  const signedTotal = kind === "refunds" ? -Math.abs(amount) : Math.abs(amount);
+  const rawTotal = Math.abs(normalizeMvpNumber(record.amount, record["total-amount"]));
+  const rawTax = kind === "expenses" ? 0 : Math.abs(normalizeMvpNumber(record["tax-total-amount"], 0));
+  const rawBase = kind === "expenses" ? rawTotal : rawTotal - rawTax;
+  const sign = kind === "refunds" ? -1 : 1; // Los abonos invierten el signo de todos los importes
+  const finalTotal = rawTotal * sign;
+  const finalTax = rawTax * sign;
+  const finalBase = rawBase * sign;
   const date = normalizeMvpDate(record.date || record["payment-term-date"] || record["utc-last-modification-date"]);
   const paymentDate = normalizeMvpDate(record["payment-date"]);
   const dueDate = normalizeMvpDate(record["payment-term-date"]);
-  const tax = kind === "expenses" ? 0 : normalizeMvpNumber(record["tax-total-amount"], 0);
-  const base = kind === "expenses" ? Math.abs(amount) : signedTotal - (kind === "refunds" ? -Math.abs(tax) : Math.abs(tax));
   return [
     String(record.id == null ? "" : record.id),
     String(record["full-reference"] || record.reference || ""),
     date,
     String(record.concept || record.description || record.title || ""),
-    base,
-    kind === "expenses" ? 0 : (kind === "refunds" ? -Math.abs(tax) : Math.abs(tax)),
-    signedTotal,
+    finalBase,
+    finalTax,
+    finalTotal,
     paymentDate,
     dueDate,
     canonicalPaidState(record),

@@ -1,7 +1,7 @@
 /** Catálogo único de textos visibles. */
 const UI_TEXT = Object.freeze({
   menu: Object.freeze({
-    main: "Panel financiero",
+    main: "Dashboard",
     install: "Instalar",
     sync: "Sincronizar proveedor activo",
     dashboard: "Actualizar Dashboard",
