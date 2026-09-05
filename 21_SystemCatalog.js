@@ -62,7 +62,8 @@ const SYSTEM_MENU = Object.freeze({
     Object.freeze({ textKey: "dashboard", handler: "refreshDashboard" })
   ]),
   superadmin: Object.freeze([
-    Object.freeze({ textKey: "reset", handler: "uiResetData" })
+    Object.freeze({ textKey: "reset", handler: "uiResetData" }),
+    Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem" })
   ])
 });
 

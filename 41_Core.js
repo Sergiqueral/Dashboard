@@ -30,6 +30,28 @@ function syncProvider() {
 }
 
 /**
+ * Elimina fisicamente las hojas y credenciales del sistema. No toca hojas externas.
+ * @return {boolean} True al finalizar el borrado.
+ */
+function uninstallSystem() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const managedNames = Object.values(CONFIG.sheets);
+
+  const allSheets = ss.getSheets();
+  const externalSheets = allSheets.filter(sheet => !managedNames.includes(sheet.getName()));
+  if (externalSheets.length === 0) ss.insertSheet(); // Salvavidas: Google exige al menos una hoja
+
+  allSheets.forEach(sheet => {
+    if (managedNames.includes(sheet.getName())) ss.deleteSheet(sheet);
+  });
+
+  const provider = getProvider();
+  deleteSysProperty(provider.apiKeyProperty);
+  deleteSysProperty(provider.baseUrlProperty);
+  return true;
+}
+
+/**
  * Crea las hojas gestionadas y prepara sus cabeceras.
  * @return {Spreadsheet} Libro activo preparado.
  */

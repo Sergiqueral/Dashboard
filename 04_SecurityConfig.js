@@ -9,5 +9,6 @@ const SECURITY_CONFIG = Object.freeze({
 
 const PROTECTED_ACTIONS = Object.freeze({
   RESET_DATA: Object.freeze({ label: "Limpiar datos ", destructive: true }),
-  INSTALL: Object.freeze({ label: "Instalar sistema", destructive: true })
+  INSTALL: Object.freeze({ label: "Instalar sistema", destructive: true }),
+  UNINSTALL: Object.freeze({ label: "Desinstalar sistema", destructive: true })
 });

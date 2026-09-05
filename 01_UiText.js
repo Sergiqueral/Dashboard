@@ -6,7 +6,8 @@ const UI_TEXT = Object.freeze({
     sync: "Sincronizar proveedor activo",
     dashboard: "Actualizar Dashboard",
     superadmin: "Superadmin",
-    reset: "Limpiar datos "
+    reset: "Limpiar datos ",
+    uninstall: "Desinstalar sistema"
   }),
   dialogs: Object.freeze({
     installTitle: "Instalar",
@@ -22,7 +23,11 @@ const UI_TEXT = Object.freeze({
     resetTitle: "Limpiar datos ",
     resetPrompt: "Se borrarán únicamente los datos gestionados por el . Las hojas externas se conservarán. Escribe: BORRAR DATOS ",
     resetDoneTitle: "Datos  eliminados",
-    resetDoneMessage: "Solo se limpiaron hojas gestionadas por el ."
+    resetDoneMessage: "Solo se limpiaron hojas gestionadas por el .",
+    uninstallTitle: "Desinstalar sistema",
+    uninstallPrompt: "Esta acción ELIMINARÁ todas las hojas del sistema, el histórico y las credenciales. Tus hojas personales se conservarán. Escribe: DESINSTALAR",
+    uninstallDoneTitle: "Sistema desinstalado",
+    uninstallDoneMessage: "El framework ha sido eliminado. Tus hojas personales están intactas."
   }),
   errors: Object.freeze({
     syncInProgress: "Ya existe una sincronización en curso.",
