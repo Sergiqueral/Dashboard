@@ -6,28 +6,29 @@
  * @return {boolean} True si la instalacion termina correctamente.
  */
 function runInstallation() {
-  const ui = SpreadsheetApp.getUi();
-  const provider = getProvider();
-  const credentials = getProviderCredentials(provider, { persist: false });
-  const surplus = findMvpSurplusSheets();
-  const message = buildInstallationPlan(provider, surplus);
-  if (ui.alert("Instalacion del sistema", message, ui.ButtonSet.YES_NO) !== ui.Button.YES) return false;
+  return requireSuperadmin(() => {
+    validateSystemCatalog();
+    const provider = getProvider();
+    const credentials = getProviderCredentials(provider, { persist: false });
+    const surplus = findMvpSurplusSheets();
+    const message = buildInstallationPlan(provider, surplus);
+    if (!uiConfirm("Instalacion del sistema", message)) return false;
 
-  if (surplus.length > 0 && ui.alert(
-    "Hojas gestionadas sobrantes",
-    `Se pueden eliminar estas hojas gestionadas: ${surplus.join(", ")}. Esta accion no se aplica a hojas externas. ¿Continuar?`,
-    ui.ButtonSet.YES_NO
-  ) === ui.Button.YES) {
-    deleteMvpSurplusSheets(surplus);
-  }
+    if (surplus.length > 0 && uiConfirm(
+      "Hojas gestionadas sobrantes",
+      `Se pueden eliminar estas hojas gestionadas: ${surplus.join(", ")}. Esta accion no se aplica a hojas externas. ¿Continuar?`
+    )) {
+      deleteMvpSurplusSheets(surplus);
+    }
 
-  persistMvpCredentials(provider, credentials);
-  ensureSheets();
-  populateSystem();
-  applyMvpSheetPolicy();
-  refreshDashboard();
-  ui.alert("Instalacion completada", `Proveedor validado: ${provider.label}. El sistema esta listo para sincronizar.`, ui.ButtonSet.OK);
-  return true;
+    persistMvpCredentials(provider, credentials);
+    ensureSheets();
+    populateSystem();
+    applyMvpSheetPolicy();
+    refreshDashboard();
+    uiShowInfo("Instalacion completada", `Proveedor validado: ${provider.label}. El sistema esta listo para sincronizar.`);
+    return true;
+  });
 }
 
 function buildInstallationPlan(provider, surplus) {

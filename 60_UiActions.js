@@ -27,19 +27,44 @@ function uiConfirm(title, prompt) {
   return response === ui.Button.YES;
 }
 
-function uiSyncProvider() {
+/** Muestra una notificación temporal abajo a la derecha. Falla silenciosamente si no hay UI activa. */
+function uiShowToast(message, title = "", timeoutSeconds = 5) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (ss && ss.toast) ss.toast(message, title, timeoutSeconds);
+  } catch (error) {
+    // Contexto headless, ignoramos el toast
+  }
+}
+
+/** Muestra un cuadro de diálogo informativo con un botón OK. Falla silenciosamente si no hay UI activa. */
+function uiShowInfo(title, message) {
   const ui = getSafeUi();
-  if (!ui) return false;
+  if (ui) ui.alert(title, message, ui.ButtonSet.OK);
+}
+
+/**
+ * Muestra un cuadro de diálogo solicitando texto al usuario.
+ * @return {PromptResponse|null} La respuesta, o null si es headless.
+ */
+function uiAskText(title, prompt) {
+  const ui = getSafeUi();
+  if (!ui) return null;
+  return ui.prompt(title, prompt, ui.ButtonSet.OK_CANCEL);
+}
+
+function uiSyncProvider() {
+  if (!getSafeUi()) return false;
   try {
     const prepared = syncProvider();
-    SpreadsheetApp.getActiveSpreadsheet().toast(
+    uiShowToast(
       Text(UI_TEXT.toasts.syncComplete, { records: prepared.totalRecords, provider: prepared.providerLabel || "proveedor activo" }),
       UI_TEXT.toasts.syncTitle,
       STYLES.toastSeconds
     );
     return prepared;
   } catch (error) {
-    ui.alert("Error de sincronización", error.message, ui.ButtonSet.OK);
+    uiShowInfo("Error de sincronización", error.message);
     return false;
   }
 }
@@ -48,10 +73,10 @@ function uiSyncProvider() {
 function uiResetData() {
   return withSuperadmin("RESET_DATA", () => {
     const ui = getSafeUi();
-    const answer = ui.prompt(UI_TEXT.dialogs.resetTitle, UI_TEXT.dialogs.resetPrompt, ui.ButtonSet.OK_CANCEL);
-    if (answer.getSelectedButton() !== ui.Button.OK || answer.getResponseText().trim() !== "BORRAR DATOS") return false;
+    const answer = uiAskText(UI_TEXT.dialogs.resetTitle, UI_TEXT.dialogs.resetPrompt);
+    if (!answer || answer.getSelectedButton() !== ui.Button.OK || answer.getResponseText().trim() !== "BORRAR DATOS") return false;
     clearManagedData();
-    ui.alert(UI_TEXT.dialogs.resetDoneTitle, UI_TEXT.dialogs.resetDoneMessage, ui.ButtonSet.OK);
+    uiShowInfo(UI_TEXT.dialogs.resetDoneTitle, UI_TEXT.dialogs.resetDoneMessage);
     return true;
   });
 }
@@ -73,13 +98,12 @@ function withSuperadmin(actionKey, callback) {
     return false;
   }
 
-  const response = ui.prompt(
+  const response = uiAskText(
     UI_TEXT.dialogs.authorizationTitle,
-    Text(UI_TEXT.dialogs.authorizationPrompt, { action: policy.label }),
-    ui.ButtonSet.OK_CANCEL
+    Text(UI_TEXT.dialogs.authorizationPrompt, { action: policy.label })
   );
 
-  if (response.getSelectedButton() !== ui.Button.OK) return false;
+  if (!response || response.getSelectedButton() !== ui.Button.OK) return false;
 
   const expectedPassword = getSysProperty(
     SECURITY_CONFIG.superadminPasswordProperty,
@@ -87,9 +111,14 @@ function withSuperadmin(actionKey, callback) {
   );
 
   if (response.getResponseText() !== expectedPassword) {
-    ui.alert(UI_TEXT.dialogs.accessDeniedTitle, UI_TEXT.dialogs.accessDeniedMessage, ui.ButtonSet.OK);
+    uiShowInfo(UI_TEXT.dialogs.accessDeniedTitle, UI_TEXT.dialogs.accessDeniedMessage);
     return false;
   }
 
   return callback();
+}
+
+/** Azucar sobre withSuperadmin para proteger el flujo de instalacion. */
+function requireSuperadmin(callback) {
+  return withSuperadmin("INSTALL", callback);
 }
