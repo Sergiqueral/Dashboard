@@ -1,5 +1,5 @@
 /**
- * 00_Config.gs
+ * 00_Config.js
  * Contratos y configuracion comun del sistema.
  * No accede a servicios Apps Script, secretos, proveedores ni UI.
  *
@@ -8,7 +8,7 @@
  * - declarar el catalogo unico de nombres y posiciones de hojas;
  * - declarar limites tecnicos comunes de lectura.
  *
- * La seguridad vive en 15_SecurityConfig.gs y cada tercero en su adaptador.
+ * La seguridad vive en 04_SecurityConfig.js y cada tercero en su adaptador.
  */
 const SHEET_CATALOG = Object.freeze([
   Object.freeze({ key: "config", name: "Ajustes", order: 1, profile: "config", tabColorKey: "config", headerTemplate: "config", bodyTemplate: "configuration", visible: true, protected: false }),

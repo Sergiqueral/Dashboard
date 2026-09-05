@@ -1,5 +1,5 @@
 /**
- * 18_SystemProperties.gs
+ * 05_SystemProperties.gs
  * Wrapper atómico para el almacenamiento de propiedades del script.
  */
 

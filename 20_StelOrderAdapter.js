@@ -1,5 +1,5 @@
 /**
- * 02_StelOrderAdapter.gs
+ * 20_StelOrderAdapter.js
  * Adaptador de lectura de Stel Order para el contrato minimo del .
  * Solo traduce payloads: no escribe hojas ni conoce la UI.
  */

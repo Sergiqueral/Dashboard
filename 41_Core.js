@@ -1,5 +1,5 @@
 /**
- * 01_Core.gs
+ * 41_Core.js
  * Punto de entrada de Apps Script para construir el menu del libro.
  * La autorizacion de acciones sensibles se delega a withSuperadmin().
  */

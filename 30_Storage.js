@@ -1,5 +1,5 @@
 /**
- * 03_Storage.gs
+ * 30_Storage.js
  * Persiste el resultado preparado reemplazando solo filas de datos.
  * Las cabeceras se mantienen y la operacion no toca hojas externas.
  * @param {{sales: Array, purchases: Array, refunds: Array, expenses: Array}} data Datos canonicos.
