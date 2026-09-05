@@ -47,7 +47,7 @@ function findMvpSurplusSheets() {
   const managedNames = Object.values(CONFIG.sheets);
   return ss.getSheets()
     .map(sheet => sheet.getName())
-    .filter(name => name.startsWith("[Sistema ") && !managedNames.includes(name));
+    .filter(name => name.startsWith(CONFIG.sheetPrefix) && !managedNames.includes(name));
 }
 
 function deleteMvpSurplusSheets(names) {
@@ -77,10 +77,10 @@ function applyMvpSheetPolicy() {
     else sheet.hideSheet();
     if (definition.protected) {
       const protections = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
-      if (protections.some(protection => protection.getDescription() === "Hoja gestionada por el sistema")) return;
+      if (protections.some(protection => protection.getDescription() === CONFIG.protectionSignature)) return;
       const protection = sheet.protect();
       protection.setWarningOnly(true);
-      protection.setDescription("Hoja gestionada por el sistema");
+      protection.setDescription(CONFIG.protectionSignature);
     }
   });
 }

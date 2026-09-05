@@ -33,5 +33,7 @@ const CONFIG = Object.freeze({
   retryBaseMs: 1000,
   retryMaxMs: 10000,
   executionBudgetMs: 300000,
+  sheetPrefix: "[Sistema ",
+  protectionSignature: "Hoja gestionada por el sistema",
   sheets: SHEET_NAMES
 });

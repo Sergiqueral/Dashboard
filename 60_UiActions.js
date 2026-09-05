@@ -16,6 +16,17 @@ function getSafeUi() {
   }
 }
 
+/**
+ * Muestra un diálogo de confirmación (Sí/No).
+ * @return {boolean} True si el usuario pulsa YES, false si cancela o es headless.
+ */
+function uiConfirm(title, prompt) {
+  const ui = getSafeUi();
+  if (!ui) return false; // Bloqueo seguro ante triggers/ejecuciones headless
+  const response = ui.alert(title, prompt, ui.ButtonSet.YES_NO);
+  return response === ui.Button.YES;
+}
+
 function uiSyncProvider() {
   const ui = getSafeUi();
   if (!ui) return false;
