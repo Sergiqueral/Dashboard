@@ -8,6 +8,10 @@
 function runInstallation() {
   return requireSuperadmin(() => {
     validateSystemCatalog();
+    const chosenProviderId = uiSelectProvider();
+    if (!chosenProviderId) return false; // Fail-fast si cancela o la eleccion es invalida
+    setSysProperty(CONFIG.activeProviderProperty, chosenProviderId);
+
     const provider = getProvider();
     const credentials = getProviderCredentials(provider, { persist: false });
     const surplus = findMvpSurplusSheets();

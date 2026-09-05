@@ -133,3 +133,26 @@ function withSuperadmin(actionKey, callback) {
 function requireSuperadmin(callback) {
   return withSuperadmin("INSTALL", callback);
 }
+
+/**
+ * Muestra los proveedores disponibles y pide al usuario que elija uno.
+ * @return {string|null} El ID del proveedor elegido o null si cancela o la eleccion es invalida.
+ */
+function uiSelectProvider() {
+  const providers = Object.values(MVP_PROVIDER_ADAPTERS);
+  if (providers.length === 1) return providers[0].id; // Autoseleccion: evita friccion si solo hay un proveedor
+
+  const ui = getSafeUi();
+  if (!ui) return null;
+
+  const menuText = providers.map((provider, index) => `${index + 1}. ${provider.label}`).join("\n");
+  const response = uiAskText("Proveedor de Datos", `Selecciona el proveedor de datos introduciendo su número:\n\n${menuText}`);
+  if (!response || response.getSelectedButton() !== ui.Button.OK) return null;
+
+  const selectedProvider = providers[parseInt(response.getResponseText().trim(), 10) - 1];
+  if (!selectedProvider) {
+    uiShowInfo("Selección inválida", "El número introducido no corresponde a ningún proveedor.");
+    return null;
+  }
+  return selectedProvider.id;
+}
