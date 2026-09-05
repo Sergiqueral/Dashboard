@@ -1,0 +1,193 @@
+/** Catalogos declarativos del sistema: hojas, menus y constructores. */
+
+const DATA_SHEET_FORMATS = Object.freeze([
+  Object.freeze({ headers: ["Fecha documento", "Fecha pago", "Vencimiento"], pattern: STYLES.dateFormat }),
+  Object.freeze({ headers: ["Base", "IVA", "Total"], pattern: STYLES.numberFormat })
+]);
+
+const SYSTEM_HEADER_TEMPLATES = Object.freeze({
+  none: Object.freeze({ headerRows: 0, dataStartRow: 1, frozenRows: 0, filter: false, colorFromTab: false }),
+  table: Object.freeze({ headerRows: 1, dataStartRow: 2, frozenRows: 1, filter: true, colorFromTab: true }),
+  config: Object.freeze({ headerRows: 1, dataStartRow: 2, frozenRows: 1, filter: false, colorFromTab: true }),
+  log: Object.freeze({ headerRows: 1, dataStartRow: 2, frozenRows: 1, filter: true, colorFromTab: true })
+});
+
+const SYSTEM_HEADER_SCHEMAS = Object.freeze({
+  config: Object.freeze(["Parametro", "Valor"]),
+  data: Object.freeze([
+    "ID registro", "Referencia", "Fecha documento", "Concepto", "Base", "IVA", "Total",
+    "Fecha pago", "Vencimiento", "Pagado", "Tercero", "Categoria", "Estado", "Proveedor"
+  ]),
+  dashboard: Object.freeze([]),
+  log: Object.freeze(["Fecha", "Resultado", "Accion", "Registros", "Duracion ms", "Detalles"])
+});
+
+const SYSTEM_COLUMN_WIDTHS = Object.freeze({
+  config: Object.freeze({ Parametro: 180, Valor: 300 }),
+  data: Object.freeze({
+    "ID registro": 110, Referencia: 120, "Fecha documento": 110, Concepto: 220,
+    Base: 100, IVA: 100, Total: 100, "Fecha pago": 110, Vencimiento: 110,
+    Pagado: 90, Tercero: 180, Categoria: 140, Estado: 110, Proveedor: 160
+  }),
+  log: Object.freeze({ Fecha: 150, Resultado: 100, Accion: 220, Registros: 100, "Duracion ms": 110, Detalles: 400 })
+});
+
+const LOG_FIELD_MAPPINGS = Object.freeze({
+  Fecha: "timestamp",
+  Resultado: "result",
+  Accion: "action",
+  Registros: "records",
+  "Duracion ms": "durationMs",
+  Detalles: "details"
+});
+
+const SYSTEM_SHEET_PROFILES = Object.freeze({
+  config: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.config, format: "config", gridlines: true, formats: [] }),
+  dashboard: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.dashboard, format: "dashboard", gridlines: false, formats: [] }),
+  data: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.data, format: "data", gridlines: false, formats: DATA_SHEET_FORMATS }),
+  log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [] })
+});
+
+const SYSTEM_SHEETS = Object.freeze(SHEET_CATALOG.map(definition => Object.freeze(Object.assign(
+  {},
+  definition,
+  SYSTEM_SHEET_PROFILES[definition.profile],
+  { tabColor: STYLES.tabColors[definition.tabColorKey], builder: buildConfiguredSheet }
+))));
+
+const SYSTEM_MENU = Object.freeze({
+  main: Object.freeze([
+    Object.freeze({ textKey: "install", handler: "install" }),
+    Object.freeze({ textKey: "sync", handler: "uiSyncProvider" }),
+    Object.freeze({ textKey: "dashboard", handler: "refreshDashboard" })
+  ]),
+  superadmin: Object.freeze([
+    Object.freeze({ textKey: "reset", handler: "uiResetData" })
+  ])
+});
+
+function getSystemSheetDefinitions() {
+  return SYSTEM_SHEETS.slice().sort((left, right) => left.order - right.order);
+}
+
+function getSystemDataHeaders() {
+  return SYSTEM_HEADER_SCHEMAS.data;
+}
+
+function validateSystemCatalog() {
+  const keys = SHEET_CATALOG.map(definition => definition.key);
+  const names = SYSTEM_SHEETS.map(definition => definition.name);
+  const orders = SYSTEM_SHEETS.map(definition => definition.order);
+  if (new Set(keys).size !== keys.length) throw new Error("Hay claves de hojas del sistema duplicadas.");
+  if (new Set(names).size !== names.length) throw new Error("Hay nombres de hojas del sistema duplicados.");
+  if (new Set(orders).size !== orders.length) throw new Error("Hay posiciones de hojas del sistema duplicadas.");
+  if (SHEET_CATALOG.some(definition => !SYSTEM_SHEET_PROFILES[definition.profile] || !definition.tabColorKey)) {
+    throw new Error("Cada hoja debe declarar un perfil y color de pestaña.");
+  }
+  if (SYSTEM_SHEETS.some(definition => !definition.builder || !Array.isArray(definition.headers))) {
+    throw new Error("Cada hoja del sistema debe declarar constructor y cabeceras.");
+  }
+  return true;
+}
+
+function getSystemSheetByKey(key) {
+  const definition = SYSTEM_SHEETS.find(item => item.key === key);
+  if (!definition) throw new Error(`Hoja del sistema no declarada: ${key}.`);
+  return definition;
+}
+
+function ensureSystemSheet(definition, spreadsheet) {
+  let sheet = spreadsheet.getSheetByName(definition.name);
+  const created = !sheet;
+  if (created) sheet = spreadsheet.insertSheet(definition.name);
+  definition.builder(sheet, definition, { created });
+  return sheet;
+}
+
+function buildConfiguredSheet(sheet, definition) {
+  const options = arguments[2] || {};
+  const template = getHeaderTemplate(definition.headerTemplate);
+  applyBodyTemplate(sheet, definition, options);
+  if (template.headerRows > 0 && definition.headers.length > 0) applyConfiguredHeader(sheet, definition, template);
+  applyConfiguredFormats(sheet, definition);
+  if (definition.tabColor) sheet.setTabColor(definition.tabColor);
+  if (typeof definition.gridlines === "boolean") sheet.setHiddenGridlines(definition.gridlines);
+  if (typeof definition.frozenRows === "number") sheet.setFrozenRows(definition.frozenRows);
+  applyConfiguredPosition(sheet, definition);
+  applyConfiguredFilter(sheet, definition);
+  applyConfiguredColumnWidths(sheet, definition);
+  return sheet;
+}
+
+function getHeaderTemplate(key) {
+  const template = SYSTEM_HEADER_TEMPLATES[key || "none"];
+  if (!template) throw new Error(`Plantilla de cabecera no declarada: ${key}.`);
+  return template;
+}
+
+function applyConfiguredPosition(sheet, definition) {
+  if (!definition.order || typeof sheet.getParent !== "function") return sheet;
+  const spreadsheet = sheet.getParent();
+  const previous = spreadsheet.getActiveSheet();
+  spreadsheet.setActiveSheet(sheet);
+  spreadsheet.moveActiveSheet(definition.order);
+  if (previous && previous.getSheetId() !== sheet.getSheetId()) spreadsheet.setActiveSheet(previous);
+  return sheet;
+}
+
+function applyConfiguredFormats(sheet, definition) {
+  const template = getHeaderTemplate(definition.headerTemplate);
+  const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
+  (definition.formats || []).forEach(format => {
+    format.headers.forEach(header => {
+      const column = headers.indexOf(header) + 1;
+      if (column > 0) {
+        sheet.getRange(template.dataStartRow, column, Math.max(sheet.getMaxRows() - template.dataStartRow + 1, 1), 1)
+          .setNumberFormat(format.pattern);
+      }
+    });
+  });
+  return sheet;
+}
+
+function applyConfiguredHeader(sheet, definition, template) {
+  const expected = Array.isArray(definition.headers[0]) ? definition.headers : [definition.headers];
+  if (expected.length !== template.headerRows) throw new Error(`La cabecera ${definition.key} no coincide con su plantilla.`);
+  const columnCount = expected[0].length;
+  const current = sheet.getRange(1, 1, template.headerRows, columnCount).getDisplayValues();
+  if (JSON.stringify(current) !== JSON.stringify(expected)) {
+    sheet.getRange(1, 1, template.headerRows, columnCount).setValues(expected);
+  }
+  applyHeaderStyle(
+    sheet.getRange(1, 1, template.headerRows, columnCount),
+    definition.format,
+    template.colorFromTab ? definition.tabColor : undefined
+  );
+  sheet.setFrozenRows(template.frozenRows);
+  return sheet;
+}
+
+function applyConfiguredFilter(sheet, definition) {
+  const template = getHeaderTemplate(definition.headerTemplate);
+  const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
+  if (!template.filter || headers.length === 0 || sheet.getFilter()) return sheet;
+  sheet.getRange(template.dataStartRow - 1, 1, Math.max(sheet.getMaxRows() - template.dataStartRow + 2, 2), headers.length).createFilter();
+  return sheet;
+}
+
+function applyConfiguredColumnWidths(sheet, definition) {
+  const widths = SYSTEM_COLUMN_WIDTHS[definition.profile] || {};
+  const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
+  headers.forEach((header, index) => {
+    if (widths[header]) sheet.setColumnWidth(index + 1, widths[header]);
+  });
+  return sheet;
+}
+
+function createProjectMenu() {
+  const mainMenu = SpreadsheetApp.getUi().createMenu(UI_TEXT.menu.main);
+  SYSTEM_MENU.main.forEach(item => mainMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
+  const superadminMenu = SpreadsheetApp.getUi().createMenu(UI_TEXT.menu.superadmin);
+  SYSTEM_MENU.superadmin.forEach(item => superadminMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
+  mainMenu.addSubMenu(superadminMenu).addToUi();
+}

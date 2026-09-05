@@ -1,0 +1,30 @@
+/**
+ * Reconstruye el Dashboard derivado a partir de las cuatro bases canonicas.
+ * No modifica las hojas de origen y normaliza merges heredados antes de pintar.
+ * @return {Sheet} Hoja Dashboard reconstruida.
+ */
+function refreshDashboard() {
+  validateMvpMetrics();
+  ensureSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const dashboard = ss.getSheetByName(CONFIG.sheets.dashboard);
+  dashboard.getRange(1, 1, dashboard.getMaxRows(), dashboard.getMaxColumns()).breakApart();
+  dashboard.clear();
+  const title = dashboard.getRange(DASHBOARD_LAYOUT.title.range).merge();
+  title.setValue(DASHBOARD_LAYOUT.title.text)
+    .setBackground(STYLES.dashboardTitle.background)
+    .setFontColor(STYLES.dashboardTitle.foreground)
+    .setFontWeight(STYLES.dashboardTitle.weight)
+    .setFontSize(STYLES.dashboardTitle.size);
+  const table = DASHBOARD_LAYOUT.table;
+  const rows = [table.headers, ...MVP_METRICS.map(metric => [metric.label, metric.formula])];
+  dashboard.getRange(table.headerRow, table.labelColumn, rows.length, table.columnCount).setValues(rows);
+  applyHeaderStyle(dashboard.getRange(table.headerRow, table.labelColumn, 1, table.columnCount));
+  MVP_METRICS.forEach((metric, index) => {
+    dashboard.getRange(table.firstDataRow + index, table.valueColumn).setNumberFormat(
+      metric.format === "date" ? STYLES.dateFormat : STYLES.numberFormat
+    );
+  });
+  dashboard.autoResizeColumns(table.labelColumn, table.columnCount);
+  return dashboard;
+}

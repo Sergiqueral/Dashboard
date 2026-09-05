@@ -1,0 +1,110 @@
+/**
+ * 01_Core.gs
+ * Punto de entrada de Apps Script para construir el menu del libro.
+ * La autorizacion de acciones sensibles se delega a withSuperadmin().
+ */
+/**
+ * Sincroniza el proveedor activo bajo DocumentLock y actualiza las salidas derivadas.
+ * @return {Object} Datos preparados y numero total de registros sincronizados.
+ * @throws {Error} Si el bloqueo, la API o la escritura fallan.
+ */
+function syncProvider() {
+  const startedAt = Date.now();
+  const lock = LockService.getDocumentLock();
+  if (!lock.tryLock(1000)) throw new Error(UI_TEXT.errors.syncInProgress);
+  let provider = { label: "proveedor activo" };
+  try {
+    provider = getProvider();
+    const credentials = getProviderCredentials(provider);
+    ensureSheets();
+    const prepared = executeSyncTransaction(provider, credentials);
+    log("OK", `Sincronización ${provider.label}`, prepared.totalRecords, Date.now() - startedAt, "");
+    prepared.providerLabel = provider.label;
+    return prepared;
+  } catch (error) {
+    log("ERROR", `Sincronización ${provider.label}`, 0, Date.now() - startedAt, error.message);
+    throw error;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Crea las hojas gestionadas y prepara sus cabeceras.
+ * @return {Spreadsheet} Libro activo preparado.
+ */
+function ensureSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  validateSystemCatalog();
+  prepareDefaultSheet(ss);
+  getSystemSheetDefinitions().forEach(definition => ensureSystemSheet(definition, ss));
+  const config = ss.getSheetByName(CONFIG.sheets.config);
+  if (config.getLastRow() <= 3) populateSystem();
+  return ss;
+}
+
+/** Reutiliza la hoja vacia predeterminada como Dashboard cuando es seguro. */
+function prepareDefaultSheet(ss) {
+  if (ss.getSheetByName(CONFIG.sheets.dashboard)) return;
+  const sheets = ss.getSheets();
+  if (sheets.length !== 1) return;
+  const defaultSheet = sheets[0];
+  if (isBlankDefaultSheet(defaultSheet, sheets.length)) defaultSheet.setName(CONFIG.sheets.dashboard);
+}
+
+/**
+ * Determina si una hoja es la hoja vacia predeterminada de Google Sheets.
+ * @param {Sheet} sheet Hoja candidata.
+ * @param {number} totalSheets Numero total de hojas del libro.
+ * @return {boolean} True solo si es la unica hoja y sus dimensiones y A1 indican que esta vacia.
+ */
+function isBlankDefaultSheet(sheet, totalSheets) {
+  if (!sheet || totalSheets !== 1) return false;
+  if (sheet.getLastRow() > 1 || sheet.getLastColumn() > 1) return false;
+  return sheet.getRange(1, 1).getDisplayValue() === "";
+}
+
+/**
+ * Limpia de forma selectiva el cuerpo de hojas de datos gestionadas.
+ * El histórico se conserva por defecto y las hojas externas quedan fuera.
+ * @param {string|string[]|null} targetSheets Hojas de datos a limpiar; null limpia todas.
+ * @param {boolean} clearLog Permite limpiar Histórico solo mediante una acción explícita.
+ * @return {boolean} True al finalizar la limpieza.
+ */
+function clearManagedData(targetSheets = null, clearLog = false) {
+  const ss = ensureSheets();
+  const defaultDataSheets = [CONFIG.sheets.sales, CONFIG.sheets.purchases, CONFIG.sheets.refunds, CONFIG.sheets.expenses];
+  const sheetsToClear = targetSheets == null
+    ? defaultDataSheets
+    : Array.isArray(targetSheets) ? targetSheets : [targetSheets];
+  const allowedSheets = new Set(defaultDataSheets);
+  sheetsToClear.forEach(name => {
+    if (!allowedSheets.has(name)) throw new Error(`No se puede limpiar una hoja no gestionada: ${name}.`);
+    const sheet = ss.getSheetByName(name);
+    if (!sheet) return;
+    const definition = SYSTEM_SHEETS.find(item => item.name === name);
+    const dataStartRow = getHeaderTemplate(definition.headerTemplate).dataStartRow;
+    const rows = Math.max(sheet.getLastRow() - dataStartRow + 1, 0);
+    if (rows > 0) sheet.getRange(dataStartRow, 1, rows, getSystemDataHeaders().length).clearContent();
+  });
+  if (targetSheets == null) {
+    ss.getSheetByName(CONFIG.sheets.dashboard).clear();
+    refreshDashboard();
+  }
+  if (clearLog) ss.getSheetByName(CONFIG.sheets.log).clear();
+  return true;
+}
+
+/**
+ * Aplica la cabecera declarativa de una hoja y congela todas sus filas.
+ * La cantidad de filas congeladas procede de headerTemplate.frozenRows.
+ * @param {Sheet} sheet Hoja del sistema.
+ * @param {Object=} definition Definicion declarativa; se resuelve por nombre si falta.
+ */
+function ensureDataHeader(sheet, definition) {
+  const resolved = definition || SYSTEM_SHEETS.find(item => item.name === sheet.getName());
+  if (!resolved) throw new Error(`No existe definición declarativa para ${sheet.getName()}.`);
+  const template = getHeaderTemplate(resolved.headerTemplate);
+  if (template.headerRows === 0 || resolved.headers.length === 0) return sheet;
+  return applyConfiguredHeader(sheet, resolved, template);
+}
