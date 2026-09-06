@@ -549,6 +549,8 @@ function appendFormatRequests_(requests, sheetId, definition, template, maxRows)
 function appendColumnWidthRequests_(requests, sheetId, definition) {
   if (!definition.headers || definition.headers.length === 0) return;
 
+  // ¡AQUÍ ESTABA EL CÓDIGO PERDIDO!
+  const widths = SYSTEM_COLUMN_WIDTHS[definition.profile] || {};
   const headers = Array.isArray(definition.headers[0]) ? definition.headers[definition.headers.length - 1] : definition.headers;
 
   // 1. Detectamos si la hoja lleva filtro según su plantilla
