@@ -151,7 +151,8 @@ function getSystemSheetByKey(key) {
  * Crea la hoja directamente en la posición y dimensiones declaradas.
  * Elimina la necesidad de mover o redimensionar la hoja a posteriori.
  */
-function ensureSystemSheet(definition, spreadsheet) {
+function ensureSystemSheet(definition, spreadsheet, options) {
+  const buildOptions = options || {};
   let sheet = spreadsheet.getSheetByName(definition.name);
   const created = !sheet;
   if (created) {
@@ -160,12 +161,14 @@ function ensureSystemSheet(definition, spreadsheet) {
       columns: definition.columns
     });
   }
-  definition.builder(sheet, definition, { created });
+  definition.builder(sheet, definition, { created, forceReconcile: buildOptions.forceReconcile === true });
   return sheet;
 }
 
 function buildConfiguredSheet(sheet, definition) {
   const options = arguments[2] || {};
+  if (!options.created && !options.forceReconcile && isConfiguredSheet(sheet, definition)) return sheet;
+
   trimSheetToSize(sheet, definition);
   const template = getHeaderTemplate(definition.headerTemplate);
   applyBodyTemplate(sheet, definition, options);
@@ -183,6 +186,16 @@ function buildConfiguredSheet(sheet, definition) {
   if (options.created) applyConfiguredColumnWidths(sheet, definition);
   applyMvpSheetPolicy(sheet, definition);
   return sheet;
+}
+
+/** Comprueba solo la estructura mínima necesaria para evitar una reconciliación remota completa. */
+function isConfiguredSheet(sheet, definition) {
+  const template = getHeaderTemplate(definition.headerTemplate);
+  if (template.headerRows === 0 || definition.headers.length === 0) return true;
+
+  const expected = Array.isArray(definition.headers[0]) ? definition.headers : [definition.headers];
+  const current = sheet.getRange(1, 1, template.headerRows, expected[0].length).getDisplayValues();
+  return JSON.stringify(current) === JSON.stringify(expected);
 }
 
 function applyMvpSheetPolicy(sheet, definition) {
@@ -233,14 +246,13 @@ function applyConfiguredPosition(sheet, definition) {
 function applyConfiguredFormats(sheet, definition) {
   const template = getHeaderTemplate(definition.headerTemplate);
   const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
+  const rowCount = Math.max(sheet.getMaxRows() - template.dataStartRow + 1, 1);
   (definition.formats || []).forEach(format => {
-    format.headers.forEach(header => {
-      const column = headers.indexOf(header) + 1;
-      if (column > 0) {
-        sheet.getRange(template.dataStartRow, column, Math.max(sheet.getMaxRows() - template.dataStartRow + 1, 1), 1)
-          .setNumberFormat(format.pattern);
-      }
-    });
+    const ranges = format.headers
+      .map(header => headers.indexOf(header) + 1)
+      .filter(column => column > 0)
+      .map(column => sheet.getRange(template.dataStartRow, column, rowCount, 1).getA1Notation());
+    if (ranges.length > 0) sheet.getRangeList(ranges).setNumberFormat(format.pattern);
   });
   return sheet;
 }

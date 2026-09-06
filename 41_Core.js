@@ -86,15 +86,17 @@ function cleanupBlankExternalSheets() {
  * @return {Spreadsheet} Libro activo preparado.
  */
 let _sheetsEnsuredThisRun = false;
-function ensureSheets() {
+function ensureSheets(options) {
+  const settings = options || {};
+  const forceReconcile = settings.forceReconcile === true;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  if (_sheetsEnsuredThisRun) return ss;
+  if (_sheetsEnsuredThisRun && !forceReconcile) return ss;
 
   validateSystemCatalog();
   const originalActiveSheet = ss.getActiveSheet();
 
   prepareDefaultSheet(ss);
-  getSystemSheetDefinitions().forEach(definition => ensureSystemSheet(definition, ss));
+  getSystemSheetDefinitions().forEach(definition => ensureSystemSheet(definition, ss, { forceReconcile }));
 
   // Limpieza en línea segura de salvavidas vacíos
   const managedNames = Object.values(CONFIG.sheets);

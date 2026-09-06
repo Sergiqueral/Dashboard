@@ -58,7 +58,7 @@ function performInstallation(intent) {
   const t0 = Date.now();
   removeMvpProtections();
   const t1 = Date.now();
-  ensureSheets(); // Reconciliacion, visibilidad y proteccion en una sola pasada (buildConfiguredSheet)
+  ensureSheets({ forceReconcile: true }); // Reconciliacion completa solo en instalacion/reparacion
   cleanupBlankExternalSheets();
   const t2 = Date.now();
   // Se omite populateSystem() por redundancia
