@@ -230,6 +230,9 @@ function createProjectMenu() {
   const mainMenu = SpreadsheetApp.getUi().createMenu(UI_TEXT.menu.main);
   SYSTEM_MENU.main.forEach(item => mainMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
   const superadminMenu = SpreadsheetApp.getUi().createMenu(UI_TEXT.menu.superadmin);
-  SYSTEM_MENU.superadmin.forEach(item => superadminMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
+  SYSTEM_MENU.superadmin.forEach(item => {
+    if (item.textKey === 'uninstall' && !isSystemInstalled()) return;
+    superadminMenu.addItem(UI_TEXT.menu[item.textKey], item.handler);
+  });
   mainMenu.addSubMenu(superadminMenu).addToUi();
 }
