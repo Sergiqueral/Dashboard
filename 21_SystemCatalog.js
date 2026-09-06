@@ -19,6 +19,7 @@ const SYSTEM_HEADER_SCHEMAS = Object.freeze({
     "Fecha pago", "Vencimiento", "Pagado", "Tercero", "Categoria", "Estado", "Proveedor"
   ]),
   fixed_expenses: Object.freeze(["Activo", "Concepto", "Categoría", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Pago", "Descripción", "Notas Internas"]),
+  recurring_income: Object.freeze(["Activo", "Concepto", "Categoría", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Cobro", "Descripción", "Notas Internas"]),
   dashboard: Object.freeze([]),
   log: Object.freeze(["Fecha", "Resultado", "Accion", "Registros", "Duracion ms", "Detalles"])
 });
@@ -26,6 +27,7 @@ const SYSTEM_HEADER_SCHEMAS = Object.freeze({
 const SYSTEM_COLUMN_WIDTHS = Object.freeze({
   config: Object.freeze({ "Parámetro": 220, "Valor": 250, "Descripción": 400 }),
   fixed_expenses: Object.freeze({ Activo: 70, Concepto: 200, "Categoría": 160, Tercero: 180, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 100, "Importe Base": 110, "% IVA": 80, "% Ret. IRPF": 100, "Importe Total": 120, "Forma de Pago": 150, "Descripción": 250, "Notas Internas": 250 }),
+  recurring_income: Object.freeze({ Activo: 70, Concepto: 200, "Categoría": 160, Tercero: 180, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 100, "Importe Base": 110, "% IVA": 80, "% Ret. IRPF": 100, "Importe Total": 120, "Forma de Cobro": 150, "Descripción": 250, "Notas Internas": 250 }),
   data: Object.freeze({
     "ID registro": 110, Referencia: 120, "Fecha documento": 110, Concepto: 220,
     Base: 100, IVA: 100, Total: 100, "Fecha pago": 110, Vencimiento: 110,
@@ -66,6 +68,7 @@ const SYSTEM_SHEET_PROFILES = Object.freeze({
   dashboard: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.dashboard, format: "dashboard", gridlines: false, formats: [], rows: 20, columns: DASHBOARD_LAYOUT.table.columnCount }),
   data: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.data, format: "data", gridlines: false, formats: DATA_SHEET_FORMATS, rows: 10, columns: SYSTEM_HEADER_SCHEMAS.data.length }),
   fixed_expenses: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.fixed_expenses, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.fixed_expenses.length }),
+  recurring_income: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.recurring_income, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.recurring_income.length }),
   log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [], rows: 10, columns: SYSTEM_HEADER_SCHEMAS.log.length })
 });
 
@@ -429,13 +432,18 @@ function appendConfigBodyRequests_(requests, sheetId, definition, created, optio
 function appendSeededTableRequests_(requests, sheetId, definition, created, options) {
   if (!created || definition.bodyTemplate !== BODY_TEMPLATES.SEEDED_TABLE) return;
 
+  let seeds = [];
+  if (definition.key === "fixed_expenses") seeds = FIXED_EXPENSES_SEEDS;
+  else if (definition.key === "recurring_income") seeds = RECURRING_INCOME_SEEDS;
+  if (seeds.length === 0) return;
+
   const maxRows = Math.max((options && options.metadata && options.metadata.maxRows) || definition.rows, definition.rows);
   const dataStartRowIndex = 1;
   const dataEndRowIndex = maxRows;
   const totalColumnIndex = 10;
 
   requests.push({ updateCells: {
-    rows: FIXED_EXPENSES_SEEDS.map((seed, rowIdx) => ({
+    rows: seeds.map((seed, rowIdx) => ({
       values: seed.map((value, columnIndex) => {
         if (columnIndex === totalColumnIndex && value === "[FORMULA]") {
           const sheetRow = rowIdx + 3;
@@ -472,7 +480,7 @@ function appendSeededTableRequests_(requests, sheetId, definition, created, opti
     { columnIndex: 0, values: ["SÍ", "NO"] },
     { columnIndex: 4, values: ["Mensual", "Trimestral", "Semestral", "Anual", "Variable"] },
     { columnIndex: 5, values: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"] },
-    { columnIndex: 11, values: ["Domiciliación bancaria", "Transferencia", "Tarjeta de crédito", "Efectivo"] }
+    { columnIndex: 11, values: ["Domiciliación bancaria", "Transferencia", "Tarjeta de crédito", "Efectivo", "Stripe", "PayPal", "Remesa SEPA"] }
   ].forEach(validation => {
     requests.push({ repeatCell: {
       range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: validation.columnIndex, endColumnIndex: validation.columnIndex + 1 },
