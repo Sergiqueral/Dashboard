@@ -34,33 +34,33 @@ const UI_TEXT = Object.freeze({
     installDone: "Sistema instalado",
     installDoneMessage: "Configura las credenciales de tu proveedor\ny ejecuta la primera sincronización.",
 
-    // Credenciales (Caja reducida)
+    // Credenciales (Contexto primero, orden clara al final)
     apiKeyTitle: "Credenciales del proveedor",
-    apiKeyPrompt: "Introduce tu API Key.\n\nSe almacenará de forma segura en\nlas propiedades ocultas del sistema.",
+    apiKeyPrompt: "Esta clave se almacenará de forma segura en\nlas propiedades ocultas del sistema.\n\n🔑 INTRODUCE TU API KEY:",
 
-    // Seguridad y Autorización (Caja reducida para el PIN)
+    // Seguridad y Autorización (Contexto primero, orden clara al final)
     authorizationTitle: "Autorización requerida",
-    authorizationPrompt: "Introduce la contraseña de Superadmin\npara permitir esta acción:\n\n{action}",
+    authorizationPrompt: "Acción solicitada: {action}.\n\n🔒 INTRODUCE LA CONTRASEÑA:",
     accessDeniedTitle: "Acceso denegado",
     accessDeniedMessage: "La contraseña introducida no es correcta.",
 
-    // Limpieza de datos
+    // Limpieza de datos (Contexto primero, orden clara al final)
     resetTitle: "Limpiar datos del sistema",
-    resetPrompt: "Se vaciarán únicamente los datos importados. Tus hojas personales se conservarán intactas.\n\nPara confirmar, escribe exactamente (en mayúsculas): BORRAR DATOS",
+    resetPrompt: "Se vaciarán únicamente los datos importados.\nTus hojas personales se conservarán intactas.\n\n⚠️ ESCRIBE EXACTAMENTE: BORRAR DATOS",
     resetDoneTitle: "Datos eliminados",
     resetDoneMessage: "Las hojas gestionadas por el sistema se han limpiado correctamente.",
     nothingToResetTitle: "Acción no disponible",
     nothingToResetMessage: "El sistema no está instalado todavía. No hay datos que limpiar. Usa la opción «Instalar sistema» primero.",
 
-    // Desinstalación
+    // Desinstalación (Contexto primero, orden clara al final)
     uninstallTitle: "Desinstalar sistema por completo",
-    uninstallPrompt: "Esta acción es IRREVERSIBLE. Se eliminarán todas las hojas del sistema, la configuración y las credenciales guardadas.\n\nTus hojas personales se conservarán.\n\nPara confirmar, escribe exactamente (en mayúsculas): BORRAR TODO",
+    uninstallPrompt: "Acción IRREVERSIBLE. Se eliminará el sistema\n(tus hojas personales están a salvo).\n\n🛑 ESCRIBE EXACTAMENTE: BORRAR TODO",
     uninstallDoneTitle: "Sistema desinstalado",
     uninstallDoneMessage: "El sistema ha sido eliminado por completo. Tus hojas personales están intactas.",
     alreadyUninstalledTitle: "Acción no disponible",
+    alreadyUninstalledMessage: "El sistema ya está desinstalado. No quedan hojas gestionadas ni credenciales que borrar.",
 
     // Prevención de errores
-    alreadyUninstalledMessage: "El sistema ya está desinstalado. No quedan hojas gestionadas ni credenciales que borrar.",
     alreadyInstalledTitle: "El sistema ya está activo",
     alreadyInstalledMessage: "Para realizar cambios, utiliza las opciones «Reparar hojas» o «Cambiar proveedor» desde el menú Superadmin."
   }),
