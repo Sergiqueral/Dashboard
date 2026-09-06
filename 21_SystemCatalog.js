@@ -155,37 +155,160 @@ function ensureSystemSheet(definition, spreadsheet, options) {
   const buildOptions = options || {};
   let sheet = spreadsheet.getSheetByName(definition.name);
   const created = !sheet;
-  if (created) {
-    sheet = spreadsheet.insertSheet(definition.name, definition.order, {
-      rows: definition.rows,
-      columns: definition.columns
-    });
+  const metadata = created ? getSpreadsheetSheetMetadata_(spreadsheet) : {
+    sheetId: sheet.getSheetId(),
+    index: sheet.getIndex() - 1,
+    maxRows: sheet.getMaxRows(),
+    maxColumns: sheet.getMaxColumns(),
+    hidden: sheet.isSheetHidden(),
+    hasFilter: Boolean(sheet.getFilter())
+  };
+  if (!created && !buildOptions.forceReconcile && isConfiguredSheet(sheet, definition)) {
+    applyMvpSheetPolicy(sheet, definition);
+    return sheet;
   }
-  definition.builder(sheet, definition, { created, forceReconcile: buildOptions.forceReconcile === true });
+
+  definition.builder(sheet, definition, {
+    created,
+    forceReconcile: buildOptions.forceReconcile === true,
+    spreadsheetId: spreadsheet.getId(),
+    metadata
+  });
+  sheet = spreadsheet.getSheetByName(definition.name);
+  applyMvpSheetPolicy(sheet, definition);
   return sheet;
 }
 
 function buildConfiguredSheet(sheet, definition) {
   const options = arguments[2] || {};
-  if (!options.created && !options.forceReconcile && isConfiguredSheet(sheet, definition)) return sheet;
-
-  trimSheetToSize(sheet, definition);
   const template = getHeaderTemplate(definition.headerTemplate);
-  applyBodyTemplate(sheet, definition, options);
+  const metadata = options.metadata || {};
+  const sheetId = metadata.sheetId;
+  const requests = [];
 
-  if (template.headerRows > 0 && definition.headers.length > 0) applyConfiguredHeader(sheet, definition, template);
-  applyConfiguredFormats(sheet, definition);
+  if (options.created) {
+    requests.push({
+      addSheet: {
+        properties: {
+          sheetId,
+          title: definition.name,
+          index: Math.max(definition.order - 1, 0),
+          gridProperties: { rowCount: definition.rows, columnCount: definition.columns },
+          hidden: !definition.visible,
+          tabColor: hexToColor_(definition.tabColor)
+        }
+      }
+    });
+  }
 
-  if (definition.tabColor) sheet.setTabColor(definition.tabColor);
-  if (typeof definition.gridlines === "boolean") sheet.setHiddenGridlines(definition.gridlines);
-  if (typeof definition.frozenRows === "number") sheet.setFrozenRows(definition.frozenRows);
+  const maxRows = metadata.maxRows || definition.rows;
+  const maxColumns = metadata.maxColumns || definition.columns;
+  appendDimensionTrimRequests_(requests, sheetId, maxRows, maxColumns, definition);
+  appendSheetPropertiesRequest_(requests, sheetId, definition, metadata.index, options.created);
+  appendHeaderRequests_(requests, sheetId, definition, template);
+  appendConfigBodyRequests_(requests, sheetId, definition, options.created);
+  appendFormatRequests_(requests, sheetId, definition, template, Math.max(maxRows, definition.rows));
+  appendColumnWidthRequests_(requests, sheetId, definition);
+  if (template.filter && definition.headers.length > 0 && !metadata.hasFilter) {
+    const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
+    requests.push({ addBasicFilter: { filter: {
+      range: { sheetId, startRowIndex: template.dataStartRow - 1, endRowIndex: Math.max(maxRows, definition.rows), startColumnIndex: 0, endColumnIndex: headers.length }
+    } } });
+  }
 
-  applyConfiguredPosition(sheet, definition);
-  applyConfiguredFilter(sheet, definition);
-
-  if (options.created) applyConfiguredColumnWidths(sheet, definition);
-  applyMvpSheetPolicy(sheet, definition);
+  if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, options.spreadsheetId);
   return sheet;
+}
+
+function getSpreadsheetSheetMetadata_(spreadsheet) {
+  const sheets = spreadsheet.getSheets();
+  const maxSheetId = sheets.reduce((max, item) => Math.max(max, item.getSheetId()), 0);
+  return { sheetId: maxSheetId + 1, maxRows: 0, maxColumns: 0, index: -1, hidden: false, hasFilter: false };
+}
+
+function appendDimensionTrimRequests_(requests, sheetId, maxRows, maxColumns, definition) {
+  const targetColumns = Math.max(definition.columns, 1);
+  if (maxColumns > targetColumns) requests.push({ deleteDimension: { range: { sheetId, dimension: "COLUMNS", startIndex: targetColumns, endIndex: maxColumns } } });
+  if ((definition.formats || []).length === 0) {
+    const targetRows = Math.max(definition.rows, 1);
+    if (maxRows > targetRows) requests.push({ deleteDimension: { range: { sheetId, dimension: "ROWS", startIndex: targetRows, endIndex: maxRows } } });
+  }
+}
+
+function appendSheetPropertiesRequest_(requests, sheetId, definition, currentIndex, created) {
+  const properties = {
+    index: Math.max(definition.order - 1, 0),
+    hidden: !definition.visible,
+    gridProperties: {
+      frozenRowCount: getHeaderTemplate(definition.headerTemplate).frozenRows,
+      hideGridlines: definition.gridlines === true
+    },
+    tabColor: hexToColor_(definition.tabColor)
+  };
+  const fields = ["hidden", "gridProperties.frozenRowCount", "gridProperties.hideGridlines", "tabColor"];
+  if (created || currentIndex !== properties.index) fields.unshift("index");
+  else delete properties.index;
+  requests.push({ updateSheetProperties: { properties: Object.assign({ sheetId }, properties), fields: fields.join(",") } });
+}
+
+function appendHeaderRequests_(requests, sheetId, definition, template) {
+  if (template.headerRows === 0 || definition.headers.length === 0) return;
+  const expected = Array.isArray(definition.headers[0]) ? definition.headers : [definition.headers];
+  requests.push({ updateCells: {
+    rows: expected.map(row => ({ values: row.map(value => ({ userEnteredValue: { stringValue: String(value) } })) })),
+    fields: "userEnteredValue",
+    start: { sheetId, rowIndex: 0, columnIndex: 0 }
+  } });
+  const style = STYLES.headers[definition.format] || STYLES.headers.default;
+  requests.push({ repeatCell: {
+    range: { sheetId, startRowIndex: 0, endRowIndex: template.headerRows, startColumnIndex: 0, endColumnIndex: expected[0].length },
+    cell: { userEnteredFormat: { backgroundColor: hexToColor_(template.colorFromTab ? definition.tabColor : style.background), textFormat: { foregroundColor: hexToColor_(style.foreground), bold: style.weight === "bold" } } },
+    fields: "userEnteredFormat(backgroundColor,textFormat)"
+  } });
+}
+
+function appendConfigBodyRequests_(requests, sheetId, definition, created) {
+  if (!created || definition.bodyTemplate !== BODY_TEMPLATES.CONFIGURATION) return;
+  const provider = getProvider();
+  const rows = CONFIGURATION_FIELDS.map(field => [field.label, field.value(provider)]);
+  requests.push({ updateCells: {
+    rows: rows.map(row => ({ values: row.map(value => ({ userEnteredValue: { stringValue: String(value) } })) })),
+    fields: "userEnteredValue",
+    start: { sheetId, rowIndex: 1, columnIndex: 0 }
+  } });
+}
+
+function appendFormatRequests_(requests, sheetId, definition, template, maxRows) {
+  const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
+  (definition.formats || []).forEach(format => format.headers.forEach(header => {
+    const column = headers.indexOf(header);
+    if (column < 0) return;
+    requests.push({ repeatCell: {
+      range: { sheetId, startRowIndex: template.dataStartRow - 1, endRowIndex: maxRows, startColumnIndex: column, endColumnIndex: column + 1 },
+      cell: { userEnteredFormat: { numberFormat: { type: format.pattern === STYLES.format.date ? "DATE" : "NUMBER", pattern: format.pattern } } },
+      fields: "userEnteredFormat.numberFormat"
+    } });
+  }));
+}
+
+function appendColumnWidthRequests_(requests, sheetId, definition) {
+  if (!definition.headers || definition.headers.length === 0) return;
+  const widths = SYSTEM_COLUMN_WIDTHS[definition.profile] || {};
+  const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
+  headers.forEach((header, index) => {
+    if (!widths[header]) return;
+    requests.push({ updateDimensionProperties: {
+      range: { sheetId, dimension: "COLUMNS", startIndex: index, endIndex: index + 1 },
+      properties: { pixelSize: widths[header] },
+      fields: "pixelSize"
+    } });
+  });
+}
+
+function hexToColor_(hex) {
+  if (!hex) return undefined;
+  const value = hex.replace("#", "");
+  return { red: parseInt(value.substring(0, 2), 16) / 255, green: parseInt(value.substring(2, 4), 16) / 255, blue: parseInt(value.substring(4, 6), 16) / 255 };
 }
 
 /** Comprueba solo la estructura mínima necesaria para evitar una reconciliación remota completa. */
