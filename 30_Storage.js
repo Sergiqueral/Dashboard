@@ -35,14 +35,14 @@ function applyDataColumnFormats(sheet, definition, rowCount) {
   }));
 }
 
-/** Registra una operacion del sistema en la hoja Historico. Nunca rompe la transaccion principal. */
+/** Registra una operacion del sistema en la hoja Logs. Nunca rompe la transaccion principal. */
 function log(result, action, records, durationMs, details) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     let sheet = ss.getSheetByName(CONFIG.sheets.log);
 
     if (!sheet) {
-      // Autocuracion: si el usuario borro la hoja de historico, la recreamos y protegemos de nuevo
+      // Autocuracion: si el usuario borro la hoja de Logs, la recreamos y protegemos de nuevo
       sheet = ensureSystemSheet(getSystemSheetByKey("log"), ss);
       const protection = sheet.protect();
       protection.setWarningOnly(true);

@@ -6,7 +6,6 @@
  * @return {boolean} True si la instalacion/reparacion termina correctamente.
  */
 function runInstallation() {
-  const startedAt = Date.now();
   return requireSuperadmin(() => {
     validateSystemCatalog();
 
@@ -63,13 +62,14 @@ function runInstallation() {
       deleteMvpSurplusSheets(surplus);
     }
 
+    const machineStartedAt = Date.now(); // Ultima interaccion humana superada: medimos solo tiempo de maquina
     persistMvpCredentials(provider, credentials);
     removeMvpProtections(); // Desbloqueamos por si es una reinstalacion
     ensureSheets();
     populateSystem();
     refreshDashboard();
     applyMvpSheetPolicy(); // Bloqueamos al final, tras la ultima escritura
-    log("OK", actionLabel, 0, Date.now() - startedAt, `Proveedor: ${provider.label}`);
+    log("OK", actionLabel, 0, Date.now() - machineStartedAt, `Proveedor: ${provider.label}`);
     uiShowInfo(`${actionLabel} completada`, `Proveedor validado: ${provider.label}. El sistema esta listo para sincronizar.`);
     return true;
   });
