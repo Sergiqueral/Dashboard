@@ -1,0 +1,62 @@
+/**
+ * 00_SheetCatalog.js
+ * Nivel: Configuración y Metadatos (Infraestructura / Dominio)
+ * Responsabilidad: Única fuente de verdad para la estructura y políticas de las hojas del sistema.
+ */
+
+// 1. Emulación de Enums (Java-like) para evitar "Magic Strings" y errores tipográficos
+const SHEET_PROFILES = Object.freeze({
+  CONFIG: "config",
+  DASHBOARD: "dashboard",
+  DATA: "data",
+  LOG: "log"
+});
+
+const HEADER_TEMPLATES = Object.freeze({
+  NONE: "none",
+  CONFIG: "config",
+  TABLE: "table",
+  LOG: "log"
+});
+
+const BODY_TEMPLATES = Object.freeze({
+  CONFIGURATION: "configuration",
+  DERIVED: "derived",
+  IMPORTED: "imported",
+  APPEND_ONLY: "appendOnly"
+});
+
+// 2. El Catálogo: Equivalente a un Enum complejo en Java.
+const SHEET_CATALOG = Object.freeze([
+  Object.freeze({ key: "config", name: "Ajustes", order: 1, profile: SHEET_PROFILES.CONFIG, tabColorKey: "config", headerTemplate: HEADER_TEMPLATES.CONFIG, bodyTemplate: BODY_TEMPLATES.CONFIGURATION, visible: true, protected: false }),
+  Object.freeze({ key: "dashboard", name: "Dashboard", order: 2, profile: SHEET_PROFILES.DASHBOARD, tabColorKey: "dashboard", headerTemplate: HEADER_TEMPLATES.NONE, bodyTemplate: BODY_TEMPLATES.DERIVED, visible: true, protected: false }),
+  Object.freeze({ key: "sales", name: "Ventas", order: 3, profile: SHEET_PROFILES.DATA, tabColorKey: "sales", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.IMPORTED, visible: false, protected: true }),
+  Object.freeze({ key: "purchases", name: "Compras", order: 4, profile: SHEET_PROFILES.DATA, tabColorKey: "purchases", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.IMPORTED, visible: false, protected: true }),
+  Object.freeze({ key: "refunds", name: "Abonos", order: 5, profile: SHEET_PROFILES.DATA, tabColorKey: "refunds", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.IMPORTED, visible: false, protected: true }),
+  Object.freeze({ key: "expenses", name: "Gastos", order: 6, profile: SHEET_PROFILES.DATA, tabColorKey: "expenses", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.IMPORTED, visible: false, protected: true }),
+  Object.freeze({ key: "log", name: "Logs", order: 7, profile: SHEET_PROFILES.LOG, tabColorKey: "log", headerTemplate: HEADER_TEMPLATES.LOG, bodyTemplate: BODY_TEMPLATES.APPEND_ONLY, visible: false, protected: false })
+]);
+
+// 3. API de Consulta (Repositorio/Registry)
+// Centralizamos cómo el sistema lee el catálogo, garantizando una única fuente de verdad.
+const SheetRegistry = Object.freeze({
+
+  /** Devuelve el catálogo completo (Inmutable) */
+  getAll: () => SHEET_CATALOG,
+
+  /** Busca la definición de una hoja por su clave interna (ej. "sales") */
+  getByKey: (key) => {
+    const sheet = SHEET_CATALOG.find(s => s.key === key);
+    if (!sheet) throw new Error(`Catálogo: No se encontró la hoja con clave '${key}'`);
+    return sheet;
+  },
+
+  /** Devuelve un array solo con los nombres visuales (ej. ["Ajustes", "Dashboard", ...]) */
+  getManagedNames: () => SHEET_CATALOG.map(s => s.name),
+
+  /** Devuelve un diccionario rápido de Key -> Nombre { "sales": "Ventas", ... } */
+  getNamesMap: () => SHEET_CATALOG.reduce((map, def) => {
+    map[def.key] = def.name;
+    return map;
+  }, {})
+});

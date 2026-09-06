@@ -1,12 +1,24 @@
 /**
  * 41_Core.js
- * Punto de entrada de Apps Script para construir el menu del libro.
- * La autorizacion de acciones sensibles se delega a withSuperadmin().
  */
 
 /**
- * Soldado de concurrencia: Ejecuta una función bajo un candado exclusivo.
- * Previene que dos usuarios modifiquen el libro al mismo tiempo.
+ * Verifica si el script se está quedando sin tiempo de ejecución.
+ * Previene que Google cancele el script abruptamente por el límite de 6 minutos.
+ *
+ * @param {number} startedAt Timestamp de inicio (Date.now()).
+ * @param {number} deadlineMs Presupuesto total en milisegundos.
+ * @param {number} projectedDelayMs Milisegundos extra que planeamos gastar.
+ * @throws {Error} Si el presupuesto se agota.
+ */
+function enforceExecutionBudget(startedAt, deadlineMs, projectedDelayMs = 0) {
+  if (Date.now() - startedAt + projectedDelayMs >= deadlineMs) {
+    throw new Error("Se agotó el presupuesto de tiempo de ejecución del sistema.");
+  }
+}
+
+/**
+ * Previene que dos usuarios modifiquen un libro al mismo tiempo.
  *
  * @param {number} timeoutMs Tiempo máximo de espera para obtener el candado.
  * @param {Function} callback La lógica de negocio a ejecutar.
@@ -24,8 +36,6 @@ function withDocumentLock(timeoutMs, callback) {
     lock.releaseLock();
   }
 }
-
-
 
 /**
  * Detecta si el sistema está completamente instalado y configurado.
@@ -48,30 +58,37 @@ function hasSystemSheets() {
 }
 
 /**
- * Elimina fisicamente las hojas y credenciales del sistema. No toca hojas externas.
- * @return {boolean} True al finalizar el borrado.
+ * Asegura que el libro tenga al menos una hoja (Google Sheets exige mínimo 1).
+ * Si detecta que las hojas a borrar son las únicas que existen, inserta un salvavidas.
+ * @param {string[]} namesToDelete Nombres de las hojas que se van a eliminar.
  */
-function uninstallSystem() {
-  const startedAt = Date.now();
+function preventEmptySpreadsheet(namesToDelete) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const managedNames = Object.values(CONFIG.sheets);
-  const namesToDelete = managedNames.filter(name => name !== CONFIG.sheets.log); // Logs sobrevive como pista de auditoria
+  const survivingSheets = ss.getSheets().filter(sheet => !namesToDelete.includes(sheet.getName()));
 
-  const externalSheets = ss.getSheets().filter(sheet => !managedNames.includes(sheet.getName()));
-  if (externalSheets.length === 0) ss.insertSheet(); // Salvavidas: Google exige al menos una hoja
+  if (survivingSheets.length === 0) {
+    ss.insertSheet(); // Salvavidas insertado silenciosamente
+  }
+}
 
-  log("OK", "Desinstalación del sistema", 0, Date.now() - startedAt, "Sistema y secretos eliminados");
-
-  ss.getSheets().forEach(sheet => {
-    if (namesToDelete.includes(sheet.getName())) ss.deleteSheet(sheet);
+/**
+ * Elimina físicamente un array de hojas por su nombre.
+ * Ignora silenciosamente las hojas que no existen.
+ * @param {string[]} sheetNames Array de nombres de hojas a destruir.
+ */
+function deleteSheetsByName(sheetNames) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  sheetNames.forEach(name => {
+    const sheet = ss.getSheetByName(name);
+    if (sheet) ss.deleteSheet(sheet);
   });
+}
 
-  const provider = getProvider(); // Leemos el proveedor activo antes de borrar su propia propiedad
-  deleteSysProperty(provider.apiKeyProperty);
-  deleteSysProperty(provider.baseUrlProperty);
-  deleteSysProperty(CONFIG.activeProviderProperty);
-  _sheetsEnsuredThisRun = false; // Las hojas gestionadas ya no existen: invalida la cache de esta ejecucion
-  return true;
+/**
+ * SOLDADO: Invalida la caché de infraestructura en memoria.
+ */
+function invalidateSheetCache() {
+  _sheetsEnsuredThisRun = false;
 }
 
 /**

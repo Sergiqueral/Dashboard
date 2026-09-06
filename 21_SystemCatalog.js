@@ -41,6 +41,23 @@ const LOG_FIELD_MAPPINGS = Object.freeze({
   Detalles: "details"
 });
 
+/** Conecta las cabeceras visuales con las claves internas del payload */
+const DATA_FIELD_MAPPINGS = Object.freeze({
+  "ID registro": "id",
+  "Referencia": "reference",
+  "Fecha documento": "date",
+  "Concepto": "concept",
+  "Base": "base",       // Calculado por financials
+  "IVA": "tax",         // Calculado por financials
+  "Total": "total",     // Calculado por financials
+  "Fecha pago": "paymentDate",
+  "Vencimiento": "dueDate",
+  "Pagado": "isPaid",   // Booleano
+  "Tercero": "thirdParty",
+  "Categoria": "category",
+  "Estado": "status",
+  "Proveedor": "providerId"
+});
 /** Dimensiones iniciales reducidas para evitar procesar 1000x26 celdas por defecto */
 const SYSTEM_SHEET_PROFILES = Object.freeze({
   config: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.config, format: "config", gridlines: true, formats: [], rows: 20, columns: SYSTEM_HEADER_SCHEMAS.config.length }),
@@ -258,7 +275,7 @@ function applyConfiguredColumnWidths(sheet, definition) {
   return sheet;
 }
 
-function createProjectMenu() {
+function createMenu() {
   const ui = SpreadsheetApp.getUi();
   const menu = ui.createMenu(UI_TEXT.menu.mainLabel);
 

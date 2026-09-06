@@ -1,47 +1,81 @@
-/** Transporte HTTP común del . No conoce proveedores ni hojas. */
-function fetchJson(url, options) {
-  const settings = options || {};
-  const attempts = settings.attempts || CONFIG.httpAttempts;
-  const startedAt = settings.startedAt || Date.now();
-  const deadlineMs = settings.deadlineMs || CONFIG.executionBudgetMs;
+/**
+ * Orquesta una petición HTTP con reintentos y control de tiempo.
+ */
+function fetchJson(url, options = {}) {
+  const attempts = options.attempts || CONFIG.httpAttempts;
+  const startedAt = options.startedAt || Date.now();
+  const deadlineMs = options.deadlineMs || CONFIG.executionBudgetMs;
+
   const request = {
-    method: settings.method || "get",
-    headers: settings.headers || {},
+    method: options.method || "get",
+    headers: options.headers || {},
     muteHttpExceptions: true
   };
 
-  for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    if (Date.now() - startedAt >= deadlineMs) throw new Error("Se agotó el presupuesto de ejecución HTTP.");
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    // ¡Llamada al soldado de élite del Core!
+    enforceExecutionBudget(startedAt, deadlineMs);
+
     const response = UrlFetchApp.fetch(url, request);
     const status = response.getResponseCode();
-    const body = response.getContentText();
+
     if (status >= 200 && status < 300) {
-      try {
-        return JSON.parse(body);
-      } catch (error) {
-        throw new Error("La respuesta HTTP no contiene JSON válido.");
-      }
+      return parseJsonResponse(response);
     }
-    if (attempt < attempts && (status === 408 || status === 429 || status >= 500)) {
-      const retryAfterMs = getMvpRetryAfterMs(response);
-      const exponentialMs = CONFIG.retryBaseMs * Math.pow(2, attempt - 1);
-      const delayMs = Math.min(retryAfterMs || exponentialMs, CONFIG.retryMaxMs);
-      if (Date.now() - startedAt + delayMs >= deadlineMs) {
-        throw new Error("Se agotó el presupuesto de ejecución HTTP durante el backoff.");
-      }
+
+    if (attempt < attempts && isRetryableStatus(status)) {
+      const delayMs = calculateBackoffDelay(attempt, response);
+      // ¡Otra llamada al Core!
+      enforceExecutionBudget(startedAt, deadlineMs, delayMs);
+
       if (typeof Utilities !== "undefined" && Utilities.sleep) Utilities.sleep(delayMs);
       continue;
     }
+
     throw new Error(`La petición HTTP respondió con estado ${status}.`);
   }
+
   throw new Error("La petición HTTP agotó sus reintentos.");
 }
 
+/**
+ * Extrae y valida el JSON de forma segura.
+ */
+function parseJsonResponse(response) {
+  try {
+    return JSON.parse(response.getContentText());
+  } catch (error) {
+    throw new Error("La respuesta HTTP no contiene JSON válido.");
+  }
+}
+
+/**
+ * Decide si un código HTTP merece un reintento.
+ */
+function isRetryableStatus(status) {
+  return status === 408 || status === 429 || status >= 500;
+}
+
+/**
+ * Calcula los milisegundos de espera (Exponencial vs Retry-After).
+ */
+function calculateBackoffDelay(attempt, response) {
+  const retryAfterMs = getMvpRetryAfterMs(response);
+  const exponentialMs = CONFIG.retryBaseMs * Math.pow(2, attempt - 1);
+  return Math.min(retryAfterMs || exponentialMs, CONFIG.retryMaxMs);
+}
+
+/**
+ * Extrae la cabecera Retry-After si existe.
+ */
 function getMvpRetryAfterMs(response) {
   if (!response || typeof response.getHeaders !== "function") return 0;
+
   const headers = response.getHeaders() || {};
   const value = headers["Retry-After"] || headers["retry-after"];
+
   if (value == null || value === "") return 0;
+
   const seconds = Number(value);
   return Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : 0;
 }

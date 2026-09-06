@@ -1,22 +1,47 @@
-/** Entradas UI de Apps Script: menus, dialogs, alerts y toasts. */
-function onOpen() {
-  createProjectMenu();
+/**
+ * 60_UiActions.gs
+ * Entradas UI de Apps Script: menus, dialogs, alerts y toasts.
+ */
+
+/**
+ * Trigger nativo de Google Apps Script (Punto de entrada automático).
+ * Se ejecuta de forma automática cada vez que un usuario abre el libro en Google Sheets.
+ * Actúa exclusivamente como el inicializador de la interfaz, delegando la construcción
+ * dinámica del menú a la capa del catálogo.
+ *
+ * @param {Object} e Objeto del evento de apertura (inyectado automáticamente por Google).
+ */
+function onOpen(e) {
+  createMenu();
 }
 
-function install() {
-  // Si el sistema ya está activo, actualizamos el menú DE INMEDIATO antes de avisar al usuario.
-  // Esto elimina la necesidad de refrescar la página (F5) para ver las opciones avanzadas.
+/**
+ * GENERAL DE UI: Orquesta el flujo de instalación desde el menú.
+ * Actúa como guardián preventivo y gestiona la autorización del usuario
+ * antes de delegar el trabajo pesado al núcleo.
+ *
+ * @return {boolean} True si la instalación finaliza con éxito.
+ */
+function uiInstallSystem() {
+  // 1. Prevención: Si ya está instalado, repintamos el menú (por si hubo un fallo visual) y abortamos.
   if (isSystemInstalled()) {
-    createProjectMenu();
+    createMenu();
     uiShowInfo(UI_TEXT.dialogs.alreadyInstalledTitle, UI_TEXT.dialogs.alreadyInstalledMessage);
     return false;
   }
 
-  // Si la instalación previa no terminó al 100%, reanudamos el flujo para completarlo limpiamente
+  // 2. Autorización y Ejecución
   return requireSuperadmin(() => {
-    const done = performInstallation("INSTALL");
-    if (done) createProjectMenu();
-    return done;
+
+    // Delegamos el trabajo al General de Instalación (en 51_Installation.js)
+    const isDone = performInstallation("INSTALL");
+
+    // 3. Consecuencias UI: Si todo fue bien, mostramos las nuevas opciones del menú
+    if (isDone) {
+      createMenu();
+    }
+
+    return isDone;
   });
 }
 
@@ -132,7 +157,7 @@ function uiUninstallSystem() {
     const answer = uiAskText(UI_TEXT.dialogs.uninstallTitle, UI_TEXT.dialogs.uninstallPrompt);
     if (!answer || answer.getSelectedButton() !== ui.Button.OK || answer.getResponseText().trim() !== "BORRAR TODO") return false;
     uninstallSystem();
-    createProjectMenu(); // Repintamos el menu: ahora debe ofrecer "Instalar" de nuevo
+    createMenu(); // Repintamos el menu: ahora debe ofrecer "Instalar" de nuevo
     uiShowInfo(UI_TEXT.dialogs.uninstallDoneTitle, UI_TEXT.dialogs.uninstallDoneMessage);
     return true;
   });

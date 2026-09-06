@@ -204,3 +204,34 @@ function refreshConfigSheet() {
   const template = getBodyTemplate(getSystemSheetByKey("config").bodyTemplate);
   if (template && template.initializer) template.initializer(configSheet);
 }
+
+/**
+ * GENERAL: Orquesta la eliminación total del sistema.
+ * @return {boolean} True al finalizar el borrado.
+ */
+function uninstallSystem() {
+  const startedAt = Date.now();
+
+  // 1. Reglas de negocio: Decidir qué se borra y qué sobrevive
+  const managedNames = Object.values(CONFIG.sheets);
+  const namesToDelete = managedNames.filter(name => name !== CONFIG.sheets.log); // Los Logs sobreviven
+
+  // 2. Tácticas de infraestructura: Prevenir el crash de "0 hojas"
+  preventEmptySpreadsheet(namesToDelete);
+
+  // 3. Acción Destructiva: Ordenar a los soldados borrar las hojas
+  deleteSheetsByName(namesToDelete);
+
+  // 4. Limpieza de Estado: Borrar secretos y propiedades
+  const provider = getProvider();
+  deleteSysProperty(provider.apiKeyProperty);
+  deleteSysProperty(provider.baseUrlProperty);
+  deleteSysProperty(CONFIG.activeProviderProperty);
+
+  invalidateSheetCache(); // Invalidamos caché de la ejecución actual
+
+  // 5. Auditoría
+  log("OK", "Desinstalación del sistema", 0, Date.now() - startedAt, "Sistema y secretos eliminados");
+
+  return true;
+}
