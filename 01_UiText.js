@@ -25,7 +25,7 @@ const UI_TEXT = Object.freeze({
     resetDoneTitle: "Datos  eliminados",
     resetDoneMessage: "Solo se limpiaron hojas gestionadas por el .",
     uninstallTitle: "Desinstalar sistema",
-    uninstallPrompt: "Esta acción ELIMINARÁ todas las hojas del sistema, el histórico y las credenciales. Tus hojas personales se conservarán. Escribe: DESINSTALAR",
+    uninstallPrompt: "Esta acción ELIMINARÁ todas las hojas del sistema, los logs y las credenciales. Tus hojas personales se conservarán. Escribe: DESINSTALAR",
     uninstallDoneTitle: "Sistema desinstalado",
     uninstallDoneMessage: "El framework ha sido eliminado. Tus hojas personales están intactas.",
     reinstallTitle: "Sistema ya instalado",

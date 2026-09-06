@@ -91,9 +91,9 @@ function isBlankDefaultSheet(sheet, totalSheets) {
 
 /**
  * Limpia de forma selectiva el cuerpo de hojas de datos gestionadas.
- * El histórico se conserva por defecto y las hojas externas quedan fuera.
+ * Los Logs se conservan por defecto y las hojas externas quedan fuera.
  * @param {string|string[]|null} targetSheets Hojas de datos a limpiar; null limpia todas.
- * @param {boolean} clearLog Permite limpiar Histórico solo mediante una acción explícita.
+ * @param {boolean} clearLog Permite limpiar los Logs solo mediante una acción explícita.
  * @return {boolean} True al finalizar la limpieza.
  */
 function clearManagedData(targetSheets = null, clearLog = false) {

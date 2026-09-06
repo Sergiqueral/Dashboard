@@ -35,7 +35,7 @@ function applyDataColumnFormats(sheet, definition, rowCount) {
   }));
 }
 
-/** Registra una operacion del sistema en la hoja Historico. */
+/** Registra una operacion del sistema en la hoja Logs. */
 function log(result, action, records, durationMs, details) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.sheets.log);
   if (sheet.getLastRow() === 0) ensureDataHeader(sheet);
