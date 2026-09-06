@@ -11,10 +11,30 @@ function refreshDashboard() {
   const sheetId = dashboard.getSheetId();
   const maxRows = dashboard.getMaxRows();
   const maxCols = dashboard.getMaxColumns();
-  const layout = calculateLayout(DASHBOARD_WIDGETS);
   const requests = [];
 
-  // 1. LIMPIEZA ATÓMICA (Resetea el lienzo dentro del mismo lote REST)
+  const layout = calculateLayout(DASHBOARD_WIDGETS);
+
+  // 1. LIMPIEZA Y AUTOCURACIÓN DEL LIENZO
+  requests.push({ updateSheetProperties: {
+    properties: { sheetId, gridProperties: { hideGridlines: true } },
+    fields: "gridProperties.hideGridlines"
+  } });
+  requests.push({ updateDimensionProperties: {
+    range: { sheetId, dimension: "COLUMNS", startIndex: 0, endIndex: 1 },
+    properties: { pixelSize: STYLES.canvas.marginWidth },
+    fields: "pixelSize"
+  } });
+  requests.push({ updateDimensionProperties: {
+    range: { sheetId, dimension: "COLUMNS", startIndex: 1, endIndex: 25 },
+    properties: { pixelSize: STYLES.canvas.gridWidth },
+    fields: "pixelSize"
+  } });
+  requests.push({ updateDimensionProperties: {
+    range: { sheetId, dimension: "COLUMNS", startIndex: 25, endIndex: 26 },
+    properties: { pixelSize: STYLES.canvas.marginWidth },
+    fields: "pixelSize"
+  } });
   requests.push({ unmergeCells: {
     range: { sheetId, startRowIndex: 0, endRowIndex: maxRows, startColumnIndex: 0, endColumnIndex: maxCols }
   } });

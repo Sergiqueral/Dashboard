@@ -6,7 +6,7 @@
 
 /** Registro del proveedor: identidad, endpoints y claves que necesita su gateway. */
 const STEL_ORDER_SETTINGS = Object.freeze({
-  pageSize: 500,
+  pageSize: 100,
   maxPages: 100,
   endpoints: Object.freeze({
     sales: "ordinaryInvoiceReceipts",
@@ -27,10 +27,18 @@ const STEL_ORDER_PROVIDER = Object.freeze({
 });
 
 function testStelOrderConnection(credentials) {
-  const endpoint = `${credentials.baseUrl}/${STEL_ORDER_SETTINGS.endpoints.sales}?start=0&limit=1`;
-  const payload = fetchStelJson_(endpoint, credentials, Date.now());
-  if (!Array.isArray(payload)) throw new Error("Stel Order devolvio una respuesta no tabular.");
-  return true;
+  const endpoint = `${credentials.baseUrl}/clients?start=0&limit=1`;
+
+  try {
+    const payload = fetchStelJson_(endpoint, credentials, Date.now());
+    if (!Array.isArray(payload)) throw new Error("Stel Order devolvió una respuesta no válida durante el test de conexión.");
+    return true;
+  } catch (error) {
+    if (error.message.includes("401") || error.message.includes("403")) {
+      throw new Error("Credenciales inválidas. Comprueba tu API KEY de Stel Order.");
+    }
+    throw error;
+  }
 }
 
 /**
