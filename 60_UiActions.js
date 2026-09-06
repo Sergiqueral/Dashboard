@@ -108,7 +108,7 @@ function uiUninstallSystem() {
   return withSuperadmin("UNINSTALL", () => {
     const ui = getSafeUi();
     const answer = uiAskText(UI_TEXT.dialogs.uninstallTitle, UI_TEXT.dialogs.uninstallPrompt);
-    if (!answer || answer.getSelectedButton() !== ui.Button.OK || answer.getResponseText().trim() !== "DESINSTALAR") return false;
+    if (!answer || answer.getSelectedButton() !== ui.Button.OK || answer.getResponseText().trim() !== "BORRAR TODO") return false;
     uninstallSystem();
     uiShowInfo(UI_TEXT.dialogs.uninstallDoneTitle, UI_TEXT.dialogs.uninstallDoneMessage);
     return true;
