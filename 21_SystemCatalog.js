@@ -211,7 +211,7 @@ function buildConfiguredSheet(sheet, definition) {
   appendColumnWidthRequests_(requests, sheetId, definition);
   if (template.filter && definition.headers.length > 0 && !metadata.hasFilter) {
     const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
-    requests.push({ addBasicFilter: { filter: {
+    requests.push({ setBasicFilter: { filter: {
       range: { sheetId, startRowIndex: template.dataStartRow - 1, endRowIndex: Math.max(maxRows, definition.rows), startColumnIndex: 0, endColumnIndex: headers.length }
     } } });
   }
