@@ -4,16 +4,18 @@ function onOpen() {
 }
 
 function install() {
-  // Solo bloqueamos si la instalación terminó al 100% anteriormente
+  // Si el sistema ya está activo, actualizamos el menú DE INMEDIATO antes de avisar al usuario.
+  // Esto elimina la necesidad de refrescar la página (F5) para ver las opciones avanzadas.
   if (isSystemInstalled()) {
+    createProjectMenu();
     uiShowInfo(UI_TEXT.dialogs.alreadyInstalledTitle, UI_TEXT.dialogs.alreadyInstalledMessage);
     return false;
   }
 
-  // Si no está instalado al 100% (incluso si quedaron hojas a medias), ejecutamos la instalación limpiamente
+  // Si la instalación previa no terminó al 100%, reanudamos el flujo para completarlo limpiamente
   return requireSuperadmin(() => {
     const done = performInstallation("INSTALL");
-    if (done) createProjectMenu(); // Actualizamos el menú para mostrar Superadmin, Reparar, etc.
+    if (done) createProjectMenu();
     return done;
   });
 }

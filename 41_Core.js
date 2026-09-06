@@ -33,9 +33,11 @@ function syncProvider() {
 }
 
 /**
- * Comprueba si el sistema está instalado al 100%.
- * Es estricto: requiere que la propiedad del proveedor activo exista.
- * @return {boolean} True si el sistema está completamente instalado y funcional.
+ * Detecta si el sistema está completamente instalado y configurado.
+ * Un sistema solo se considera instalado al 100% si posee un proveedor activo registrado.
+ * Si la instalación se interrumpió a la mitad, devolverá false para permitir la autorreparación.
+ *
+ * @return {boolean} True si el sistema está instalado y listo para operar.
  */
 function isSystemInstalled() {
   return hasSysProperty(CONFIG.activeProviderProperty);
