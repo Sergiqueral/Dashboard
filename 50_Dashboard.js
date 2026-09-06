@@ -4,7 +4,6 @@
  */
 
 function refreshDashboard() {
-  validateDashboardMetrics();
   const ss = ensureSheets();
   const dashboard = ss.getSheetByName(CONFIG.sheets.dashboard);
   if (!dashboard) throw new Error(`No se pudo resolver la hoja ${CONFIG.sheets.dashboard}.`);
@@ -12,16 +11,26 @@ function refreshDashboard() {
   const sheetId = dashboard.getSheetId();
   const maxRows = dashboard.getMaxRows();
   const maxCols = dashboard.getMaxColumns();
-  dashboard.getRange(1, 1, maxRows, maxCols).clearContent().clearFormat().breakApart();
-  dashboard.getRange(1, 1, maxRows, maxCols).setBackground(STYLES.canvas.background);
-
   const layout = calculateLayout(DASHBOARD_WIDGETS);
   const requests = [];
+
+  // 1. LIMPIEZA ATÓMICA (Resetea el lienzo dentro del mismo lote REST)
+  requests.push({ unmergeCells: {
+    range: { sheetId, startRowIndex: 0, endRowIndex: maxRows, startColumnIndex: 0, endColumnIndex: maxCols }
+  } });
+  requests.push({ repeatCell: {
+    range: { sheetId, startRowIndex: 0, endRowIndex: maxRows, startColumnIndex: 0, endColumnIndex: maxCols },
+    cell: { userEnteredFormat: { backgroundColor: hexToColor_(STYLES.canvas.background) } },
+    fields: "userEnteredValue,userEnteredFormat,dataValidation"
+  } });
+
+  // 2. Orquestar Pintores
   layout.forEach(widget => {
     if (widget.type === "SECTION_TITLE") appendSectionTitleRequests_(requests, sheetId, widget);
     else if (widget.type === "KPI_CARD") appendKpiCardRequests_(requests, sheetId, widget);
   });
 
+  // 3. Inyección Atómica
   if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
   return dashboard;
 }
