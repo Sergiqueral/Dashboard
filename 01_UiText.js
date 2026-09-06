@@ -30,53 +30,53 @@ const UI_TEXT = Object.freeze({
 
     // Instalación
     installTitle: "Instalación del sistema",
-    installQuestion: "Se crearán las hojas necesarias para\nel panel financiero.\n\n¿Deseas continuar?",
+    installQuestion: "¿Deseas crear las hojas del panel financiero?",
     installDone: "Sistema instalado",
-    installDoneMessage: "Configura las credenciales de tu proveedor\ny ejecuta la primera sincronización.",
+    installDoneMessage: "Configura tu proveedor y sincroniza los datos.",
 
-    // Credenciales (Contexto primero, orden clara al final)
+    // Credenciales
     apiKeyTitle: "Credenciales del proveedor",
-    apiKeyPrompt: "Esta clave se almacenará de forma segura en\nlas propiedades ocultas del sistema.\n\n🔑 INTRODUCE TU API KEY:",
+    apiKeyPrompt: "🔑 INTRODUCE TU API KEY:",
 
-    // Seguridad y Autorización (Contexto primero, orden clara al final)
+    // Seguridad y Autorización
     authorizationTitle: "Autorización requerida",
-    authorizationPrompt: "Acción solicitada: {action}.\n\n🔒 INTRODUCE LA CONTRASEÑA:",
+    authorizationPrompt: "Para {action}:\n\n🔒 INTRODUCE LA CONTRASEÑA:",
     accessDeniedTitle: "Acceso denegado",
     accessDeniedMessage: "La contraseña introducida no es correcta.",
 
-    // Limpieza de datos (Contexto primero, orden clara al final)
+    // Limpieza de datos
     resetTitle: "Limpiar datos del sistema",
-    resetPrompt: "Se vaciarán únicamente los datos importados.\nTus hojas personales se conservarán intactas.\n\n⚠️ ESCRIBE EXACTAMENTE: BORRAR DATOS",
+    resetPrompt: "Se vaciarán los datos (tus hojas personales están a salvo).\n\n⚠️ ESCRIBE EXACTAMENTE: BORRAR DATOS",
     resetDoneTitle: "Datos eliminados",
-    resetDoneMessage: "Las hojas gestionadas por el sistema se han limpiado correctamente.",
+    resetDoneMessage: "Las hojas del sistema se han limpiado correctamente.",
     nothingToResetTitle: "Acción no disponible",
-    nothingToResetMessage: "El sistema no está instalado todavía. No hay datos que limpiar. Usa la opción «Instalar sistema» primero.",
+    nothingToResetMessage: "El sistema no está instalado todavía.",
 
-    // Desinstalación (Contexto primero, orden clara al final)
-    uninstallTitle: "Desinstalar sistema por completo",
-    uninstallPrompt: "Acción IRREVERSIBLE. Se eliminará el sistema\n(tus hojas personales están a salvo).\n\n🛑 ESCRIBE EXACTAMENTE: BORRAR TODO",
+    // Desinstalación
+    uninstallTitle: "Desinstalar sistema",
+    uninstallPrompt: "IRREVERSIBLE. Se eliminará el sistema (tus hojas están a salvo).\n\n🛑 ESCRIBE EXACTAMENTE: BORRAR TODO",
     uninstallDoneTitle: "Sistema desinstalado",
-    uninstallDoneMessage: "El sistema ha sido eliminado por completo. Tus hojas personales están intactas.",
+    uninstallDoneMessage: "El sistema ha sido eliminado por completo.",
     alreadyUninstalledTitle: "Acción no disponible",
-    alreadyUninstalledMessage: "El sistema ya está desinstalado. No quedan hojas gestionadas ni credenciales que borrar.",
+    alreadyUninstalledMessage: "El sistema ya está desinstalado.",
 
     // Prevención de errores
     alreadyInstalledTitle: "El sistema ya está activo",
-    alreadyInstalledMessage: "Para realizar cambios, utiliza las opciones «Reparar hojas» o «Cambiar proveedor» desde el menú Superadmin."
+    alreadyInstalledMessage: "Utiliza «Reparar hojas» o «Cambiar proveedor»."
   }),
 
   /** Mensajes de excepciones para capturar errores de ejecución. */
   errors: Object.freeze({
-    syncInProgress: "Ya existe una sincronización en curso. Por favor, espera unos segundos.",
+    syncInProgress: "Sincronización en curso. Espera unos segundos.",
     apiKeyEmpty: "La API Key no puede estar vacía.",
-    unknownProvider: "El proveedor seleccionado no está registrado: {provider}.",
-    unknownProtectedAction: "Acción no reconocida por el sistema de seguridad: {action}."
+    unknownProvider: "Proveedor no registrado: {provider}.",
+    unknownProtectedAction: "Acción no reconocida: {action}."
   }),
 
   /** Notificaciones efímeras que aparecen en la esquina inferior de la pantalla. */
   toasts: Object.freeze({
     syncTitle: "Sincronización completada",
-    syncComplete: "Se han sincronizado {records} registros desde {provider}."
+    syncComplete: "Se han sincronizado {records} registros."
   })
 });
 
