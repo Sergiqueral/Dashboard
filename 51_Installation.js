@@ -22,9 +22,7 @@ function performInstallation(intent) {
   } else {
     if (intent === "RECONFIGURE") {
       const oldProvider = getProvider();
-      deleteSysProperty(oldProvider.apiKeyProperty);
-      deleteSysProperty(oldProvider.baseUrlProperty);
-      deleteSysProperty(CONFIG.activeProviderProperty);
+      deleteSysProperties([oldProvider.apiKeyProperty, oldProvider.baseUrlProperty, CONFIG.activeProviderProperty]);
     }
 
     const chosenProviderId = uiSelectProvider();
@@ -52,7 +50,7 @@ function performInstallation(intent) {
 
   const machineStartedAt = Date.now();
 
-  setSysProperty(CONFIG.activeProviderProperty, provider.id);
+  setSysProperties({ [CONFIG.activeProviderProperty]: provider.id });
   persistMvpCredentials(provider, credentials);
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -174,13 +172,12 @@ function performReconfiguration() {
   const oldProvider = getProvider();
 
   // 2. Delegación de Estado: Cambiar secretos atómicamente
-  deleteSysProperty(oldProvider.apiKeyProperty);
-  deleteSysProperty(oldProvider.baseUrlProperty);
-  setSysProperty(CONFIG.activeProviderProperty, provider.id);
+  deleteSysProperties([oldProvider.apiKeyProperty, oldProvider.baseUrlProperty]);
+  setSysProperties({ [CONFIG.activeProviderProperty]: provider.id });
   persistMvpCredentials(provider, credentials);
 
   // 3. Delegación de Limpieza: Vaciado atómico SIN re-bloquear (reprotect = false)
-  clearManagedData(null, false, false);
+  clearManagedData({ lock: false, reprotect: false });
 
   // 4. Delegación de Interfaz: Actualizar Ajustes
   refreshConfigSheet();
@@ -224,9 +221,7 @@ function uninstallSystem() {
 
   // 4. Limpieza de Estado: Borrar secretos y propiedades
   const provider = getProvider();
-  deleteSysProperty(provider.apiKeyProperty);
-  deleteSysProperty(provider.baseUrlProperty);
-  deleteSysProperty(CONFIG.activeProviderProperty);
+  deleteSysProperties([provider.apiKeyProperty, provider.baseUrlProperty, CONFIG.activeProviderProperty]);
 
   invalidateSheetCache(); // Invalidamos caché de la ejecución actual
 

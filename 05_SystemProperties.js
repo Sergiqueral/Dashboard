@@ -65,3 +65,4 @@ function deleteSysProperties(keys) {
     delete cache[key];               // Borrado de la caché
   });
 }
+

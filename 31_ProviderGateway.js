@@ -47,7 +47,9 @@ function getProviderCredentials(provider, options) {
 }
 
 function persistMvpCredentials(provider, credentials) {
-  setSysProperty(provider.apiKeyProperty, credentials.apiKey);
-  setSysProperty(provider.baseUrlProperty, credentials.baseUrl);
+  setSysProperties({
+    [provider.apiKeyProperty]: credentials.apiKey,
+    [provider.baseUrlProperty]: credentials.baseUrl
+  });
   return credentials;
 }

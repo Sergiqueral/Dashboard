@@ -49,25 +49,18 @@ function fetchMockMvpData(credentials) {
 
 /** Traduce el payload del Mock al esquema canónico del sistema. */
 function translateMockRecord(record, kind) {
-  const rawTotal = Math.abs(normalizeMvpNumber(record.total, 0));
-  const rawTax = kind === "expenses" ? 0 : Math.abs(normalizeMvpNumber(record.imp, 0));
-  const rawBase = kind === "expenses" ? rawTotal : rawTotal - rawTax;
-  const sign = kind === "refunds" ? -1 : 1;
-
-  return [
-    String(record.id || ""),
-    String(record.ref || ""),
-    normalizeMvpDate(record.fecha),
-    String(record.concepto || ""),
-    rawBase * sign,
-    rawTax * sign,
-    rawTotal * sign,
-    normalizeMvpDate(record.fecha),
-    normalizeMvpDate(record.fecha),
-    record.pagado ? "SÍ" : "NO",
-    String(record.cliente || ""),
-    kind.toUpperCase(),
-    "PROCESADO",
-    "MOCK_ERP"
-  ];
+  return buildCanonicalRecord({
+    id: record.id,
+    reference: record.ref,
+    date: record.fecha,
+    concept: record.concepto,
+    rawTotal: record.total,
+    rawTax: record.imp,
+    paymentDate: record.fecha,
+    dueDate: record.fecha,
+    isPaid: record.pagado,
+    thirdParty: record.cliente,
+    category: kind.toUpperCase(),
+    status: "PROCESADO"
+  }, kind, MOCK_PROVIDER.id);
 }

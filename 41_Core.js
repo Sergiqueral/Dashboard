@@ -3,41 +3,6 @@
  */
 
 /**
- * Verifica si el script se está quedando sin tiempo de ejecución.
- * Previene que Google cancele el script abruptamente por el límite de 6 minutos.
- *
- * @param {number} startedAt Timestamp de inicio (Date.now()).
- * @param {number} deadlineMs Presupuesto total en milisegundos.
- * @param {number} projectedDelayMs Milisegundos extra que planeamos gastar.
- * @throws {Error} Si el presupuesto se agota.
- */
-function enforceExecutionBudget(startedAt, deadlineMs, projectedDelayMs = 0) {
-  if (Date.now() - startedAt + projectedDelayMs >= deadlineMs) {
-    throw new Error("Se agotó el presupuesto de tiempo de ejecución del sistema.");
-  }
-}
-
-/**
- * Previene que dos usuarios modifiquen un libro al mismo tiempo.
- *
- * @param {number} timeoutMs Tiempo máximo de espera para obtener el candado.
- * @param {Function} callback La lógica de negocio a ejecutar.
- * @return {*} El resultado de la función callback.
- * @throws {Error} Si el sistema está ocupado o el callback falla.
- */
-function withDocumentLock(timeoutMs, callback) {
-  const lock = LockService.getDocumentLock();
-  if (!lock.tryLock(timeoutMs)) {
-    throw new Error(UI_TEXT.errors.syncInProgress || "El sistema está ocupado. Inténtalo en unos segundos.");
-  }
-  try {
-    return callback();
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-/**
  * Detecta si el sistema está completamente instalado y configurado.
  * Un sistema solo se considera instalado al 100% si posee un proveedor activo registrado.
  * Si la instalación se interrumpió a la mitad, devolverá false para permitir la autorreparación.
@@ -193,6 +158,21 @@ function clearSheetBodies(sheetNames) {
       if (rows > 0) sheet.getRange(startRow, 1, rows, sheet.getLastColumn()).clearContent();
     }
   });
+}
+
+/** Vacía todas las hojas de datos sin tocar cabeceras, fórmulas ni hojas externas. */
+function clearManagedData(options) {
+  const settings = options || {};
+  const names = getSystemSheetDefinitions()
+    .filter(definition => definition.profile === SHEET_PROFILES.DATA)
+    .map(definition => definition.name);
+  const run = () => {
+    removeMvpProtections();
+    clearSheetBodies(names);
+    if (settings.reprotect !== false) applyMvpSheetPolicy();
+    return true;
+  };
+  return settings.lock === false ? run() : withDocumentLock(1000, run);
 }
 
 /**

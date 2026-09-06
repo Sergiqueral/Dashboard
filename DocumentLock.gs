@@ -9,7 +9,10 @@
 function withDocumentLock(timeoutMs, callback) {
   const lock = LockService.getDocumentLock();
   if (!lock.tryLock(timeoutMs)) {
-    throw new Error('El sistema está ocupado. Inténtalo de nuevo en unos segundos.');
+    const message = typeof UI_TEXT !== "undefined" && UI_TEXT.errors && UI_TEXT.errors.syncInProgress
+      ? UI_TEXT.errors.syncInProgress
+      : "El sistema está ocupado. Inténtalo de nuevo en unos segundos.";
+    throw new Error(message);
   }
   try {
     return callback();

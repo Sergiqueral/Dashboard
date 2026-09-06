@@ -12,6 +12,7 @@
  */
 
 const CONFIG = Object.freeze({
+  version: "1.0.0",
   activeProviderProperty: "ACTIVE_PROVIDER",
   defaultPageSize: 100,
   defaultMaxPages: 100,

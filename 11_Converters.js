@@ -50,3 +50,22 @@ function buildCanonicalRecord(extractedData, kind, providerId) {
     return normalizeMvpString(value); // Por defecto, todo es texto seguro
   });
 }
+
+/** Traduce el contrato externo de Stel Order al registro canónico del sistema. */
+function translateStelOrderRecord(record, kind) {
+  const source = record || {};
+  return buildCanonicalRecord({
+    id: source.id,
+    reference: source["full-reference"] || source.reference,
+    date: source["date"] || source["payment-term-date"],
+    concept: source.description || source.concept || source["full-reference"],
+    rawTotal: source.amount,
+    rawTax: source["tax-total-amount"],
+    paymentDate: source["payment-date"],
+    dueDate: source["payment-term-date"],
+    isPaid: source.paid,
+    thirdParty: source.customer || source.supplier || source["customer-name"],
+    category: kind.toUpperCase(),
+    status: "PROCESADO"
+  }, kind, STEL_ORDER_PROVIDER.id);
+}
