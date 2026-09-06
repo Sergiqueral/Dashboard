@@ -272,13 +272,6 @@ function appendSheetPolicyRequests_(requests, sheetId, definition, metadata) {
       range: { sheetId, startRowIndex: template.dataStartRow - 2, endRowIndex: Math.max(metadata.maxRows, definition.rows), startColumnIndex: 0, endColumnIndex: headers.length }
     } } });
   }
-  if (definition.protected && !metadata.hasSystemProtection) {
-    requests.push({ addProtectedRange: { protectedRange: {
-      range: { sheetId },
-      description: CONFIG.protectionSignature,
-      warningOnly: true
-    } } });
-  }
 }
 
 function appendDimensionTrimRequests_(requests, sheetId, maxRows, maxColumns, definition) {

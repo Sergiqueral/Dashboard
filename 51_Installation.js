@@ -66,6 +66,9 @@ function performInstallation(intent) {
   refreshDashboard();
   const t4 = Date.now();
 
+  // Aplicar candados al final de todas las escrituras
+  applyMvpSheetPolicy();
+
   // FIX: Solo al final activamos la hoja principal sin saltos intermedios
   const dashboardSheet = preparedSpreadsheet.getSheetByName(CONFIG.sheets.dashboard);
   if (dashboardSheet) ss.setActiveSheet(dashboardSheet);
@@ -200,6 +203,9 @@ function performReconfiguration() {
 
   // 4. Delegación de Interfaz: Actualizar Ajustes
   refreshConfigSheet();
+
+  // 5. Aplicar candados tras el vaciado y reconfiguración
+  applyMvpSheetPolicy();
 
   const t1 = Date.now();
   log("OK", "Cambio de proveedor", 0, t1 - t0, `Cambiado a ${provider.label}. Hojas vaciadas y desprotegidas.`);
