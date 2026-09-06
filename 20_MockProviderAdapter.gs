@@ -14,7 +14,7 @@ const MOCK_PROVIDER = Object.freeze({
 });
 
 /** Genera semillas simuladas en memoria para las 4 colecciones financieras. */
-function fetchMockMvpData() {
+function fetchMockMvpData(credentials) {
 
   // --- SIMULADOR DE ERRORES ---
   if (credentials.apiKey === "error401") {
