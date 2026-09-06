@@ -94,7 +94,9 @@ function ensureSheets(options) {
 
   validateSystemCatalog();
   const originalActiveSheet = ss.getActiveSheet();
-  const batchContext = { requests: [] };
+  const usedSheetIds = {};
+  ss.getSheets().forEach(sheet => { usedSheetIds[sheet.getSheetId()] = true; });
+  const batchContext = { requests: [], usedSheetIds };
 
   prepareDefaultSheet(ss);
   getSystemSheetDefinitions().forEach(definition => ensureSystemSheet(definition, ss, { forceReconcile, batchContext }));

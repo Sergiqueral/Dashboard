@@ -156,22 +156,36 @@ function ensureSystemSheet(definition, spreadsheet, options) {
   let sheet = spreadsheet.getSheetByName(definition.name);
   const created = !sheet;
   if (created) {
-    const insertIndex = Math.min(Math.max(definition.order, 1), spreadsheet.getSheets().length + 1);
-    sheet = spreadsheet.insertSheet(definition.name, insertIndex, {
-      rows: definition.rows,
-      columns: definition.columns
-    });
+    if (buildOptions.batchContext) {
+      sheet = null;
+    } else {
+      const insertIndex = Math.min(Math.max(definition.order, 1), spreadsheet.getSheets().length + 1);
+      sheet = spreadsheet.insertSheet(definition.name, insertIndex, {
+        rows: definition.rows,
+        columns: definition.columns
+      });
+    }
   }
-  const metadata = {
-    sheetId: sheet.getSheetId(),
-    index: sheet.getIndex() - 1,
-    maxRows: sheet.getMaxRows(),
-    maxColumns: sheet.getMaxColumns(),
-    hidden: sheet.isSheetHidden(),
-    hasFilter: Boolean(sheet.getFilter()),
-    hasSystemProtection: sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET)
-      .some(protection => protection.getDescription() === CONFIG.protectionSignature)
-  };
+  const metadata = sheet
+    ? {
+      sheetId: sheet.getSheetId(),
+      index: sheet.getIndex() - 1,
+      maxRows: sheet.getMaxRows(),
+      maxColumns: sheet.getMaxColumns(),
+      hidden: sheet.isSheetHidden(),
+      hasFilter: Boolean(sheet.getFilter()),
+      hasSystemProtection: sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET)
+        .some(protection => protection.getDescription() === CONFIG.protectionSignature)
+    }
+    : {
+      sheetId: allocateBatchSheetId_(buildOptions.batchContext),
+      index: definition.order - 1,
+      maxRows: definition.rows,
+      maxColumns: definition.columns,
+      hidden: !definition.visible,
+      hasFilter: false,
+      hasSystemProtection: false
+    };
   if (!created && !buildOptions.forceReconcile && isConfiguredSheet(sheet, definition)) {
     ensureConfiguredSheetPolicy_(spreadsheet.getId(), sheet, definition, metadata, buildOptions.batchContext);
     return sheet;
@@ -200,6 +214,19 @@ function buildConfiguredSheet(sheet, definition) {
   const sheetId = metadata.sheetId;
   const requests = [];
 
+  if (options.created) {
+    requests.push({ addSheet: {
+      properties: {
+        sheetId,
+        title: definition.name,
+        index: Math.max(definition.order - 1, 0),
+        gridProperties: { rowCount: definition.rows, columnCount: definition.columns },
+        hidden: !definition.visible,
+        tabColor: hexToColor_(definition.tabColor)
+      }
+    } });
+  }
+
   const maxRows = metadata.maxRows || definition.rows;
   const maxColumns = metadata.maxColumns || definition.columns;
   appendDimensionTrimRequests_(requests, sheetId, maxRows, maxColumns, definition);
@@ -210,6 +237,14 @@ function buildConfiguredSheet(sheet, definition) {
   appendColumnWidthRequests_(requests, sheetId, definition);
   appendSheetPolicyRequests_(requests, sheetId, definition, metadata);
   return requests;
+}
+
+function allocateBatchSheetId_(batchContext) {
+  const createSheetId = () => Math.floor(Math.random() * 2147483646) + 1;
+  let sheetId = createSheetId();
+  while (batchContext.usedSheetIds[sheetId]) sheetId = createSheetId();
+  batchContext.usedSheetIds[sheetId] = true;
+  return sheetId;
 }
 
 function ensureConfiguredSheetPolicy_(spreadsheetId, sheet, definition, metadata, batchContext) {
