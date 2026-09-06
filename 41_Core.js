@@ -33,7 +33,7 @@ function syncProvider() {
 }
 
 /**
- * Detecta si queda alguna huella del framework: proveedor activo o hojas gestionadas (sin contar Logs).
+ * Detecta si queda alguna huella del sistema: proveedor activo o hojas gestionadas (sin contar Logs).
  * @return {boolean} True si hay algo que desinstalar.
  */
 function isSystemInstalled() {
@@ -55,7 +55,7 @@ function uninstallSystem() {
   const externalSheets = ss.getSheets().filter(sheet => !managedNames.includes(sheet.getName()));
   if (externalSheets.length === 0) ss.insertSheet(); // Salvavidas: Google exige al menos una hoja
 
-  log("OK", "Desinstalación del sistema", 0, Date.now() - startedAt, "Framework y secretos eliminados");
+  log("OK", "Desinstalación del sistema", 0, Date.now() - startedAt, "Sistema y secretos eliminados");
 
   ss.getSheets().forEach(sheet => {
     if (namesToDelete.includes(sheet.getName())) ss.deleteSheet(sheet);

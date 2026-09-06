@@ -1,6 +1,6 @@
 /** Catálogo declarativo de métricas derivadas del . */
 const DASHBOARD_LAYOUT = Object.freeze({
-  title: Object.freeze({ text: "PANEL FINANCIERO", range: "A1:B1" }),
+  title: Object.freeze({ text: "Panel financiero", range: "A1:B1" }),
   table: Object.freeze({ headers: ["Indicador", "Valor"], headerRow: 3, firstDataRow: 4, labelColumn: 1, valueColumn: 2, columnCount: 2 })
 });
 
