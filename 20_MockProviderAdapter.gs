@@ -15,6 +15,15 @@ const MOCK_PROVIDER = Object.freeze({
 
 /** Genera semillas simuladas en memoria para las 4 colecciones financieras. */
 function fetchMockMvpData() {
+
+  // --- SIMULADOR DE ERRORES ---
+  if (credentials.apiKey === "error401") {
+    throw new Error("La petición HTTP respondió con estado 401. Unauthorized. API Key inválida o caducada.");
+  }
+  if (credentials.apiKey === "timeout") {
+    throw new Error("Se agotó el presupuesto de ejecución HTTP. El servidor del ERP no responde.");
+  }
+
   return {
     sales: [
       { id: "MOCK-V-101", ref: "FAC-2026-001", fecha: "2026-09-01", concepto: "Venta Consultoría Mock", total: 1210.00, imp: 210.00, pagado: true, cliente: "Cliente Alfa S.L." },

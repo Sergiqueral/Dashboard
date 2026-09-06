@@ -28,7 +28,7 @@ function replaceMvpData(data) {
 }
 
 /** Registra una operacion del sistema en la hoja Logs. Nunca rompe la transaccion principal. */
-f/** Registra una operación del sistema en la hoja Logs con contexto estructurado. */
+/** Registra una operación del sistema en la hoja Logs con contexto estructurado. */
 function log(result, action, records, durationMs, details) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
