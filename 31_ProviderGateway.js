@@ -15,7 +15,7 @@ function getProvider() {
 /**
  * Obtiene credenciales usando metadatos del adaptador activo.
  * @param {Object} provider Adaptador registrado.
- * @return {{apiKey: string, baseUrl: string}} Credenciales normalizadas.
+ * @return {{apiKey: string, baseUrl: string}|null} Credenciales normalizadas, o null si el usuario cancela.
  */
 function getProviderCredentials(provider, options) {
   let apiKey = getSysProperty(provider.apiKeyProperty);
@@ -28,9 +28,7 @@ function getProviderCredentials(provider, options) {
       UI_TEXT.dialogs.apiKeyPrompt,
       ui.ButtonSet.OK_CANCEL
     );
-    if (response.getSelectedButton() !== ui.Button.OK) {
-      throw new Error(UI_TEXT.errors.apiCancelled);
-    }
+    if (response.getSelectedButton() !== ui.Button.OK) return null; // Cancelacion del usuario: no es un error
     apiKey = response.getResponseText().trim();
     if (!apiKey) throw new Error(UI_TEXT.errors.apiKeyEmpty);
   }

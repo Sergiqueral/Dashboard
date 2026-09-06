@@ -14,6 +14,7 @@ function runInstallation() {
 
     const provider = getProvider();
     const credentials = getProviderCredentials(provider, { persist: false });
+    if (!credentials) return false; // Cancelacion del usuario: no es un error
     const surplus = findMvpSurplusSheets();
     const message = buildInstallationPlan(provider, surplus);
     if (!uiConfirm("Instalacion del sistema", message)) return false;

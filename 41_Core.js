@@ -16,6 +16,7 @@ function syncProvider() {
   try {
     provider = getProvider();
     const credentials = getProviderCredentials(provider);
+    if (!credentials) return false; // Cancelacion del usuario: no es un error
     removeMvpProtections();
     ensureSheets();
     const prepared = executeSyncTransaction(provider, credentials);

@@ -57,6 +57,7 @@ function uiSyncProvider() {
   if (!getSafeUi()) return false;
   try {
     const prepared = syncProvider();
+    if (!prepared) return false; // Cancelacion del usuario: no es un error, no mostramos nada
     uiShowToast(
       Text(UI_TEXT.toasts.syncComplete, { records: prepared.totalRecords, provider: prepared.providerLabel || "proveedor activo" }),
       UI_TEXT.toasts.syncTitle,

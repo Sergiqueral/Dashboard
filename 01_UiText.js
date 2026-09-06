@@ -31,7 +31,6 @@ const UI_TEXT = Object.freeze({
   }),
   errors: Object.freeze({
     syncInProgress: "Ya existe una sincronización en curso.",
-    apiCancelled: "Configuración de API cancelada.",
     apiKeyEmpty: "La API key no puede estar vacía.",
     unknownProvider: "Proveedor  no registrado: {provider}.",
     unknownProtectedAction: "Acción  no protegible: {action}."
