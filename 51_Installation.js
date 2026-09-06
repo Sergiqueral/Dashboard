@@ -65,27 +65,20 @@ function runInstallation() {
     const machineStartedAt = Date.now(); // Ultima interaccion humana superada: medimos solo tiempo de maquina
     persistMvpCredentials(provider, credentials);
 
-    console.time("1. removeMvpProtections");
+    const t0 = Date.now();
     removeMvpProtections(); // Desbloqueamos por si es una reinstalacion
-    console.timeEnd("1. removeMvpProtections");
-
-    console.time("2. ensureSheets");
+    const t1 = Date.now();
     ensureSheets();
-    console.timeEnd("2. ensureSheets");
-
-    console.time("3. populateSystem");
+    const t2 = Date.now();
     populateSystem();
-    console.timeEnd("3. populateSystem");
-
-    console.time("4. refreshDashboard");
+    const t3 = Date.now();
     refreshDashboard();
-    console.timeEnd("4. refreshDashboard");
-
-    console.time("5. applyMvpSheetPolicy");
+    const t4 = Date.now();
     applyMvpSheetPolicy(); // Bloqueamos al final, tras la ultima escritura
-    console.timeEnd("5. applyMvpSheetPolicy");
+    const t5 = Date.now();
 
-    log("OK", actionLabel, 0, Date.now() - machineStartedAt, `Proveedor: ${provider.label}`);
+    const breakdown = `1. removeProtections: ${t1 - t0}ms | 2. ensureSheets: ${t2 - t1}ms | 3. populate: ${t3 - t2}ms | 4. refreshDashboard: ${t4 - t3}ms | 5. applyPolicy: ${t5 - t4}ms`;
+    log("OK", actionLabel, 0, t5 - machineStartedAt, breakdown);
     uiShowInfo(`${actionLabel} completada`, `Proveedor validado: ${provider.label}. El sistema esta listo para sincronizar.`);
     return true;
   });
@@ -135,8 +128,9 @@ function applyMvpSheetPolicy() {
   getSystemSheetDefinitions().forEach(definition => {
     const sheet = ss.getSheetByName(definition.name);
     if (!sheet) return;
-    if (definition.visible) sheet.showSheet();
-    else sheet.hideSheet();
+    // State checking: no repetimos la orden si la hoja ya esta en el estado deseado
+    if (definition.visible && sheet.isSheetHidden()) sheet.showSheet();
+    else if (!definition.visible && !sheet.isSheetHidden()) sheet.hideSheet();
     if (definition.protected) {
       const protections = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
       if (protections.some(protection => protection.getDescription() === CONFIG.protectionSignature)) return;

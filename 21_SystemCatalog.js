@@ -116,7 +116,7 @@ function buildConfiguredSheet(sheet, definition) {
   if (typeof definition.frozenRows === "number") sheet.setFrozenRows(definition.frozenRows);
   applyConfiguredPosition(sheet, definition);
   applyConfiguredFilter(sheet, definition);
-  applyConfiguredColumnWidths(sheet, definition);
+  if (options.created) applyConfiguredColumnWidths(sheet, definition); // Solo redibujamos anchos al crear la hoja
   return sheet;
 }
 

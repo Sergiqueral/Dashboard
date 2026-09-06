@@ -20,11 +20,8 @@ function refreshDashboard() {
   const rows = [table.headers, ...MVP_METRICS.map(metric => [metric.label, metric.formula])];
   dashboard.getRange(table.headerRow, table.labelColumn, rows.length, table.columnCount).setValues(rows);
   applyHeaderStyle(dashboard.getRange(table.headerRow, table.labelColumn, 1, table.columnCount));
-  MVP_METRICS.forEach((metric, index) => {
-    dashboard.getRange(table.firstDataRow + index, table.valueColumn).setNumberFormat(
-      metric.format === "date" ? STYLES.dateFormat : STYLES.numberFormat
-    );
-  });
+  const formats = MVP_METRICS.map(metric => [metric.format === "date" ? STYLES.dateFormat : STYLES.numberFormat]);
+  dashboard.getRange(table.firstDataRow, table.valueColumn, formats.length, 1).setNumberFormats(formats);
   dashboard.autoResizeColumns(table.labelColumn, table.columnCount);
   return dashboard;
 }
