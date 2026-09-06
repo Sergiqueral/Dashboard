@@ -72,6 +72,10 @@ function uiSyncProvider() {
 
 
 function uiResetData() {
+  if (!isSystemInstalled()) {
+    uiShowInfo(UI_TEXT.dialogs.alreadyUninstalledTitle, UI_TEXT.dialogs.alreadyUninstalledMessage);
+    return false; // Fail-fast: no resucitamos el sistema solo para vaciarlo
+  }
   return withSuperadmin("RESET_DATA", () => {
     const ui = getSafeUi();
     const answer = uiAskText(UI_TEXT.dialogs.resetTitle, UI_TEXT.dialogs.resetPrompt);
