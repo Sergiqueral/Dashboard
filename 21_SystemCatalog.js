@@ -60,7 +60,7 @@ const DATA_FIELD_MAPPINGS = Object.freeze({
 });
 /** Dimensiones iniciales reducidas para evitar procesar 1000x26 celdas por defecto */
 const SYSTEM_SHEET_PROFILES = Object.freeze({
-  config: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.config, format: "config", gridlines: true, formats: [], rows: 20, columns: SYSTEM_HEADER_SCHEMAS.config.length }),
+  config: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.config, format: "config", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.config.length }),
   dashboard: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.dashboard, format: "dashboard", gridlines: false, formats: [], rows: 20, columns: DASHBOARD_LAYOUT.table.columnCount }),
   data: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.data, format: "data", gridlines: false, formats: DATA_SHEET_FORMATS, rows: 10, columns: SYSTEM_HEADER_SCHEMAS.data.length }),
   log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [], rows: 10, columns: SYSTEM_HEADER_SCHEMAS.log.length })
