@@ -56,18 +56,6 @@ const SYSTEM_SHEETS = Object.freeze(SHEET_CATALOG.map(definition => Object.freez
   { tabColor: STYLES.tabColors[definition.tabColorKey], builder: buildConfiguredSheet }
 ))));
 
-const SYSTEM_MENU = Object.freeze({
-  main: Object.freeze([
-    Object.freeze({ textKey: "sync", handler: "uiSyncProvider" }),
-    Object.freeze({ textKey: "dashboard", handler: "refreshDashboard" })
-  ]),
-  superadmin: Object.freeze([
-    Object.freeze({ textKey: "install", handler: "install" }),
-    Object.freeze({ textKey: "reset", handler: "uiResetData" }),
-    Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem" })
-  ])
-});
-
 function getSystemSheetDefinitions() {
   return SYSTEM_SHEETS.slice().sort((left, right) => left.order - right.order);
 }
@@ -227,12 +215,24 @@ function applyConfiguredColumnWidths(sheet, definition) {
 }
 
 function createProjectMenu() {
-  const mainMenu = SpreadsheetApp.getUi().createMenu(UI_TEXT.menu.main);
-  SYSTEM_MENU.main.forEach(item => mainMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
-  const superadminMenu = SpreadsheetApp.getUi().createMenu(UI_TEXT.menu.superadmin);
-  SYSTEM_MENU.superadmin.forEach(item => {
-    if (item.textKey === 'uninstall' && !isSystemInstalled()) return;
-    superadminMenu.addItem(UI_TEXT.menu[item.textKey], item.handler);
+  const ui = SpreadsheetApp.getUi();
+  const menu = ui.createMenu(UI_TEXT.menu.mainLabel);
+  
+  MENU_CATALOG.forEach(group => {
+    if (group.type === 'submenu') {
+      const submenu = ui.createMenu(UI_TEXT.menu[group.textKey]);
+      group.items.forEach(item => {
+        if (item.condition && !item.condition()) return;
+        submenu.addItem(UI_TEXT.menu[item.textKey], item.handler);
+      });
+      menu.addSubMenu(submenu);
+    } else {
+      group.items.forEach(item => {
+        if (item.condition && !item.condition()) return;
+        menu.addItem(UI_TEXT.menu[item.textKey], item.handler);
+      });
+    }
   });
-  mainMenu.addSubMenu(superadminMenu).addToUi();
+  
+  menu.addToUi();
 }
