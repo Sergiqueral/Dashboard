@@ -2,22 +2,58 @@
 
 /**
  * Ejecuta el flujo completo: preflight, confirmacion y reconciliacion.
- * No crea hojas ni persiste credenciales antes de validar el proveedor.
- * @return {boolean} True si la instalacion termina correctamente.
+ * Detecta si es una primera instalacion, una reparacion o una reconfiguracion.
+ * @return {boolean} True si la instalacion/reparacion termina correctamente.
  */
 function runInstallation() {
   return requireSuperadmin(() => {
     validateSystemCatalog();
-    const chosenProviderId = uiSelectProvider();
-    if (!chosenProviderId) return false; // Fail-fast si cancela o la eleccion es invalida
-    setSysProperty(CONFIG.activeProviderProperty, chosenProviderId);
 
-    const provider = getProvider();
-    const credentials = getProviderCredentials(provider, { persist: false });
-    if (!credentials) return false; // Cancelacion del usuario: no es un error
+    const isInstalled = hasSysProperty(CONFIG.activeProviderProperty);
+    let intent = "INSTALL";
+
+    if (isInstalled) {
+      const ui = getSafeUi();
+      const answer = uiAskText(UI_TEXT.dialogs.reinstallTitle, UI_TEXT.dialogs.reinstallPrompt);
+      if (!answer || answer.getSelectedButton() !== ui.Button.OK) return false;
+
+      const choice = answer.getResponseText().trim();
+      if (choice === "1") intent = "REPAIR";
+      else if (choice === "2") intent = "RECONFIGURE";
+      else {
+        uiShowInfo("Operación cancelada", UI_TEXT.dialogs.invalidOption);
+        return false;
+      }
+    }
+
+    let provider;
+    let credentials;
+
+    if (intent === "REPAIR") {
+      provider = getProvider();
+      credentials = getProviderCredentials(provider, { persist: false });
+      if (!credentials) return false; // Cancelacion del usuario: no es un error
+    } else {
+      if (intent === "RECONFIGURE") {
+        const oldProvider = getProvider();
+        deleteSysProperty(oldProvider.apiKeyProperty);
+        deleteSysProperty(oldProvider.baseUrlProperty);
+        deleteSysProperty(CONFIG.activeProviderProperty);
+      }
+
+      const chosenProviderId = uiSelectProvider();
+      if (!chosenProviderId) return false; // Fail-fast si cancela o la eleccion es invalida
+      setSysProperty(CONFIG.activeProviderProperty, chosenProviderId);
+
+      provider = getProvider();
+      credentials = getProviderCredentials(provider, { persist: false });
+      if (!credentials) return false; // Cancelacion del usuario: no es un error
+    }
+
     const surplus = findMvpSurplusSheets();
-    const message = buildInstallationPlan(provider, surplus);
-    if (!uiConfirm("Instalacion del sistema", message)) return false;
+    const actionLabel = intent === "REPAIR" ? "Reparación" : "Instalación";
+    const message = buildInstallationPlan(provider, surplus, actionLabel);
+    if (!uiConfirm(`${actionLabel} del sistema`, message)) return false;
 
     if (surplus.length > 0 && uiConfirm(
       "Hojas gestionadas sobrantes",
@@ -32,13 +68,14 @@ function runInstallation() {
     populateSystem();
     refreshDashboard();
     applyMvpSheetPolicy(); // Bloqueamos al final, tras la ultima escritura
-    uiShowInfo("Instalacion completada", `Proveedor validado: ${provider.label}. El sistema esta listo para sincronizar.`);
+    uiShowInfo(`${actionLabel} completada`, `Proveedor validado: ${provider.label}. El sistema esta listo para sincronizar.`);
     return true;
   });
 }
 
-function buildInstallationPlan(provider, surplus) {
+function buildInstallationPlan(provider, surplus, actionLabel = "Instalación") {
   const lines = [
+    `Modo: ${actionLabel}`,
     `Proveedor: ${provider.label}`,
     `URL: ${provider.defaultBaseUrl}`,
     "",

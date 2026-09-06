@@ -27,7 +27,10 @@ const UI_TEXT = Object.freeze({
     uninstallTitle: "Desinstalar sistema",
     uninstallPrompt: "Esta acción ELIMINARÁ todas las hojas del sistema, el histórico y las credenciales. Tus hojas personales se conservarán. Escribe: DESINSTALAR",
     uninstallDoneTitle: "Sistema desinstalado",
-    uninstallDoneMessage: "El framework ha sido eliminado. Tus hojas personales están intactas."
+    uninstallDoneMessage: "El framework ha sido eliminado. Tus hojas personales están intactas.",
+    reinstallTitle: "Sistema ya instalado",
+    reinstallPrompt: "El framework ya está funcionando.\n\nEscribe 1 para REPARAR (restaurar hojas, formatos y fórmulas borradas).\nEscribe 2 para RECONFIGURAR (cambiar de proveedor o de API Key).",
+    invalidOption: "Opción no válida."
   }),
   errors: Object.freeze({
     syncInProgress: "Ya existe una sincronización en curso.",
