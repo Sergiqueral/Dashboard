@@ -57,11 +57,11 @@ const SYSTEM_SHEETS = Object.freeze(SHEET_CATALOG.map(definition => Object.freez
 
 const SYSTEM_MENU = Object.freeze({
   main: Object.freeze([
-    Object.freeze({ textKey: "install", handler: "install" }),
     Object.freeze({ textKey: "sync", handler: "uiSyncProvider" }),
     Object.freeze({ textKey: "dashboard", handler: "refreshDashboard" })
   ]),
   superadmin: Object.freeze([
+    Object.freeze({ textKey: "install", handler: "install" }),
     Object.freeze({ textKey: "reset", handler: "uiResetData" }),
     Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem" })
   ])
