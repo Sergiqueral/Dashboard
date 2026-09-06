@@ -173,17 +173,22 @@ function ensureSystemSheet(definition, spreadsheet, options) {
       .some(protection => protection.getDescription() === CONFIG.protectionSignature)
   };
   if (!created && !buildOptions.forceReconcile && isConfiguredSheet(sheet, definition)) {
-    ensureConfiguredSheetPolicy_(spreadsheet.getId(), sheet, definition, metadata);
+    ensureConfiguredSheetPolicy_(spreadsheet.getId(), sheet, definition, metadata, buildOptions.batchContext);
     return sheet;
   }
 
-  definition.builder(sheet, definition, {
+  const requests = definition.builder(sheet, definition, {
     created,
     forceReconcile: buildOptions.forceReconcile === true,
     seedConfig: buildOptions.seedConfig === true,
     spreadsheetId: spreadsheet.getId(),
     metadata
   });
+  if (buildOptions.batchContext) {
+    buildOptions.batchContext.requests.push(...requests);
+  } else if (requests.length > 0) {
+    Sheets.Spreadsheets.batchUpdate({ requests }, spreadsheet.getId());
+  }
   sheet = spreadsheet.getSheetByName(definition.name);
   return sheet;
 }
@@ -204,15 +209,15 @@ function buildConfiguredSheet(sheet, definition) {
   appendFormatRequests_(requests, sheetId, definition, template, Math.max(maxRows, definition.rows));
   appendColumnWidthRequests_(requests, sheetId, definition);
   appendSheetPolicyRequests_(requests, sheetId, definition, metadata);
-  if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, options.spreadsheetId);
-  return sheet;
+  return requests;
 }
 
-function ensureConfiguredSheetPolicy_(spreadsheetId, sheet, definition, metadata) {
+function ensureConfiguredSheetPolicy_(spreadsheetId, sheet, definition, metadata, batchContext) {
   const requests = [];
   appendSheetPropertiesRequest_(requests, metadata.sheetId, definition, metadata.index, false);
   appendSheetPolicyRequests_(requests, metadata.sheetId, definition, metadata);
-  if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, spreadsheetId);
+  if (batchContext) batchContext.requests.push(...requests);
+  else if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, spreadsheetId);
 }
 
 function appendSheetPolicyRequests_(requests, sheetId, definition, metadata) {

@@ -94,9 +94,13 @@ function ensureSheets(options) {
 
   validateSystemCatalog();
   const originalActiveSheet = ss.getActiveSheet();
+  const batchContext = { requests: [] };
 
   prepareDefaultSheet(ss);
-  getSystemSheetDefinitions().forEach(definition => ensureSystemSheet(definition, ss, { forceReconcile }));
+  getSystemSheetDefinitions().forEach(definition => ensureSystemSheet(definition, ss, { forceReconcile, batchContext }));
+  if (batchContext.requests.length > 0) {
+    Sheets.Spreadsheets.batchUpdate({ requests: batchContext.requests }, ss.getId());
+  }
 
   // Limpieza en línea segura de salvavidas vacíos
   const managedNames = Object.values(CONFIG.sheets);

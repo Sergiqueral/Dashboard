@@ -113,34 +113,58 @@ function populateSystem() {
 
 function applyMvpSheetPolicy() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const states = getManagedSheetStates_(ss.getId());
+  const requests = [];
   getSystemSheetDefinitions().forEach(definition => {
-    const sheet = ss.getSheetByName(definition.name);
-    if (!sheet) return;
-    // State checking: no repetimos la orden si la hoja ya esta en el estado deseado
-    if (definition.visible && sheet.isSheetHidden()) sheet.showSheet();
-    else if (!definition.visible && !sheet.isSheetHidden()) sheet.hideSheet();
-    if (definition.protected) {
-      const protections = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
-      if (protections.some(protection => protection.getDescription() === CONFIG.protectionSignature)) return;
-      const protection = sheet.protect();
-      protection.setWarningOnly(true);
-      protection.setDescription(CONFIG.protectionSignature);
+    const state = states[definition.name];
+    if (!state) return;
+    requests.push({ updateSheetProperties: {
+      properties: { sheetId: state.sheetId, hidden: !definition.visible },
+      fields: "hidden"
+    } });
+    if (definition.protected && !state.hasSystemProtection) {
+      requests.push({ addProtectedRange: { protectedRange: {
+        range: { sheetId: state.sheetId },
+        description: CONFIG.protectionSignature,
+        warningOnly: true
+      } } });
     }
   });
+  if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
 }
 
 /** Retira solo las protecciones propias del sistema, respetando otras protecciones del usuario. */
 function removeMvpProtections() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  getSystemSheetDefinitions()
-    .forEach(definition => {
-      const sheet = ss.getSheetByName(definition.name);
-      if (!sheet) return;
-      const protections = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
-      protections.forEach(protection => {
-        if (protection.getDescription() === CONFIG.protectionSignature) protection.remove();
-      });
+  const states = getManagedSheetStates_(ss.getId());
+  const requests = Object.keys(states).reduce((items, name) => {
+    states[name].systemProtectionIds.forEach(protectedRangeId => {
+      items.push({ deleteProtectedRange: { protectedRangeId } });
     });
+    return items;
+  }, []);
+  if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
+}
+
+function getManagedSheetStates_(spreadsheetId) {
+  const response = Sheets.Spreadsheets.get(spreadsheetId, {
+    fields: "sheets(properties(sheetId,title,hidden),protectedRanges)"
+  });
+  return (response.sheets || []).reduce((states, sheet) => {
+    const properties = sheet.properties || {};
+    const protections = sheet.protectedRanges || [];
+    const systemProtectionIds = protections
+      .filter(protection => protection.description === CONFIG.protectionSignature)
+      .map(protection => protection.protectedRangeId)
+      .filter(protectedRangeId => protectedRangeId != null);
+    states[properties.title] = {
+      sheetId: properties.sheetId,
+      hidden: properties.hidden === true,
+      hasSystemProtection: systemProtectionIds.length > 0,
+      systemProtectionIds
+    };
+    return states;
+  }, {});
 }
 
 /**
