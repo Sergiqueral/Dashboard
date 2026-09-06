@@ -3,6 +3,8 @@ const UI_TEXT = Object.freeze({
   menu: Object.freeze({
     main: "Dashboard",
     install: "Instalar",
+    repair: "Reparar hojas",
+    reconfigure: "Cambiar proveedor",
     sync: "Sincronizar proveedor activo",
     dashboard: "Actualizar Dashboard",
     superadmin: "Superadmin",
@@ -32,9 +34,8 @@ const UI_TEXT = Object.freeze({
     uninstallDoneMessage: "El framework ha sido eliminado. Tus hojas personales están intactas.",
     alreadyUninstalledTitle: "Nada que desinstalar",
     alreadyUninstalledMessage: "El sistema ya está desinstalado: no quedan hojas gestionadas ni credenciales guardadas.",
-    reinstallTitle: "Sistema ya instalado",
-    reinstallPrompt: "El framework ya está funcionando.\n\nEscribe 1 para REPARAR (restaurar hojas, formatos y fórmulas borradas).\nEscribe 2 para RECONFIGURAR (cambiar de proveedor o de API Key).",
-    invalidOption: "Opción no válida."
+    alreadyInstalledTitle: "El sistema ya está instalado",
+    alreadyInstalledMessage: "Usa \"Reparar hojas\" o \"Cambiar proveedor\" en el menú Superadmin."
   }),
   errors: Object.freeze({
     syncInProgress: "Ya existe una sincronización en curso.",

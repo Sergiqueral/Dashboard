@@ -61,7 +61,9 @@ const SYSTEM_MENU = Object.freeze({
     Object.freeze({ textKey: "dashboard", handler: "refreshDashboard" })
   ]),
   superadmin: Object.freeze([
-    Object.freeze({ textKey: "install", handler: "install" }),
+    Object.freeze({ textKey: "install", handler: "install", visibleWhen: "notInstalled" }),
+    Object.freeze({ textKey: "repair", handler: "uiRepairSystem", visibleWhen: "installed" }),
+    Object.freeze({ textKey: "reconfigure", handler: "uiReconfigureSystem", visibleWhen: "installed" }),
     Object.freeze({ textKey: "reset", handler: "uiResetData" }),
     Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem" })
   ])
@@ -186,9 +188,12 @@ function applyConfiguredColumnWidths(sheet, definition) {
 }
 
 function createProjectMenu() {
+  const installed = isSystemInstalled();
   const mainMenu = SpreadsheetApp.getUi().createMenu(UI_TEXT.menu.main);
   SYSTEM_MENU.main.forEach(item => mainMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
   const superadminMenu = SpreadsheetApp.getUi().createMenu(UI_TEXT.menu.superadmin);
-  SYSTEM_MENU.superadmin.forEach(item => superadminMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
+  SYSTEM_MENU.superadmin
+    .filter(item => !item.visibleWhen || (item.visibleWhen === "installed") === installed)
+    .forEach(item => superadminMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
   mainMenu.addSubMenu(superadminMenu).addToUi();
 }

@@ -4,7 +4,21 @@ function onOpen() {
 }
 
 function install() {
-  return runInstallation();
+  if (isSystemInstalled()) {
+    uiShowInfo(UI_TEXT.dialogs.alreadyInstalledTitle, UI_TEXT.dialogs.alreadyInstalledMessage);
+    return false; // Cortar por lo sano: el menu ya ofrece Reparar/Cambiar proveedor
+  }
+  return requireSuperadmin(() => performInstallation("INSTALL"));
+}
+
+/** Reconstruye hojas, formatos y formulas usando el proveedor y credenciales ya guardados. */
+function uiRepairSystem() {
+  return requireSuperadmin(() => performInstallation("REPAIR"));
+}
+
+/** Purga las credenciales actuales y relanza la seleccion de proveedor. */
+function uiReconfigureSystem() {
+  return requireSuperadmin(() => performInstallation("RECONFIGURE"));
 }
 
 /** Obtiene la interfaz solo cuando la ejecución tiene un usuario interactivo. */

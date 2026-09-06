@@ -1,88 +1,70 @@
 /** Ciclo de vida minimo de instalacion con politica fail-first. */
 
 /**
- * Ejecuta el flujo completo: preflight, confirmacion y reconciliacion.
- * Detecta si es una primera instalacion, una reparacion o una reconfiguracion.
- * @return {boolean} True si la instalacion/reparacion termina correctamente.
+ * Ejecuta el flujo de instalacion/reparacion/reconfiguracion ya decidido por el llamador.
+ * El llamador (install/uiRepairSystem/uiReconfigureSystem) decide el intent y pide la contraseña.
+ * @param {"INSTALL"|"REPAIR"|"RECONFIGURE"} intent Modo de ejecucion.
+ * @return {boolean} True si la operacion termina correctamente.
  */
-function runInstallation() {
-  return requireSuperadmin(() => {
-    validateSystemCatalog();
+function performInstallation(intent) {
+  validateSystemCatalog();
 
-    const isInstalled = hasSysProperty(CONFIG.activeProviderProperty);
-    let intent = "INSTALL";
+  let provider;
+  let credentials;
 
-    if (isInstalled) {
-      const ui = getSafeUi();
-      const answer = uiAskText(UI_TEXT.dialogs.reinstallTitle, UI_TEXT.dialogs.reinstallPrompt);
-      if (!answer || answer.getSelectedButton() !== ui.Button.OK) return false;
-
-      const choice = answer.getResponseText().trim();
-      if (choice === "1") intent = "REPAIR";
-      else if (choice === "2") intent = "RECONFIGURE";
-      else {
-        uiShowInfo("Operación cancelada", UI_TEXT.dialogs.invalidOption);
-        return false;
-      }
+  if (intent === "REPAIR") {
+    provider = getProvider();
+    credentials = getProviderCredentials(provider, { persist: false });
+    if (!credentials) return false; // Cancelacion del usuario: no es un error
+  } else {
+    if (intent === "RECONFIGURE") {
+      const oldProvider = getProvider();
+      deleteSysProperty(oldProvider.apiKeyProperty);
+      deleteSysProperty(oldProvider.baseUrlProperty);
+      deleteSysProperty(CONFIG.activeProviderProperty);
     }
 
-    let provider;
-    let credentials;
+    const chosenProviderId = uiSelectProvider();
+    if (!chosenProviderId) return false; // Fail-fast si cancela o la eleccion es invalida
+    setSysProperty(CONFIG.activeProviderProperty, chosenProviderId);
 
-    if (intent === "REPAIR") {
-      provider = getProvider();
-      credentials = getProviderCredentials(provider, { persist: false });
-      if (!credentials) return false; // Cancelacion del usuario: no es un error
-    } else {
-      if (intent === "RECONFIGURE") {
-        const oldProvider = getProvider();
-        deleteSysProperty(oldProvider.apiKeyProperty);
-        deleteSysProperty(oldProvider.baseUrlProperty);
-        deleteSysProperty(CONFIG.activeProviderProperty);
-      }
+    provider = getProvider();
+    credentials = getProviderCredentials(provider, { persist: false });
+    if (!credentials) return false; // Cancelacion del usuario: no es un error
+  }
 
-      const chosenProviderId = uiSelectProvider();
-      if (!chosenProviderId) return false; // Fail-fast si cancela o la eleccion es invalida
-      setSysProperty(CONFIG.activeProviderProperty, chosenProviderId);
+  const surplus = findMvpSurplusSheets();
+  const actionLabel = intent === "REPAIR" ? "Reparación" : intent === "RECONFIGURE" ? "Reconfiguración" : "Instalación";
+  const message = buildInstallationPlan(provider, surplus, actionLabel);
+  if (!uiConfirm(`${actionLabel} del sistema`, message)) return false;
 
-      provider = getProvider();
-      credentials = getProviderCredentials(provider, { persist: false });
-      if (!credentials) return false; // Cancelacion del usuario: no es un error
-    }
+  if (surplus.length > 0 && uiConfirm(
+    "Hojas gestionadas sobrantes",
+    `Se pueden eliminar estas hojas gestionadas: ${surplus.join(", ")}. Esta accion no se aplica a hojas externas. ¿Continuar?`
+  )) {
+    deleteMvpSurplusSheets(surplus);
+  }
 
-    const surplus = findMvpSurplusSheets();
-    const actionLabel = intent === "REPAIR" ? "Reparación" : "Instalación";
-    const message = buildInstallationPlan(provider, surplus, actionLabel);
-    if (!uiConfirm(`${actionLabel} del sistema`, message)) return false;
+  const machineStartedAt = Date.now(); // Ultima interaccion humana superada: medimos solo tiempo de maquina
+  persistMvpCredentials(provider, credentials);
 
-    if (surplus.length > 0 && uiConfirm(
-      "Hojas gestionadas sobrantes",
-      `Se pueden eliminar estas hojas gestionadas: ${surplus.join(", ")}. Esta accion no se aplica a hojas externas. ¿Continuar?`
-    )) {
-      deleteMvpSurplusSheets(surplus);
-    }
+  const t0 = Date.now();
+  removeMvpProtections(); // Desbloqueamos por si es una reinstalacion
+  const t1 = Date.now();
+  ensureSheets();
+  cleanupBlankExternalSheets(); // Barrendero: elimina restos vacios tipo "Hoja 6"
+  const t2 = Date.now();
+  populateSystem();
+  const t3 = Date.now();
+  refreshDashboard();
+  const t4 = Date.now();
+  applyMvpSheetPolicy(); // Bloqueamos al final, tras la ultima escritura
+  const t5 = Date.now();
 
-    const machineStartedAt = Date.now(); // Ultima interaccion humana superada: medimos solo tiempo de maquina
-    persistMvpCredentials(provider, credentials);
-
-    const t0 = Date.now();
-    removeMvpProtections(); // Desbloqueamos por si es una reinstalacion
-    const t1 = Date.now();
-    ensureSheets();
-    cleanupBlankExternalSheets(); // Barrendero: elimina restos vacios tipo "Hoja 6"
-    const t2 = Date.now();
-    populateSystem();
-    const t3 = Date.now();
-    refreshDashboard();
-    const t4 = Date.now();
-    applyMvpSheetPolicy(); // Bloqueamos al final, tras la ultima escritura
-    const t5 = Date.now();
-
-    const breakdown = `1. removeProtections: ${t1 - t0}ms | 2. ensureSheets: ${t2 - t1}ms | 3. populate: ${t3 - t2}ms | 4. refreshDashboard: ${t4 - t3}ms | 5. applyPolicy: ${t5 - t4}ms`;
-    log("OK", actionLabel, 0, t5 - machineStartedAt, breakdown);
-    uiShowInfo(`${actionLabel} completada`, `Proveedor validado: ${provider.label}. El sistema esta listo para sincronizar.`);
-    return true;
-  });
+  const breakdown = `1. removeProtections: ${t1 - t0}ms | 2. ensureSheets: ${t2 - t1}ms | 3. populate: ${t3 - t2}ms | 4. refreshDashboard: ${t4 - t3}ms | 5. applyPolicy: ${t5 - t4}ms`;
+  log("OK", actionLabel, 0, t5 - machineStartedAt, breakdown);
+  uiShowInfo(`${actionLabel} completada`, `Proveedor validado: ${provider.label}. El sistema esta listo para sincronizar.`);
+  return true;
 }
 
 function buildInstallationPlan(provider, surplus, actionLabel = "Instalación") {
