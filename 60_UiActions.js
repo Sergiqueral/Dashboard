@@ -8,7 +8,11 @@ function install() {
     uiShowInfo(UI_TEXT.dialogs.alreadyInstalledTitle, UI_TEXT.dialogs.alreadyInstalledMessage);
     return false; // Cortar por lo sano: el menu ya ofrece Reparar/Cambiar proveedor
   }
-  return requireSuperadmin(() => performInstallation("INSTALL"));
+  return requireSuperadmin(() => {
+    const done = performInstallation("INSTALL");
+    if (done) createProjectMenu(); // Repintamos el menu: ya no debe ofrecer "Instalar"
+    return done;
+  });
 }
 
 /** Reconstruye hojas, formatos y formulas usando el proveedor y credenciales ya guardados. */
@@ -110,6 +114,7 @@ function uiUninstallSystem() {
     const answer = uiAskText(UI_TEXT.dialogs.uninstallTitle, UI_TEXT.dialogs.uninstallPrompt);
     if (!answer || answer.getSelectedButton() !== ui.Button.OK || answer.getResponseText().trim() !== "BORRAR TODO") return false;
     uninstallSystem();
+    createProjectMenu(); // Repintamos el menu: ahora debe ofrecer "Instalar" de nuevo
     uiShowInfo(UI_TEXT.dialogs.uninstallDoneTitle, UI_TEXT.dialogs.uninstallDoneMessage);
     return true;
   });
