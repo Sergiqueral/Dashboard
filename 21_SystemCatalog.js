@@ -222,8 +222,14 @@ function buildConfiguredSheet(sheet, definition) {
 
 function getSpreadsheetSheetMetadata_(spreadsheet) {
   const sheets = spreadsheet.getSheets();
-  const maxSheetId = sheets.reduce((max, item) => Math.max(max, item.getSheetId()), 0);
-  return { sheetId: maxSheetId + 1, maxRows: 0, maxColumns: 0, index: -1, hidden: false, hasFilter: false };
+  const usedIds = {};
+  sheets.forEach(item => { usedIds[item.getSheetId()] = true; });
+
+  const createSheetId = () => Math.floor(Math.random() * 2147483646) + 1;
+  let sheetId = createSheetId();
+  while (usedIds[sheetId]) sheetId = createSheetId();
+
+  return { sheetId, maxRows: 0, maxColumns: 0, index: -1, hidden: false, hasFilter: false };
 }
 
 function appendDimensionTrimRequests_(requests, sheetId, maxRows, maxColumns, definition) {
