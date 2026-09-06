@@ -145,26 +145,34 @@ function getHeaderTemplate(key) {
   return template;
 }
 
+/** Posiciona la hoja únicamente si no se encuentra en el orden declarado. */
 function applyConfiguredPosition(sheet, definition) {
   if (!definition.order || typeof sheet.getParent !== "function") return sheet;
   const spreadsheet = sheet.getParent();
-  const previous = spreadsheet.getActiveSheet();
-  spreadsheet.setActiveSheet(sheet);
-  spreadsheet.moveActiveSheet(definition.order);
-  if (previous && previous.getSheetId() !== sheet.getSheetId()) spreadsheet.setActiveSheet(previous);
+
+  // FIX: Solo cambiamos la hoja activa si el índice actual difiere de la posición objetivo
+  if (sheet.getIndex() !== definition.order) {
+    const previous = spreadsheet.getActiveSheet();
+    spreadsheet.setActiveSheet(sheet);
+    spreadsheet.moveActiveSheet(definition.order);
+    if (previous && previous.getSheetId() !== sheet.getSheetId()) {
+      spreadsheet.setActiveSheet(previous);
+    }
+  }
   return sheet;
 }
 
+/** Aplica formato numérico y de fecha limitado al tamaño real de la hoja. */
 function applyConfiguredFormats(sheet, definition) {
   const template = getHeaderTemplate(definition.headerTemplate);
   const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
-  // Cota realista: una sincronizacion nunca trae mas filas que defaultPageSize*defaultMaxPages
-  const rowCount = CONFIG.defaultPageSize * CONFIG.defaultMaxPages;
+  const availableRows = Math.max(sheet.getMaxRows() - template.dataStartRow + 1, 1);
+
   (definition.formats || []).forEach(format => {
     format.headers.forEach(header => {
       const column = headers.indexOf(header) + 1;
       if (column > 0) {
-        sheet.getRange(template.dataStartRow, column, rowCount, 1).setNumberFormat(format.pattern);
+        sheet.getRange(template.dataStartRow, column, availableRows, 1).setNumberFormat(format.pattern);
       }
     });
   });

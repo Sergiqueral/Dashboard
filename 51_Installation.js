@@ -17,7 +17,7 @@ function performInstallation(intent) {
   if (intent === "REPAIR") {
     provider = getProvider();
     credentials = getProviderCredentials(provider, { persist: false });
-    if (!credentials) return false; // Cancelación del usuario
+    if (!credentials) return false;
   } else {
     if (intent === "RECONFIGURE") {
       const oldProvider = getProvider();
@@ -27,21 +27,20 @@ function performInstallation(intent) {
     }
 
     const chosenProviderId = uiSelectProvider();
-    if (!chosenProviderId) return false; // Fail-fast si cancela
+    if (!chosenProviderId) return false;
 
-    // FIX: Resolvemos el objeto adaptador en memoria SIN escribir aún en ScriptProperties
     provider = MVP_PROVIDER_ADAPTERS[chosenProviderId];
     if (!provider) throw new Error(Text(UI_TEXT.errors.unknownProvider, { provider: chosenProviderId }));
 
     credentials = getProviderCredentials(provider, { persist: false });
-    if (!credentials) return false; // Cancelación en la API Key: salimos limpios sin ensuciar ScriptProperties
+    if (!credentials) return false;
   }
 
   const surplus = findMvpSurplusSheets();
   const actionLabel = intent === "REPAIR" ? "Reparación" : intent === "RECONFIGURE" ? "Reconfiguración" : "Instalación";
   const message = buildInstallationPlan(provider, surplus, actionLabel);
 
-  if (!uiConfirm(`${actionLabel} del sistema`, message)) return false; // Cancelación en confirmación final: tampoco ensucia estado
+  if (!uiConfirm(`${actionLabel} del sistema`, message)) return false;
 
   if (surplus.length > 0 && uiConfirm(
     "Hojas gestionadas sobrantes",
@@ -50,26 +49,25 @@ function performInstallation(intent) {
     deleteMvpSurplusSheets(surplus);
   }
 
-  const machineStartedAt = Date.now(); // Última interacción humana superada
+  const machineStartedAt = Date.now();
 
-  // PERSISTENCIA ATÓMICA: Guardamos el proveedor activo y credenciales únicamente al iniciar el trabajo real
   setSysProperty(CONFIG.activeProviderProperty, provider.id);
   persistMvpCredentials(provider, credentials);
 
   const t0 = Date.now();
-  removeMvpProtections(); // Desbloqueamos por si es una reinstalación
+  removeMvpProtections();
   const t1 = Date.now();
-  ensureSheets();
-  cleanupBlankExternalSheets(); // Barrendero: elimina restos vacíos tipo "Hoja 6"
+  ensureSheets(); // Construye e inicializa todas las hojas necesarias
+  cleanupBlankExternalSheets();
   const t2 = Date.now();
-  populateSystem();
+  // FIX: Se elimina la llamada a populateSystem() que duplicaba el tiempo de ejecución
   const t3 = Date.now();
   refreshDashboard();
   const t4 = Date.now();
-  applyMvpSheetPolicy(); // Bloqueamos al final, tras la última escritura
+  applyMvpSheetPolicy();
   const t5 = Date.now();
 
-  const breakdown = `1. removeProtections: ${t1 - t0}ms | 2. ensureSheets: ${t2 - t1}ms | 3. populate: ${t3 - t2}ms | 4. refreshDashboard: ${t4 - t3}ms | 5. applyPolicy: ${t5 - t4}ms`;
+  const breakdown = `1. removeProtections: ${t1 - t0}ms | 2. ensureSheets: ${t2 - t1}ms | 3. populate (omito): ${t3 - t2}ms | 4. refreshDashboard: ${t4 - t3}ms | 5. applyPolicy: ${t5 - t4}ms`;
   log("OK", actionLabel, 0, t5 - machineStartedAt, breakdown);
   uiShowInfo(`${actionLabel} completada`, `Proveedor validado: ${provider.label}. El sistema está listo para sincronizar.`);
   return true;
