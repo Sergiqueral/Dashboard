@@ -26,10 +26,11 @@ function runInstallation() {
     }
 
     persistMvpCredentials(provider, credentials);
+    removeMvpProtections(); // Desbloqueamos por si es una reinstalacion
     ensureSheets();
     populateSystem();
-    applyMvpSheetPolicy();
     refreshDashboard();
+    applyMvpSheetPolicy(); // Bloqueamos al final, tras la ultima escritura
     uiShowInfo("Instalacion completada", `Proveedor validado: ${provider.label}. El sistema esta listo para sincronizar.`);
     return true;
   });
@@ -87,5 +88,18 @@ function applyMvpSheetPolicy() {
       protection.setWarningOnly(true);
       protection.setDescription(CONFIG.protectionSignature);
     }
+  });
+}
+
+/** Retira solo las protecciones propias del sistema, respetando otras protecciones del usuario. */
+function removeMvpProtections() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  getSystemSheetDefinitions().forEach(definition => {
+    const sheet = ss.getSheetByName(definition.name);
+    if (!sheet) return;
+    const protections = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
+    protections.forEach(protection => {
+      if (protection.getDescription() === CONFIG.protectionSignature) protection.remove();
+    });
   });
 }

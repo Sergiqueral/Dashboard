@@ -16,6 +16,7 @@ function syncProvider() {
   try {
     provider = getProvider();
     const credentials = getProviderCredentials(provider);
+    removeMvpProtections();
     ensureSheets();
     const prepared = executeSyncTransaction(provider, credentials);
     log("OK", `Sincronización ${provider.label}`, prepared.totalRecords, Date.now() - startedAt, "");
@@ -25,6 +26,7 @@ function syncProvider() {
     log("ERROR", `Sincronización ${provider.label}`, 0, Date.now() - startedAt, error.message);
     throw error;
   } finally {
+    applyMvpSheetPolicy();
     lock.releaseLock();
   }
 }
@@ -95,6 +97,7 @@ function isBlankDefaultSheet(sheet, totalSheets) {
  */
 function clearManagedData(targetSheets = null, clearLog = false) {
   const ss = ensureSheets();
+  removeMvpProtections();
   const defaultDataSheets = [CONFIG.sheets.sales, CONFIG.sheets.purchases, CONFIG.sheets.refunds, CONFIG.sheets.expenses];
   const sheetsToClear = targetSheets == null
     ? defaultDataSheets
@@ -114,6 +117,7 @@ function clearManagedData(targetSheets = null, clearLog = false) {
     refreshDashboard();
   }
   if (clearLog) ss.getSheetByName(CONFIG.sheets.log).clear();
+  applyMvpSheetPolicy();
   return true;
 }
 
