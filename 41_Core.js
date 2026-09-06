@@ -75,6 +75,7 @@ function uninstallSystem() {
   deleteSysProperty(provider.apiKeyProperty);
   deleteSysProperty(provider.baseUrlProperty);
   deleteSysProperty(CONFIG.activeProviderProperty);
+  _sheetsEnsuredThisRun = false; // Las hojas gestionadas ya no existen: invalida la cache de esta ejecucion
   return true;
 }
 
@@ -98,15 +99,28 @@ function cleanupBlankExternalSheets() {
 
 /**
  * Crea las hojas gestionadas y prepara sus cabeceras.
+ * Idempotente dentro de una misma ejecucion: si ya se reconcilio, no repite el trabajo
+ * (refreshDashboard() y performInstallation() la llaman ambos en el mismo run).
  * @return {Spreadsheet} Libro activo preparado.
  */
+let _sheetsEnsuredThisRun = false;
+
 function ensureSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (_sheetsEnsuredThisRun) return ss;
+
   validateSystemCatalog();
+  const originalActiveSheet = ss.getActiveSheet(); // Restauramos una sola vez al final, no hoja por hoja
   prepareDefaultSheet(ss);
   getSystemSheetDefinitions().forEach(definition => ensureSystemSheet(definition, ss));
+  if (originalActiveSheet && ss.getActiveSheet().getSheetId() !== originalActiveSheet.getSheetId()) {
+    ss.setActiveSheet(originalActiveSheet);
+  }
+
   const config = ss.getSheetByName(CONFIG.sheets.config);
   if (config.getLastRow() <= 3) populateSystem();
+
+  _sheetsEnsuredThisRun = true;
   return ss;
 }
 

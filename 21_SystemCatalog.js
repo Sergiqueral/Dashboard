@@ -148,12 +148,12 @@ function getHeaderTemplate(key) {
 /** Posiciona la hoja únicamente si es estrictamente necesario, sin forzar re-renders visuals. */
 function applyConfiguredPosition(sheet, definition) {
   if (!definition.order || typeof sheet.getParent !== "function") return sheet;
-  const spreadsheet = sheet.getParent();
+  if (sheet.getIndex() === definition.order) return sheet; // Ya esta en su posicion: no activamos ni movemos
 
-  // Solo cambiamos posición si el índice real no coincide con el objetivo
-  if (sheet.getIndex() !== definition.order) {
-    spreadsheet.moveActiveSheet(definition.order);
-  }
+  // moveActiveSheet mueve la hoja ACTIVA, no la que recibimos como argumento: hay que activarla primero.
+  const spreadsheet = sheet.getParent();
+  spreadsheet.setActiveSheet(sheet);
+  spreadsheet.moveActiveSheet(definition.order);
   return sheet;
 }
 
