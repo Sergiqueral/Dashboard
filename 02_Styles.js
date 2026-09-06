@@ -40,6 +40,12 @@ const STYLES = Object.freeze({
     log: Object.freeze({ background: "#666666", foreground: "#ffffff", weight: "bold" })
   }),
 
+  cells: Object.freeze({
+    input: Object.freeze({ background: "#fff2cc", foreground: "#000000", weight: "normal", italic: false }),
+    label: Object.freeze({ background: "#ffffff", foreground: "#444444", weight: "bold", italic: false }),
+    description: Object.freeze({ background: "#ffffff", foreground: "#999999", weight: "normal", italic: true })
+  }),
+
   /** Estilos específicos para componentes del Dashboard */
   dashboard: Object.freeze({
     title: Object.freeze({ background: "#1f4e78", foreground: "#ffffff", weight: "bold", size: 16 }),

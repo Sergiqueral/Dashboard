@@ -374,14 +374,23 @@ function appendConfigBodyRequests_(requests, sheetId, definition, created, optio
     }
 
     // Estilo de la etiqueta (Columna A)
+    const labelStyle = STYLES.cells.label;
     requests.push({ repeatCell: {
       range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 1 },
-      cell: { userEnteredFormat: { textFormat: { foregroundColor: hexToColor_("#444444"), bold: true }, horizontalAlignment: "RIGHT" } },
-      fields: "userEnteredFormat(textFormat,horizontalAlignment)"
+      cell: { userEnteredFormat: {
+        backgroundColor: hexToColor_(labelStyle.background),
+        textFormat: { foregroundColor: hexToColor_(labelStyle.foreground), bold: labelStyle.weight === "bold", italic: labelStyle.italic === true },
+        horizontalAlignment: "RIGHT"
+      } },
+      fields: "userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)"
     } });
 
     // Estilo del valor (Columna B)
-    const valueFormat = { backgroundColor: hexToColor_("#f3f3f3") };
+    const inputStyle = STYLES.cells.input;
+    const valueFormat = {
+      backgroundColor: hexToColor_(inputStyle.background),
+      textFormat: { foregroundColor: hexToColor_(inputStyle.foreground), bold: inputStyle.weight === "bold", italic: inputStyle.italic === true }
+    };
     if (setting.format) valueFormat.numberFormat = getSettingNumberFormat_(setting.format);
     const valueCell = { userEnteredFormat: valueFormat };
 
@@ -396,14 +405,18 @@ function appendConfigBodyRequests_(requests, sheetId, definition, created, optio
     requests.push({ repeatCell: {
       range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 1, endColumnIndex: 2 },
       cell: valueCell,
-      fields: `userEnteredFormat${setting.options ? ",dataValidation" : ""}`
+      fields: `userEnteredFormat(backgroundColor,textFormat${setting.format ? ",numberFormat" : ""})${setting.options ? ",dataValidation" : ""}`
     } });
 
     // Estilo de la descripción (Columna C)
+    const descriptionStyle = STYLES.cells.description;
     requests.push({ repeatCell: {
       range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 2, endColumnIndex: 3 },
-      cell: { userEnteredFormat: { textFormat: { foregroundColor: hexToColor_("#999999"), italic: true } } },
-      fields: "userEnteredFormat.textFormat"
+      cell: { userEnteredFormat: {
+        backgroundColor: hexToColor_(descriptionStyle.background),
+        textFormat: { foregroundColor: hexToColor_(descriptionStyle.foreground), bold: descriptionStyle.weight === "bold", italic: descriptionStyle.italic === true }
+      } },
+      fields: "userEnteredFormat(backgroundColor,textFormat)"
     } });
   });
 }
