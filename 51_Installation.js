@@ -6,6 +6,7 @@
  * @return {boolean} True si la instalacion/reparacion termina correctamente.
  */
 function runInstallation() {
+  const startedAt = Date.now();
   return requireSuperadmin(() => {
     validateSystemCatalog();
 
@@ -68,6 +69,7 @@ function runInstallation() {
     populateSystem();
     refreshDashboard();
     applyMvpSheetPolicy(); // Bloqueamos al final, tras la ultima escritura
+    log("OK", actionLabel, 0, Date.now() - startedAt, `Proveedor: ${provider.label}`);
     uiShowInfo(`${actionLabel} completada`, `Proveedor validado: ${provider.label}. El sistema esta listo para sincronizar.`);
     return true;
   });

@@ -37,12 +37,15 @@ function syncProvider() {
  * @return {boolean} True al finalizar el borrado.
  */
 function uninstallSystem() {
+  const startedAt = Date.now();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const managedNames = Object.values(CONFIG.sheets);
 
   const allSheets = ss.getSheets();
   const externalSheets = allSheets.filter(sheet => !managedNames.includes(sheet.getName()));
   if (externalSheets.length === 0) ss.insertSheet(); // Salvavidas: Google exige al menos una hoja
+
+  log("OK", "Desinstalación del sistema", 0, Date.now() - startedAt, "Framework y secretos eliminados");
 
   allSheets.forEach(sheet => {
     if (managedNames.includes(sheet.getName())) ss.deleteSheet(sheet);
@@ -97,6 +100,7 @@ function isBlankDefaultSheet(sheet, totalSheets) {
  * @return {boolean} True al finalizar la limpieza.
  */
 function clearManagedData(targetSheets = null, clearLog = false) {
+  const startedAt = Date.now();
   const ss = ensureSheets();
   removeMvpProtections();
   const defaultDataSheets = [CONFIG.sheets.sales, CONFIG.sheets.purchases, CONFIG.sheets.refunds, CONFIG.sheets.expenses];
@@ -119,6 +123,7 @@ function clearManagedData(targetSheets = null, clearLog = false) {
   }
   if (clearLog) ss.getSheetByName(CONFIG.sheets.log).clear();
   applyMvpSheetPolicy();
+  log("OK", "Limpieza de datos", 0, Date.now() - startedAt, targetSheets ? `Hojas: ${[].concat(targetSheets).join(", ")}` : "Todas las hojas de datos");
   return true;
 }
 
