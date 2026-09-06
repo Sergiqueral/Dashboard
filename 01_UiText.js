@@ -34,27 +34,27 @@ const UI_TEXT = Object.freeze({
     installDone: "Sistema instalado",
     installDoneMessage: "Configura tu proveedor y sincroniza los datos.",
 
-    // Credenciales
-    apiKeyTitle: "Credenciales del proveedor",
-    apiKeyPrompt: "🔑 INTRODUCE TU API KEY:",
+    // Credenciales (Inversión de jerarquía visual)
+    apiKeyTitle: "🔑 API KEY",
+    apiKeyPrompt: "Credenciales del proveedor",
 
-    // Seguridad y Autorización
-    authorizationTitle: "Autorización requerida",
-    authorizationPrompt: "Para {action}:\n\n🔒 INTRODUCE LA CONTRASEÑA:",
+    // Seguridad y Autorización (Contexto implícito, requerimiento explícito)
+    authorizationTitle: "🔒 CONTRASEÑA",
+    authorizationPrompt: "{action}",
     accessDeniedTitle: "Acceso denegado",
     accessDeniedMessage: "La contraseña introducida no es correcta.",
 
     // Limpieza de datos
-    resetTitle: "Limpiar datos del sistema",
-    resetPrompt: "Se vaciarán los datos (tus hojas personales están a salvo).\n\n⚠️ ESCRIBE EXACTAMENTE: BORRAR DATOS",
+    resetTitle: "⚠️ BORRAR DATOS",
+    resetPrompt: "Se vaciarán los datos importados (tus hojas están a salvo).\n\nEscribe exactamente: BORRAR DATOS",
     resetDoneTitle: "Datos eliminados",
     resetDoneMessage: "Las hojas del sistema se han limpiado correctamente.",
     nothingToResetTitle: "Acción no disponible",
     nothingToResetMessage: "El sistema no está instalado todavía.",
 
     // Desinstalación
-    uninstallTitle: "Desinstalar sistema",
-    uninstallPrompt: "IRREVERSIBLE. Se eliminará el sistema (tus hojas están a salvo).\n\n🛑 ESCRIBE EXACTAMENTE: BORRAR TODO",
+    uninstallTitle: "🛑 BORRAR TODO",
+    uninstallPrompt: "Se eliminará el sistema (tus hojas están a salvo).\n\nEscribe exactamente: BORRAR TODO",
     uninstallDoneTitle: "Sistema desinstalado",
     uninstallDoneMessage: "El sistema ha sido eliminado por completo.",
     alreadyUninstalledTitle: "Acción no disponible",
