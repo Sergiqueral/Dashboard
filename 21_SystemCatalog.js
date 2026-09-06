@@ -168,11 +168,12 @@ function ensureSystemSheet(definition, spreadsheet, options) {
     maxRows: sheet.getMaxRows(),
     maxColumns: sheet.getMaxColumns(),
     hidden: sheet.isSheetHidden(),
-    hasFilter: Boolean(sheet.getFilter())
+    hasFilter: Boolean(sheet.getFilter()),
+    hasSystemProtection: sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET)
+      .some(protection => protection.getDescription() === CONFIG.protectionSignature)
   };
   if (!created && !buildOptions.forceReconcile && isConfiguredSheet(sheet, definition)) {
-    applyConfiguredFilter(sheet, definition);
-    applyMvpSheetPolicy(sheet, definition);
+    ensureConfiguredSheetPolicy_(spreadsheet.getId(), sheet, definition, metadata);
     return sheet;
   }
 
@@ -184,8 +185,6 @@ function ensureSystemSheet(definition, spreadsheet, options) {
     metadata
   });
   sheet = spreadsheet.getSheetByName(definition.name);
-  applyConfiguredFilter(sheet, definition);
-  applyMvpSheetPolicy(sheet, definition);
   return sheet;
 }
 
@@ -204,8 +203,33 @@ function buildConfiguredSheet(sheet, definition) {
   appendConfigBodyRequests_(requests, sheetId, definition, options.created, options);
   appendFormatRequests_(requests, sheetId, definition, template, Math.max(maxRows, definition.rows));
   appendColumnWidthRequests_(requests, sheetId, definition);
+  appendSheetPolicyRequests_(requests, sheetId, definition, metadata);
   if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, options.spreadsheetId);
   return sheet;
+}
+
+function ensureConfiguredSheetPolicy_(spreadsheetId, sheet, definition, metadata) {
+  const requests = [];
+  appendSheetPropertiesRequest_(requests, metadata.sheetId, definition, metadata.index, false);
+  appendSheetPolicyRequests_(requests, metadata.sheetId, definition, metadata);
+  if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, spreadsheetId);
+}
+
+function appendSheetPolicyRequests_(requests, sheetId, definition, metadata) {
+  const template = getHeaderTemplate(definition.headerTemplate);
+  if (template.filter && definition.headers.length > 0 && !metadata.hasFilter) {
+    const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
+    requests.push({ setBasicFilter: { filter: {
+      range: { sheetId, startRowIndex: template.dataStartRow - 1, endRowIndex: Math.max(metadata.maxRows, definition.rows), startColumnIndex: 0, endColumnIndex: headers.length }
+    } } });
+  }
+  if (definition.protected && !metadata.hasSystemProtection) {
+    requests.push({ addProtectedRange: { protectedRange: {
+      range: { sheetId },
+      description: CONFIG.protectionSignature,
+      warningOnly: true
+    } } });
+  }
 }
 
 function appendDimensionTrimRequests_(requests, sheetId, maxRows, maxColumns, definition) {
@@ -304,19 +328,6 @@ function isConfiguredSheet(sheet, definition) {
   return JSON.stringify(current) === JSON.stringify(expected);
 }
 
-function applyMvpSheetPolicy(sheet, definition) {
-  if (definition.visible && sheet.isSheetHidden()) sheet.showSheet();
-  else if (!definition.visible && !sheet.isSheetHidden()) sheet.hideSheet();
-
-  if (!definition.protected) return;
-  const protections = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
-  if (protections.some(protection => protection.getDescription() === CONFIG.protectionSignature)) return;
-
-  const protection = sheet.protect();
-  protection.setWarningOnly(true);
-  protection.setDescription(CONFIG.protectionSignature);
-}
-
 function trimSheetToSize(sheet, definition) {
   const targetColumns = Math.max(definition.columns, sheet.getLastColumn());
   if (sheet.getMaxColumns() > targetColumns) sheet.deleteColumns(targetColumns + 1, sheet.getMaxColumns() - targetColumns);
@@ -377,14 +388,6 @@ function applyConfiguredHeader(sheet, definition, template) {
     template.colorFromTab ? definition.tabColor : undefined
   );
   sheet.setFrozenRows(template.frozenRows);
-  return sheet;
-}
-
-function applyConfiguredFilter(sheet, definition) {
-  const template = getHeaderTemplate(definition.headerTemplate);
-  const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
-  if (!template.filter || headers.length === 0 || sheet.getFilter()) return sheet;
-  sheet.getRange(template.dataStartRow - 1, 1, Math.max(sheet.getMaxRows() - template.dataStartRow + 2, 2), headers.length).createFilter();
   return sheet;
 }
 
