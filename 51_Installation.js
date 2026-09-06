@@ -1,4 +1,5 @@
-/** Ciclo de vida minimo de instalacion con politica fail-first. */
+/** 51_Installation.gs
+ * Ciclo de vida minimo de instalacion con politica fail-first. */
 
 /**
  * Ejecuta el flujo de instalación/reparación/reconfiguración.
@@ -147,4 +148,58 @@ function removeMvpProtections() {
         if (protection.getDescription() === CONFIG.protectionSignature) protection.remove();
       });
     });
+}
+
+/**
+ * Realiza un cambio de proveedor "en caliente".
+ * No reconstruye las hojas, solo purga los datos antiguos y cambia credenciales.
+ */
+function performReconfiguration() {
+  // 1. Elegir nuevo proveedor
+  const chosenProviderId = uiSelectProvider();
+  if (!chosenProviderId) return false;
+
+  // CORRECCIÓN 1: Usamos PROVIDER_ADAPTERS (sin MVP_)
+  const provider = PROVIDER_ADAPTERS[chosenProviderId];
+  if (!provider) throw new Error(Text(UI_TEXT.errors.unknownProvider, { provider: chosenProviderId }));
+
+  // 2. Pedir credenciales SIN guardarlas todavía
+  const credentials = getProviderCredentials(provider, { persist: false });
+  if (!credentials) return false;
+
+  // 3. Confirmar acción
+  if (!uiConfirm(
+    "Cambiar proveedor",
+    `El sistema se conectará a ${provider.label}.\n\nSe vaciarán las hojas de datos actuales para no mezclar contabilidades. Tus formatos, hojas personales y Logs quedarán intactos.\n\n¿Continuar?`
+  )) {
+    return false;
+  }
+
+  const t0 = Date.now();
+  const oldProvider = getProvider();
+
+  // 4. Borrar credenciales viejas y activar las nuevas
+  deleteSysProperty(oldProvider.apiKeyProperty);
+  deleteSysProperty(oldProvider.baseUrlProperty);
+  setSysProperty(CONFIG.activeProviderProperty, provider.id);
+  persistMvpCredentials(provider, credentials);
+
+  // 5. Vaciar datos (clearManagedData gestiona protecciones y refresca Dashboard)
+  clearManagedData();
+
+  // CORRECCIÓN 2: Escribir en Ajustes gestionando protecciones temporalmente
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const configSheet = ss.getSheetByName(CONFIG.sheets.config);
+  if (configSheet) {
+    removeMvpProtections(); // Desbloqueamos para poder escribir
+    const template = getBodyTemplate(getSystemSheetByKey("config").bodyTemplate);
+    if (template && template.initializer) template.initializer(configSheet);
+    applyMvpSheetPolicy(); // Volvemos a proteger
+  }
+
+  const t1 = Date.now();
+  log("OK", "Cambio de proveedor", 0, t1 - t0, `Cambiado de ${oldProvider.label} a ${provider.label}`);
+  uiShowInfo("Proveedor actualizado", `Conectado a ${provider.label}. Ejecuta una sincronización para descargar los nuevos datos.`);
+
+  return true;
 }

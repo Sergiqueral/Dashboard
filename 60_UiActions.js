@@ -25,9 +25,9 @@ function uiRepairSystem() {
   return requireSuperadmin(() => performInstallation("REPAIR"));
 }
 
-/** Purga las credenciales actuales y relanza la seleccion de proveedor. */
+/** Purga los datos actuales y cambia el proveedor activo en caliente. */
 function uiReconfigureSystem() {
-  return requireSuperadmin(() => performInstallation("RECONFIGURE"));
+  return requireSuperadmin(() => performReconfiguration());
 }
 
 /** Obtiene la interfaz solo cuando la ejecución tiene un usuario interactivo. */

@@ -26,7 +26,7 @@ const STEL_ORDER_PROVIDER = Object.freeze({
 
 function testStelOrderConnection(credentials) {
   const endpoint = `${credentials.baseUrl}/${STEL_ORDER_PROVIDER.endpoints.sales}?start=0&limit=1`;
-  const payload = mvpFetchJson(endpoint, {
+  const payload = fetchJson(endpoint, {
     headers: { APIKEY: credentials.apiKey, Accept: "application/json" }
   });
   if (!Array.isArray(payload)) throw new Error("Stel Order devolvio una respuesta no tabular.");
@@ -67,7 +67,7 @@ function fetchStelCollection(endpoint, credentials, startedAt) {
     if (seenPages[pageKey]) throw new Error(`Paginación repetida en ${endpoint}.`);
     seenPages[pageKey] = true;
     const url = `${credentials.baseUrl}/${endpoint}?start=${start}&limit=${pageSize}`;
-    const payload = mvpFetchJson(url, {
+    const payload = fetchJson(url, {
       headers: { APIKEY: credentials.apiKey, Accept: "application/json" },
       startedAt,
       deadlineMs: CONFIG.executionBudgetMs

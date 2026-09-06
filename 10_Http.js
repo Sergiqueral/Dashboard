@@ -1,5 +1,5 @@
 /** Transporte HTTP común del . No conoce proveedores ni hojas. */
-function mvpFetchJson(url, options) {
+function fetchJson(url, options) {
   const settings = options || {};
   const attempts = settings.attempts || CONFIG.httpAttempts;
   const startedAt = settings.startedAt || Date.now();

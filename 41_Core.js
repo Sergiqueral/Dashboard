@@ -99,17 +99,17 @@ function cleanupBlankExternalSheets() {
 
 /**
  * Crea las hojas gestionadas y prepara sus cabeceras.
- * Idempotente dentro de una misma ejecucion: si ya se reconcilio, no repite el trabajo
- * (refreshDashboard() y performInstallation() la llaman ambos en el mismo run).
+ * Idempotente dentro de una misma ejecucion.
  * @return {Spreadsheet} Libro activo preparado.
  */
 let _sheetsEnsuredThisRun = false;
-
 function ensureSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   if (_sheetsEnsuredThisRun) return ss;
+
   validateSystemCatalog();
   const originalActiveSheet = ss.getActiveSheet();
+
   prepareDefaultSheet(ss);
   getSystemSheetDefinitions().forEach(definition => ensureSystemSheet(definition, ss));
 
@@ -124,11 +124,17 @@ function ensureSheets() {
     });
   }
 
-  if (originalActiveSheet && ss.getActiveSheet().getSheetId() !== originalActiveSheet.getSheetId()) {
-    ss.setActiveSheet(originalActiveSheet);
+  // CORRECCIÓN: Verificamos si la hoja original no fue eliminada por el barrendero
+  if (originalActiveSheet) {
+    const sheetStillExists = ss.getSheets().some(s => s.getSheetId() === originalActiveSheet.getSheetId());
+    if (sheetStillExists && ss.getActiveSheet().getSheetId() !== originalActiveSheet.getSheetId()) {
+      ss.setActiveSheet(originalActiveSheet);
+    }
   }
+
   const config = ss.getSheetByName(CONFIG.sheets.config);
-  if (config.getLastRow() <= 3) populateSystem();
+  if (config && config.getLastRow() <= 3) populateSystem();
+
   _sheetsEnsuredThisRun = true;
   return ss;
 }
