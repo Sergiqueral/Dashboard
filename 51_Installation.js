@@ -69,6 +69,7 @@ function runInstallation() {
     removeMvpProtections(); // Desbloqueamos por si es una reinstalacion
     const t1 = Date.now();
     ensureSheets();
+    cleanupBlankExternalSheets(); // Barrendero: elimina restos vacios tipo "Hoja 6"
     const t2 = Date.now();
     populateSystem();
     const t3 = Date.now();

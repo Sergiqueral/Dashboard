@@ -69,6 +69,24 @@ function uninstallSystem() {
 }
 
 /**
+ * Elimina hojas externas vacias (0 datos) para no dejar restos como "Hoja 6" tras instalar/desinstalar.
+ * Nunca deja el libro sin hojas ni toca hojas externas con contenido.
+ */
+function cleanupBlankExternalSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const managedNames = Object.values(CONFIG.sheets);
+  const allSheets = ss.getSheets();
+  let remaining = allSheets.length; // Contador local: evitamos releer ss.getSheets() en cada iteracion
+  allSheets.forEach(sheet => {
+    if (remaining <= 1) return; // Salvaguarda: nunca dejamos el libro sin hojas
+    if (managedNames.includes(sheet.getName())) return;
+    if (sheet.getLastRow() > 0 || sheet.getLastColumn() > 0) return;
+    ss.deleteSheet(sheet);
+    remaining--;
+  });
+}
+
+/**
  * Crea las hojas gestionadas y prepara sus cabeceras.
  * @return {Spreadsheet} Libro activo preparado.
  */
