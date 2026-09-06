@@ -1,15 +1,15 @@
 /** Catálogo único de textos visibles. */
 const UI_TEXT = Object.freeze({
   menu: Object.freeze({
-    main: "Dashboard",
-    install: "Instalar",
-    repair: "Reparar hojas",
-    reconfigure: "Cambiar proveedor",
-    sync: "Sincronizar proveedor activo",
-    dashboard: "Actualizar Dashboard",
-    superadmin: "Superadmin",
-    reset: "Limpiar datos ",
-    uninstall: "Desinstalar sistema"
+    main: "📊 Dashboard",
+    install: "⚒ Instalar",
+    repair: "🔧 Reparar hojas",
+    reconfigure: "⇄ Cambiar proveedor",
+    sync: "↻ Sincronizar proveedor activo",
+    dashboard: "📈 Actualizar Dashboard",
+    superadmin: "⚙ Superadmin",
+    reset: "⚠ Limpiar datos ",
+    uninstall: "🗑 Desinstalar sistema"
   }),
   dialogs: Object.freeze({
     installTitle: "Instalar",
