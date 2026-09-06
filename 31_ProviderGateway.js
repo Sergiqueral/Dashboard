@@ -1,13 +1,21 @@
 /** Gateway común de selección y credenciales de proveedores. */
 
+/** Registro extensible de proveedores registrados en el sistema. */
+const PROVIDER_ADAPTERS = Object.freeze({
+  STEL_ORDER: STEL_ORDER_PROVIDER,
+  MOCK_ERP: MOCK_PROVIDER // Simplemente añades/quitas líneas aquí
+});
+
+const DEFAULT_PROVIDER_ID = "STEL_ORDER";
+
 /**
  * Resuelve el proveedor activo desde Script Properties o la configuración por defecto.
- * @return {Object} Adaptador registrado en MVP_PROVIDER_ADAPTERS.
+ * @return {Object} Adaptador registrado en PROVIDER_ADAPTERS.
  */
 function getProvider() {
   const configuredId = getSysProperty(CONFIG.activeProviderProperty);
-  const providerId = configuredId || MVP_DEFAULT_PROVIDER_ID;
-  const provider = MVP_PROVIDER_ADAPTERS[providerId];
+  const providerId = configuredId || DEFAULT_PROVIDER_ID;
+  const provider = PROVIDER_ADAPTERS[providerId];
   if (!provider) throw new Error(Text(UI_TEXT.errors.unknownProvider, { provider: providerId }));
   return provider;
 }

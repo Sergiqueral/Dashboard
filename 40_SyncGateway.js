@@ -22,7 +22,7 @@ function executeSyncTransaction(provider, credentials) {
       refreshDashboard();
     } catch (rollbackError) {
       const critical = new Error(`Rollback  incompleto: ${rollbackError.message}`);
-      critical.code = "MVP_PARTIAL_ROLLBACK";
+      critical.code = "PARTIAL_ROLLBACK";
       critical.originalError = error.message;
       throw critical;
     }

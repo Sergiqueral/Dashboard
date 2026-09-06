@@ -24,10 +24,6 @@ const STEL_ORDER_PROVIDER = Object.freeze({
   fetchData: fetchStelMvpData
 });
 
-/** Registro extensible de proveedores disponibles para el . */
-const MVP_PROVIDER_ADAPTERS = Object.freeze({ STEL_ORDER: STEL_ORDER_PROVIDER });
-const MVP_DEFAULT_PROVIDER_ID = "STEL_ORDER";
-
 function testStelOrderConnection(credentials) {
   const endpoint = `${credentials.baseUrl}/${STEL_ORDER_PROVIDER.endpoints.sales}?start=0&limit=1`;
   const payload = mvpFetchJson(endpoint, {

@@ -17,7 +17,7 @@ const SHEET_CATALOG = Object.freeze([
   Object.freeze({ key: "purchases", name: "Compras", order: 4, profile: "data", tabColorKey: "purchases", headerTemplate: "table", bodyTemplate: "imported", visible: false, protected: true }),
   Object.freeze({ key: "refunds", name: "Abonos", order: 5, profile: "data", tabColorKey: "refunds", headerTemplate: "table", bodyTemplate: "imported", visible: false, protected: true }),
   Object.freeze({ key: "expenses", name: "Gastos", order: 6, profile: "data", tabColorKey: "expenses", headerTemplate: "table", bodyTemplate: "imported", visible: false, protected: true }),
-  Object.freeze({ key: "log", name: "Logs", order: 7, profile: "log", tabColorKey: "log", headerTemplate: "log", bodyTemplate: "appendOnly", visible: false, protected: true })
+  Object.freeze({ key: "log", name: "Logs", order: 7, profile: "log", tabColorKey: "log", headerTemplate: "log", bodyTemplate: "appendOnly", visible: false, protected: false })
 ]);
 
 const SHEET_NAMES = Object.freeze(SHEET_CATALOG.reduce((names, definition) => {

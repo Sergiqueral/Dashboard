@@ -29,7 +29,7 @@ function performInstallation(intent) {
     const chosenProviderId = uiSelectProvider();
     if (!chosenProviderId) return false;
 
-    provider = MVP_PROVIDER_ADAPTERS[chosenProviderId];
+    provider = PROVIDER_ADAPTERS[chosenProviderId];
     if (!provider) throw new Error(Text(UI_TEXT.errors.unknownProvider, { provider: chosenProviderId }));
 
     credentials = getProviderCredentials(provider, { persist: false });

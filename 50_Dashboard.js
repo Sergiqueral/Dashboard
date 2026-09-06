@@ -4,7 +4,7 @@ function refreshDashboard() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const dashboard = ss.getSheetByName(CONFIG.sheets.dashboard);
   const table = DASHBOARD_LAYOUT.table;
-  const totalRows = table.firstDataRow + MVP_METRICS.length;
+  const totalRows = table.firstDataRow + METRICS.length;
 
   // Limpieza delimitada exclusivamente a la tabla del Dashboard
   const activeRange = dashboard.getRange(1, 1, totalRows, table.columnCount);
@@ -21,12 +21,12 @@ function refreshDashboard() {
     .setFontSize(STYLES.dashboardTitle.size);
 
   // Datos
-  const rows = [table.headers, ...MVP_METRICS.map(metric => [metric.label, metric.formula])];
+  const rows = [table.headers, ...METRICS.map(metric => [metric.label, metric.formula])];
   dashboard.getRange(table.headerRow, table.labelColumn, rows.length, table.columnCount).setValues(rows);
   applyHeaderStyle(dashboard.getRange(table.headerRow, table.labelColumn, 1, table.columnCount));
 
   // Formatos
-  const formats = MVP_METRICS.map(metric => [metric.format === "date" ? STYLES.dateFormat : STYLES.numberFormat]);
+  const formats = METRICS.map(metric => [metric.format === "date" ? STYLES.dateFormat : STYLES.numberFormat]);
   dashboard.getRange(table.firstDataRow, table.valueColumn, formats.length, 1).setNumberFormats(formats);
 
   // FIX: Anchos estáticos ultra rápidos en lugar de autoResizeColumns

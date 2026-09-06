@@ -172,7 +172,7 @@ function requireSuperadmin(callback) {
  * @return {string|null} El ID del proveedor elegido o null si cancela o la eleccion es invalida.
  */
 function uiSelectProvider() {
-  const providers = Object.values(MVP_PROVIDER_ADAPTERS);
+  const providers = Object.values(PROVIDER_ADAPTERS);
   if (providers.length === 1) return providers[0].id; // Autoseleccion: evita friccion si solo hay un proveedor
 
   const ui = getSafeUi();

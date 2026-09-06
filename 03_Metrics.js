@@ -4,7 +4,7 @@ const DASHBOARD_LAYOUT = Object.freeze({
   table: Object.freeze({ headers: ["Indicador", "Valor"], headerRow: 3, firstDataRow: 4, labelColumn: 1, valueColumn: 2, columnCount: 2 })
 });
 
-const MVP_METRICS = Object.freeze([
+const METRICS = Object.freeze([
   { id: "SALES_NET", label: "Ventas netas", formula: "=SUM(Ventas!G2:G)+SUM(Abonos!G2:G)", format: "number" },
   { id: "PURCHASES", label: "Compras", formula: "=SUM(Compras!G2:G)", format: "number" },
   { id: "EXPENSES", label: "Gastos", formula: "=SUM(Gastos!G2:G)", format: "number" },
@@ -18,9 +18,9 @@ const MVP_METRICS = Object.freeze([
 ]);
 
 function validateMvpMetrics() {
-  const ids = MVP_METRICS.map(metric => metric.id);
+  const ids = METRICS.map(metric => metric.id);
   if (new Set(ids).size !== ids.length) throw new Error("Hay IDs de métricas  duplicados.");
-  if (MVP_METRICS.some(metric => !metric.id || !metric.label || !metric.formula)) {
+  if (METRICS.some(metric => !metric.id || !metric.label || !metric.formula)) {
     throw new Error("Todas las métricas  deben declarar ID, etiqueta y fórmula.");
   }
   return true;
