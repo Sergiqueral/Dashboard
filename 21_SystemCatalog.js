@@ -18,12 +18,14 @@ const SYSTEM_HEADER_SCHEMAS = Object.freeze({
     "ID registro", "Referencia", "Fecha documento", "Concepto", "Base", "IVA", "Total",
     "Fecha pago", "Vencimiento", "Pagado", "Tercero", "Categoria", "Estado", "Proveedor"
   ]),
+  fixed_expenses: Object.freeze(["Activo", "Concepto", "Categoría", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Pago", "Descripción", "Notas Internas"]),
   dashboard: Object.freeze([]),
   log: Object.freeze(["Fecha", "Resultado", "Accion", "Registros", "Duracion ms", "Detalles"])
 });
 
 const SYSTEM_COLUMN_WIDTHS = Object.freeze({
   config: Object.freeze({ "Parámetro": 220, "Valor": 250, "Descripción": 400 }),
+  fixed_expenses: Object.freeze({ Activo: 70, Concepto: 200, "Categoría": 160, Tercero: 180, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 100, "Importe Base": 110, "% IVA": 80, "% Ret. IRPF": 100, "Importe Total": 120, "Forma de Pago": 150, "Descripción": 250, "Notas Internas": 250 }),
   data: Object.freeze({
     "ID registro": 110, Referencia: 120, "Fecha documento": 110, Concepto: 220,
     Base: 100, IVA: 100, Total: 100, "Fecha pago": 110, Vencimiento: 110,
@@ -63,6 +65,7 @@ const SYSTEM_SHEET_PROFILES = Object.freeze({
   config: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.config, format: "config", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.config.length }),
   dashboard: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.dashboard, format: "dashboard", gridlines: false, formats: [], rows: 20, columns: DASHBOARD_LAYOUT.table.columnCount }),
   data: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.data, format: "data", gridlines: false, formats: DATA_SHEET_FORMATS, rows: 10, columns: SYSTEM_HEADER_SCHEMAS.data.length }),
+  fixed_expenses: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.fixed_expenses, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.fixed_expenses.length }),
   log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [], rows: 10, columns: SYSTEM_HEADER_SCHEMAS.log.length })
 });
 
@@ -233,6 +236,7 @@ function buildConfiguredSheet(sheet, definition) {
   appendSheetPropertiesRequest_(requests, sheetId, definition, metadata.index, options.created);
   appendHeaderRequests_(requests, sheetId, definition, template);
   appendConfigBodyRequests_(requests, sheetId, definition, options.created, options);
+  appendSeededTableRequests_(requests, sheetId, definition, options.created, options);
   appendFormatRequests_(requests, sheetId, definition, template, Math.max(maxRows, definition.rows));
   appendColumnWidthRequests_(requests, sheetId, definition);
   appendSheetPolicyRequests_(requests, sheetId, definition, metadata);
@@ -417,6 +421,79 @@ function appendConfigBodyRequests_(requests, sheetId, definition, created, optio
         textFormat: { foregroundColor: hexToColor_(descriptionStyle.foreground), bold: descriptionStyle.weight === "bold", italic: descriptionStyle.italic === true }
       } },
       fields: "userEnteredFormat(backgroundColor,textFormat)"
+    } });
+  });
+}
+
+function appendSeededTableRequests_(requests, sheetId, definition, created, options) {
+  if (!created || definition.bodyTemplate !== BODY_TEMPLATES.SEEDED_TABLE) return;
+
+  const maxRows = Math.max((options && options.metadata && options.metadata.maxRows) || definition.rows, definition.rows);
+  const dataStartRowIndex = 1;
+  const dataEndRowIndex = maxRows;
+  const totalColumnIndex = 10;
+
+  requests.push({ updateCells: {
+    rows: FIXED_EXPENSES_SEEDS.map((seed, rowIdx) => ({
+      values: seed.map((value, columnIndex) => {
+        if (columnIndex === totalColumnIndex && value === "[FORMULA]") {
+          const sheetRow = rowIdx + 3;
+          return { userEnteredValue: { formulaValue: `=H${sheetRow}*(1+I${sheetRow}-J${sheetRow})` } };
+        }
+        return { userEnteredValue: typeof value === "number" ? { numberValue: value } : { stringValue: String(value) } };
+      })
+    })),
+    fields: "userEnteredValue",
+    start: { sheetId, rowIndex: dataStartRowIndex, columnIndex: 0 }
+  } });
+
+  const inputStyle = STYLES.cells.input;
+  requests.push({ repeatCell: {
+    range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: 0, endColumnIndex: definition.columns },
+    cell: { userEnteredFormat: {
+      backgroundColor: hexToColor_(inputStyle.background),
+      textFormat: { foregroundColor: hexToColor_(inputStyle.foreground), bold: inputStyle.weight === "bold", italic: inputStyle.italic === true }
+    } },
+    fields: "userEnteredFormat(backgroundColor,textFormat)"
+  } });
+
+  const lockedStyle = STYLES.cells.description;
+  requests.push({ repeatCell: {
+    range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: totalColumnIndex, endColumnIndex: totalColumnIndex + 1 },
+    cell: { userEnteredFormat: {
+      backgroundColor: hexToColor_(lockedStyle.background),
+      textFormat: { foregroundColor: hexToColor_(lockedStyle.foreground), bold: lockedStyle.weight === "bold", italic: lockedStyle.italic === true }
+    } },
+    fields: "userEnteredFormat(backgroundColor,textFormat)"
+  } });
+
+  [
+    { columnIndex: 0, values: ["SÍ", "NO"] },
+    { columnIndex: 4, values: ["Mensual", "Trimestral", "Semestral", "Anual", "Variable"] },
+    { columnIndex: 5, values: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"] },
+    { columnIndex: 11, values: ["Domiciliación bancaria", "Transferencia", "Tarjeta de crédito", "Efectivo"] }
+  ].forEach(validation => {
+    requests.push({ repeatCell: {
+      range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: validation.columnIndex, endColumnIndex: validation.columnIndex + 1 },
+      cell: { dataValidation: {
+        condition: { type: "ONE_OF_LIST", values: validation.values.map(value => ({ userEnteredValue: value })) },
+        strict: true,
+        showCustomUi: true
+      } },
+      fields: "dataValidation"
+    } });
+  });
+
+  [
+    { columnIndex: 7, format: "currency" },
+    { columnIndex: 10, format: "currency" },
+    { columnIndex: 8, format: "percentage" },
+    { columnIndex: 9, format: "percentage" }
+  ].forEach(numberColumn => {
+    requests.push({ repeatCell: {
+      range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: numberColumn.columnIndex, endColumnIndex: numberColumn.columnIndex + 1 },
+      cell: { userEnteredFormat: { numberFormat: getSettingNumberFormat_(numberColumn.format) } },
+      fields: "userEnteredFormat.numberFormat"
     } });
   });
 }
