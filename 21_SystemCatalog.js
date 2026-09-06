@@ -155,7 +155,14 @@ function ensureSystemSheet(definition, spreadsheet, options) {
   const buildOptions = options || {};
   let sheet = spreadsheet.getSheetByName(definition.name);
   const created = !sheet;
-  const metadata = created ? getSpreadsheetSheetMetadata_(spreadsheet) : {
+  if (created) {
+    const insertIndex = Math.min(Math.max(definition.order, 1), spreadsheet.getSheets().length + 1);
+    sheet = spreadsheet.insertSheet(definition.name, insertIndex, {
+      rows: definition.rows,
+      columns: definition.columns
+    });
+  }
+  const metadata = {
     sheetId: sheet.getSheetId(),
     index: sheet.getIndex() - 1,
     maxRows: sheet.getMaxRows(),
@@ -186,21 +193,6 @@ function buildConfiguredSheet(sheet, definition) {
   const sheetId = metadata.sheetId;
   const requests = [];
 
-  if (options.created) {
-    requests.push({
-      addSheet: {
-        properties: {
-          sheetId,
-          title: definition.name,
-          index: Math.max(definition.order - 1, 0),
-          gridProperties: { rowCount: definition.rows, columnCount: definition.columns },
-          hidden: !definition.visible,
-          tabColor: hexToColor_(definition.tabColor)
-        }
-      }
-    });
-  }
-
   const maxRows = metadata.maxRows || definition.rows;
   const maxColumns = metadata.maxColumns || definition.columns;
   appendDimensionTrimRequests_(requests, sheetId, maxRows, maxColumns, definition);
@@ -218,18 +210,6 @@ function buildConfiguredSheet(sheet, definition) {
 
   if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, options.spreadsheetId);
   return sheet;
-}
-
-function getSpreadsheetSheetMetadata_(spreadsheet) {
-  const sheets = spreadsheet.getSheets();
-  const usedIds = {};
-  sheets.forEach(item => { usedIds[item.getSheetId()] = true; });
-
-  const createSheetId = () => Math.floor(Math.random() * 2147483646) + 1;
-  let sheetId = createSheetId();
-  while (usedIds[sheetId]) sheetId = createSheetId();
-
-  return { sheetId, maxRows: 0, maxColumns: 0, index: -1, hidden: false, hasFilter: false };
 }
 
 function appendDimensionTrimRequests_(requests, sheetId, maxRows, maxColumns, definition) {
