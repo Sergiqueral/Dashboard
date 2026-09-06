@@ -27,19 +27,20 @@ const UI_TEXT = Object.freeze({
 
   /** Textos para ventanas emergentes, confirmaciones y avisos. */
   dialogs: Object.freeze({
+
     // Instalación
     installTitle: "Instalación del sistema",
-    installQuestion: "Se crearán las hojas necesarias para el panel financiero. ¿Deseas continuar?",
+    installQuestion: "Se crearán las hojas necesarias para\nel panel financiero.\n\n¿Deseas continuar?",
     installDone: "Sistema instalado",
-    installDoneMessage: "Configura las credenciales de tu proveedor y ejecuta la primera sincronización.",
+    installDoneMessage: "Configura las credenciales de tu proveedor\ny ejecuta la primera sincronización.",
 
-    // Credenciales
+    // Credenciales (Caja reducida)
     apiKeyTitle: "Credenciales del proveedor",
-    apiKeyPrompt: "Introduce tu API Key. Se almacenará de forma segura en las propiedades ocultas del sistema.",
+    apiKeyPrompt: "Introduce tu API Key.\n\nSe almacenará de forma segura en\nlas propiedades ocultas del sistema.",
 
-    // Seguridad y Autorización
+    // Seguridad y Autorización (Caja reducida para el PIN)
     authorizationTitle: "Autorización requerida",
-    authorizationPrompt: "Introduce la contraseña de Superadmin para permitir esta acción: {action}.",
+    authorizationPrompt: "Introduce la contraseña de Superadmin\npara permitir esta acción:\n\n{action}",
     accessDeniedTitle: "Acceso denegado",
     accessDeniedMessage: "La contraseña introducida no es correcta.",
 

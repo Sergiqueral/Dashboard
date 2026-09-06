@@ -110,6 +110,7 @@ function ensureSystemSheet(definition, spreadsheet) {
 
 function buildConfiguredSheet(sheet, definition) {
   const options = arguments[2] || {};
+  trimSheetToSize(sheet, definition); // Recupera el tamano declarado si el usuario expandio la hoja a mano
   const template = getHeaderTemplate(definition.headerTemplate);
   applyBodyTemplate(sheet, definition, options);
   if (template.headerRows > 0 && definition.headers.length > 0) applyConfiguredHeader(sheet, definition, template);
@@ -121,6 +122,21 @@ function buildConfiguredSheet(sheet, definition) {
   applyConfiguredFilter(sheet, definition);
   if (options.created) applyConfiguredColumnWidths(sheet, definition); // Solo redibujamos anchos al crear la hoja
   return sheet;
+}
+
+/**
+ * Recorta filas/columnas sobrantes hasta el tamano declarado, sin tocar contenido existente.
+ * Las hojas "data" nunca recortan filas: su formato ya reserva hasta defaultPageSize*defaultMaxPages
+ * y encogerlas ahi haria perder el formato de las filas que un futuro sync todavia puede rellenar.
+ */
+function trimSheetToSize(sheet, definition) {
+  const targetColumns = Math.max(definition.columns, sheet.getLastColumn());
+  if (sheet.getMaxColumns() > targetColumns) sheet.deleteColumns(targetColumns + 1, sheet.getMaxColumns() - targetColumns);
+
+  if (definition.formats.length === 0) {
+    const targetRows = Math.max(definition.rows, sheet.getLastRow());
+    if (sheet.getMaxRows() > targetRows) sheet.deleteRows(targetRows + 1, sheet.getMaxRows() - targetRows);
+  }
 }
 
 function getHeaderTemplate(key) {
