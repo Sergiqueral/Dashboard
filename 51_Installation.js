@@ -54,18 +54,24 @@ function performInstallation(intent) {
   setSysProperty(CONFIG.activeProviderProperty, provider.id);
   persistMvpCredentials(provider, credentials);
 
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
   const t0 = Date.now();
   removeMvpProtections();
   const t1 = Date.now();
-  ensureSheets(); // Construye e inicializa todas las hojas necesarias
+  ensureSheets();
   cleanupBlankExternalSheets();
   const t2 = Date.now();
-  // FIX: Se elimina la llamada a populateSystem() que duplicaba el tiempo de ejecución
+  // Se omite populateSystem() por redundancia
   const t3 = Date.now();
   refreshDashboard();
   const t4 = Date.now();
   applyMvpSheetPolicy();
   const t5 = Date.now();
+
+  // FIX: Solo al final activamos la hoja principal sin saltos intermedios
+  const dashboardSheet = ss.getSheetByName(CONFIG.sheets.dashboard);
+  if (dashboardSheet) ss.setActiveSheet(dashboardSheet);
 
   const breakdown = `1. removeProtections: ${t1 - t0}ms | 2. ensureSheets: ${t2 - t1}ms | 3. populate (omito): ${t3 - t2}ms | 4. refreshDashboard: ${t4 - t3}ms | 5. applyPolicy: ${t5 - t4}ms`;
   log("OK", actionLabel, 0, t5 - machineStartedAt, breakdown);

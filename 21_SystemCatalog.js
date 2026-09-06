@@ -145,34 +145,29 @@ function getHeaderTemplate(key) {
   return template;
 }
 
-/** Posiciona la hoja únicamente si no se encuentra en el orden declarado. */
+/** Posiciona la hoja únicamente si es estrictamente necesario, sin forzar re-renders visuals. */
 function applyConfiguredPosition(sheet, definition) {
   if (!definition.order || typeof sheet.getParent !== "function") return sheet;
   const spreadsheet = sheet.getParent();
 
-  // FIX: Solo cambiamos la hoja activa si el índice actual difiere de la posición objetivo
+  // Solo cambiamos posición si el índice real no coincide con el objetivo
   if (sheet.getIndex() !== definition.order) {
-    const previous = spreadsheet.getActiveSheet();
-    spreadsheet.setActiveSheet(sheet);
     spreadsheet.moveActiveSheet(definition.order);
-    if (previous && previous.getSheetId() !== sheet.getSheetId()) {
-      spreadsheet.setActiveSheet(previous);
-    }
   }
   return sheet;
 }
 
-/** Aplica formato numérico y de fecha limitado al tamaño real de la hoja. */
+/** Aplica formatos directamente al rango visible de la hoja. */
 function applyConfiguredFormats(sheet, definition) {
   const template = getHeaderTemplate(definition.headerTemplate);
   const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
-  const availableRows = Math.max(sheet.getMaxRows() - template.dataStartRow + 1, 1);
+  const maxRows = Math.max(sheet.getMaxRows() - template.dataStartRow + 1, 1);
 
   (definition.formats || []).forEach(format => {
     format.headers.forEach(header => {
       const column = headers.indexOf(header) + 1;
       if (column > 0) {
-        sheet.getRange(template.dataStartRow, column, availableRows, 1).setNumberFormat(format.pattern);
+        sheet.getRange(template.dataStartRow, column, maxRows, 1).setNumberFormat(format.pattern);
       }
     });
   });

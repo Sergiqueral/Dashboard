@@ -6,12 +6,13 @@ function refreshDashboard() {
   const table = DASHBOARD_LAYOUT.table;
   const totalRows = table.firstDataRow + MVP_METRICS.length;
 
-  // FIX: Solo descombinamos y limpiamos el rango delimitado por el Dashboard
+  // Limpieza delimitada exclusivamente a la tabla del Dashboard
   const activeRange = dashboard.getRange(1, 1, totalRows, table.columnCount);
   activeRange.breakApart();
   activeRange.clearContent();
   activeRange.clearFormat();
 
+  // Título
   const title = dashboard.getRange(DASHBOARD_LAYOUT.title.range).merge();
   title.setValue(DASHBOARD_LAYOUT.title.text)
     .setBackground(STYLES.dashboardTitle.background)
@@ -19,13 +20,18 @@ function refreshDashboard() {
     .setFontWeight(STYLES.dashboardTitle.weight)
     .setFontSize(STYLES.dashboardTitle.size);
 
+  // Datos
   const rows = [table.headers, ...MVP_METRICS.map(metric => [metric.label, metric.formula])];
   dashboard.getRange(table.headerRow, table.labelColumn, rows.length, table.columnCount).setValues(rows);
   applyHeaderStyle(dashboard.getRange(table.headerRow, table.labelColumn, 1, table.columnCount));
 
+  // Formatos
   const formats = MVP_METRICS.map(metric => [metric.format === "date" ? STYLES.dateFormat : STYLES.numberFormat]);
   dashboard.getRange(table.firstDataRow, table.valueColumn, formats.length, 1).setNumberFormats(formats);
-  dashboard.autoResizeColumns(table.labelColumn, table.columnCount);
+
+  // FIX: Anchos estáticos ultra rápidos en lugar de autoResizeColumns
+  dashboard.setColumnWidth(table.labelColumn, 220);
+  dashboard.setColumnWidth(table.valueColumn, 140);
 
   return dashboard;
 }
