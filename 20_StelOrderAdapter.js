@@ -116,3 +116,30 @@ function getStelRetryAfterMs_(response) {
   const seconds = Number(value);
   return Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : 0;
 }
+
+/** Traduce el contrato externo de Stel Order al registro canónico del sistema. */
+function translateStelOrderRecord(record, kind) {
+  const source = record || {};
+
+  // Normalización tolerante de terceros
+  const thirdParty = source.customer || source.supplier || source["customer-name"] || source["supplier-name"] || "Desconocido";
+
+  // Extracción de importes a prueba de cambios de API
+  const rawTotal = source.total || source.amount || source["total-amount"] || 0;
+  const rawTax = source.tax || source["tax-amount"] || source["tax-total-amount"] || 0;
+
+  return buildCanonicalRecord({
+    id: source.id,
+    reference: source.reference || source["full-reference"] || `ID-${source.id}`,
+    date: source.date || source["invoice-date"] || source["payment-term-date"],
+    concept: source.description || source.concept || source.observations || source["full-reference"] || "Registro importado",
+    rawTotal,
+    rawTax,
+    paymentDate: source["payment-date"] || source.date,
+    dueDate: source["payment-term-date"] || source.date,
+    isPaid: Boolean(source.paid || source["is-paid"]),
+    thirdParty,
+    category: kind.toUpperCase(),
+    status: "PROCESADO"
+  }, kind, STEL_ORDER_PROVIDER.id);
+}
