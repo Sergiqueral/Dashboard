@@ -8,7 +8,7 @@ function refreshDashboard() {
   ensureSheets();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const dashboard = ss.getSheetByName(CONFIG.sheets.dashboard);
-  dashboard.getRange(1, 1, dashboard.getMaxRows(), dashboard.getMaxColumns()).breakApart();
+  dashboard.getRange(DASHBOARD_LAYOUT.title.range).breakApart(); // Solo el rango conocido, sin getMaxRows/getMaxColumns
   dashboard.clear();
   const title = dashboard.getRange(DASHBOARD_LAYOUT.title.range).merge();
   title.setValue(DASHBOARD_LAYOUT.title.text)

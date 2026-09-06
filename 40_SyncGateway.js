@@ -27,25 +27,56 @@ function executeSyncTransaction(provider, credentials) {
       throw critical;
     }
     throw error;
+  } finally {
+    discardMvpDataSnapshot(spreadsheet, snapshot);
   }
 }
 
-/** Captura exclusivamente las filas de datos gestionadas por el . */
+/**
+ * Captura las filas de datos gestionadas copiandolas a hojas ocultas temporales.
+ * No carga los valores en memoria: copyTo() opera en el servidor de Sheets, evitando
+ * quedarnos sin memoria a medida que crece el volumen de datos sincronizados.
+ */
 function captureMvpDataSnapshot(spreadsheet) {
   const snapshot = {};
   ["sales", "purchases", "refunds", "expenses"].forEach(kind => {
     const sheet = spreadsheet.getSheetByName(CONFIG.sheets[kind]);
     const definition = getSystemSheetByKey(kind);
     const dataStartRow = getHeaderTemplate(definition.headerTemplate).dataStartRow;
+    const columnCount = getSystemDataHeaders().length;
     const rowCount = Math.max(sheet.getLastRow() - dataStartRow + 1, 0);
-    snapshot[kind] = rowCount > 0
-      ? sheet.getRange(dataStartRow, 1, rowCount, getSystemDataHeaders().length).getValues()
-      : [];
+
+    const backupName = `__snapshot_${kind}`;
+    const existingBackup = spreadsheet.getSheetByName(backupName);
+    if (existingBackup) spreadsheet.deleteSheet(existingBackup); // Restos de una ejecucion previa interrumpida
+    const backupSheet = spreadsheet.insertSheet(backupName);
+    backupSheet.hideSheet();
+    if (rowCount > 0) {
+      sheet.getRange(dataStartRow, 1, rowCount, columnCount).copyTo(backupSheet.getRange(1, 1, rowCount, columnCount));
+    }
+    snapshot[kind] = { backupName, dataStartRow, columnCount, rowCount };
   });
   return snapshot;
 }
 
-/** Restaura las filas capturadas sin modificar cabeceras ni hojas externas. */
+/** Restaura las filas capturadas copiando de vuelta desde las hojas de respaldo. */
 function restoreMvpDataSnapshot(spreadsheet, snapshot) {
-  replaceMvpData(snapshot);
+  Object.keys(snapshot).forEach(kind => {
+    const { backupName, dataStartRow, columnCount, rowCount } = snapshot[kind];
+    const sheet = spreadsheet.getSheetByName(CONFIG.sheets[kind]);
+    const backupSheet = spreadsheet.getSheetByName(backupName);
+    const oldRows = Math.max(sheet.getLastRow() - dataStartRow + 1, 0);
+    if (oldRows > 0) sheet.getRange(dataStartRow, 1, oldRows, columnCount).clearContent();
+    if (rowCount > 0 && backupSheet) {
+      backupSheet.getRange(1, 1, rowCount, columnCount).copyTo(sheet.getRange(dataStartRow, 1, rowCount, columnCount));
+    }
+  });
+}
+
+/** Elimina las hojas de respaldo temporales, se haya confirmado o revertido la transaccion. */
+function discardMvpDataSnapshot(spreadsheet, snapshot) {
+  Object.keys(snapshot).forEach(kind => {
+    const backupSheet = spreadsheet.getSheetByName(snapshot[kind].backupName);
+    if (backupSheet) spreadsheet.deleteSheet(backupSheet);
+  });
 }

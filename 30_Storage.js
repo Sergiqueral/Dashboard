@@ -22,17 +22,9 @@ function replaceMvpData(data) {
     const oldRows = Math.max(sheet.getLastRow() - dataStartRow + 1, 0);
     if (oldRows > 0) sheet.getRange(dataStartRow, 1, oldRows, columnCount).clearContent();
     if (rows.length > 0) sheet.getRange(dataStartRow, 1, rows.length, columnCount).setValues(rows);
-    applyDataColumnFormats(sheet, definition, Math.max(rows.length, 1));
+    // El formato numerico/fecha ya cubre toda la columna desde applyConfiguredFormats (instalacion/reconciliacion)
+    // y clearContent/setValues no lo alteran: reaplicarlo en cada sync es trabajo redundante.
   });
-}
-
-function applyDataColumnFormats(sheet, definition, rowCount) {
-  const dataStartRow = getHeaderTemplate(definition.headerTemplate).dataStartRow;
-  const headers = definition.headers;
-  (definition.formats || []).forEach(format => format.headers.forEach(header => {
-    const column = headers.indexOf(header) + 1;
-    if (column > 0) sheet.getRange(dataStartRow, column, rowCount, 1).setNumberFormat(format.pattern);
-  }));
 }
 
 /** Registra una operacion del sistema en la hoja Logs. Nunca rompe la transaccion principal. */
