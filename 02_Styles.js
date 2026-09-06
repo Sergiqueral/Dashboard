@@ -1,32 +1,68 @@
-/** Tokens de formato y estilo compartidos por las hojas del . */
+/**
+ * 02_Styles.js
+ * Nivel: Configuración (UI / Presentación)
+ * Responsabilidad: Única fuente de verdad para los "Design Tokens" (colores, formatos, layouts).
+ * No contiene lógica de negocio ni interactúa directamente con APIs, salvo utilidades gráficas ligeras.
+ */
+
 const STYLES = Object.freeze({
-  header: Object.freeze({ background: "#1f4e78", foreground: "#ffffff", weight: "bold" }),
+
+  /** Formatos base de datos */
+  format: Object.freeze({
+    number: "#,##0.00",
+    date: "dd/mm/yyyy",
+  }),
+
+  /** Tiempos de UI */
+  ux: Object.freeze({
+    toastDurationSeconds: 5
+  }),
+
+  /** Paleta de colores para las pestañas (Tabs) de las hojas */
+  tabColors: Object.freeze({
+    config: "#38761d",     // Verde oscuro
+    dashboard: "#1f4e78",  // Azul corporativo
+    sales: "#6aa84f",      // Verde
+    purchases: "#e69138",  // Naranja
+    refunds: "#cc0000",    // Rojo
+    expenses: "#f1c232",   // Amarillo
+    log: "#666666"         // Gris
+  }),
+
+  /**
+   * Perfiles de estilo para las cabeceras de las tablas (Fila 1 o 2).
+   * Se mapean con la propiedad "format" definida en SYSTEM_SHEET_PROFILES.
+   */
   headers: Object.freeze({
     default: Object.freeze({ background: "#1f4e78", foreground: "#ffffff", weight: "bold" }),
     config: Object.freeze({ background: "#38761d", foreground: "#ffffff", weight: "bold" }),
     data: Object.freeze({ background: "#1f4e78", foreground: "#ffffff", weight: "bold" }),
     log: Object.freeze({ background: "#666666", foreground: "#ffffff", weight: "bold" })
   }),
-  tabColors: Object.freeze({
-    config: "#38761d",
-    dashboard: "#1f4e78",
-    sales: "#6aa84f",
-    purchases: "#e69138",
-    refunds: "#cc0000",
-    expenses: "#f1c232",
-    log: "#666666"
-  }),
-  dashboardTitle: Object.freeze({ background: "#1f4e78", foreground: "#ffffff", weight: "bold", size: 16 }),
-  dashboardHeader: Object.freeze({ background: "#d9ead3", foreground: "#000000", weight: "bold" }),
-  numberFormat: "#,##0.00",
-  dateFormat: "dd/mm/yyyy",
-  toastSeconds: 5
+
+  /** Estilos específicos para componentes del Dashboard */
+  dashboard: Object.freeze({
+    title: Object.freeze({ background: "#1f4e78", foreground: "#ffffff", weight: "bold", size: 16 }),
+    headerRow: Object.freeze({ background: "#d9ead3", foreground: "#000000", weight: "bold" })
+  })
 });
 
-function applyHeaderStyle(range, styleKey) {
-  const style = STYLES.headers[styleKey || "default"] || STYLES.header;
+/**
+ * Aplica el estilo visual a un rango de celdas basándose en la configuración de STYLES.
+ * @param {GoogleAppsScript.Spreadsheet.Range} range - El rango de celdas a estilizar.
+ * @param {string} [styleKey="default"] - La clave del estilo definido en STYLES.headers (ej. "config", "data").
+ * @param {string} [overrideBackground=undefined] - Color hexadecimal para forzar el fondo (usado para sincronizar con la pestaña).
+ * @return {GoogleAppsScript.Spreadsheet.Range|null} El rango modificado para encadenar métodos, o null si el rango es inválido.
+ */
+function applyHeaderStyle(range, styleKey = "default", overrideBackground) {
+  // Salvaguarda: si el rango no es válido, salimos silenciosamente
+  if (!range || typeof range.setBackground !== "function") return null;
+
+  // Resolutor de estilo seguro: si la clave no existe, cae en "default"
+  const styleDefinition = STYLES.headers[styleKey] || STYLES.headers.default;
+
   return range
-    .setBackground(style.background)
-    .setFontColor(style.foreground)
-    .setFontWeight(style.weight);
+    .setBackground(overrideBackground || styleDefinition.background)
+    .setFontColor(styleDefinition.foreground)
+    .setFontWeight(styleDefinition.weight);
 }

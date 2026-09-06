@@ -1,4 +1,5 @@
 /**
+ * 01_UiText.js
  * @fileoverview Catálogo único y estandarizado de textos visibles (UX Writing).
  * Centraliza todas las cadenas de texto para facilitar su mantenimiento y evitar
  * "textos mágicos" dispersos en la lógica de negocio.
@@ -27,18 +28,20 @@ const UI_TEXT = Object.freeze({
 
   /** Textos para ventanas emergentes, confirmaciones y avisos. */
   dialogs: Object.freeze({
-
     // Instalación
     installTitle: "Instalación del sistema",
     installQuestion: "¿Deseas crear las hojas del panel financiero?",
     installDone: "Sistema instalado",
     installDoneMessage: "Configura tu proveedor y sincroniza los datos.",
+    reinstallTitle: "Sistema ya instalado", // Añadido desde tu versión anterior
+    reinstallPrompt: "El framework ya está funcionando.\n\nEscribe 1 para REPARAR (restaurar hojas, formatos y fórmulas borradas).\nEscribe 2 para RECONFIGURAR (cambiar de proveedor o de API Key).",
+    invalidOption: "Opción no válida.",
 
-    // Credenciales (Inversión de jerarquía visual)
+    // Credenciales
     apiKeyTitle: "🔑 API KEY activa",
     apiKeyPrompt: "Credenciales del proveedor",
 
-    // Seguridad y Autorización (Contexto implícito, requerimiento explícito)
+    // Seguridad y Autorización
     authorizationTitle: "🔒 CONTRASEÑA",
     authorizationPrompt: "{action}",
     accessDeniedTitle: "Acceso denegado",
@@ -83,12 +86,16 @@ const UI_TEXT = Object.freeze({
 /**
  * Motor de plantillas ligero para interpolar variables dinámicas en los textos.
  * Reemplaza las etiquetas entre llaves (ej. {variable}) por el valor correspondiente.
+ * Ahora incluye protección contra valores nulos o indefinidos en el template original.
  *
  * @param {string} template - La cadena de texto original que contiene las variables.
  * @param {Object} values - Un objeto cuyas claves coinciden con las variables del template.
  * @return {string} El texto final con las variables inyectadas.
  */
 function Text(template, values) {
+  // Salvaguarda: si el template es nulo, devolvemos una cadena vacía para evitar bloqueos
+  if (typeof template !== "string") return "";
+
   return Object.keys(values || {}).reduce(
     (text, key) => text.replace(new RegExp(`\\{${key}\\}`, "g"), values[key]),
     template
