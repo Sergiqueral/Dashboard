@@ -23,17 +23,23 @@ function hasSystemSheets() {
 }
 
 /**
- * Asegura que el libro tenga al menos una hoja (Google Sheets exige mínimo 1).
- * Si detecta que las hojas a borrar son las únicas que existen, inserta un salvavidas.
+ * Asegura que el libro conserve al menos una hoja visible.
+ * Google Sheets no permite eliminar la última hoja visible, aunque existan hojas ocultas.
  * @param {string[]} namesToDelete Nombres de las hojas que se van a eliminar.
  */
 function preventEmptySpreadsheet(namesToDelete) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const survivingSheets = ss.getSheets().filter(sheet => !namesToDelete.includes(sheet.getName()));
 
-  if (survivingSheets.length === 0) {
-    ss.insertSheet(); // Salvavidas insertado silenciosamente
+  const visibleSurvivor = survivingSheets.find(sheet => !sheet.isSheetHidden());
+  if (visibleSurvivor) return visibleSurvivor;
+
+  if (survivingSheets.length > 0) {
+    survivingSheets[0].showSheet();
+    return survivingSheets[0];
   }
+
+  return ss.insertSheet();
 }
 
 /**

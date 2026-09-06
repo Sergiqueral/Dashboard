@@ -15,10 +15,10 @@ function refreshDashboard() {
   // Título
   const title = dashboard.getRange(DASHBOARD_LAYOUT.title.range).merge();
   title.setValue(DASHBOARD_LAYOUT.title.text)
-    .setBackground(STYLES.dashboardTitle.background)
-    .setFontColor(STYLES.dashboardTitle.foreground)
-    .setFontWeight(STYLES.dashboardTitle.weight)
-    .setFontSize(STYLES.dashboardTitle.size);
+    .setBackground(STYLES.dashboard.title.background)
+    .setFontColor(STYLES.dashboard.title.foreground)
+    .setFontWeight(STYLES.dashboard.title.weight)
+    .setFontSize(STYLES.dashboard.title.size);
 
   // Datos
   const rows = [table.headers, ...DASHBOARD_METRICS.map(metric => [metric.label, metric.formula])];
@@ -26,7 +26,7 @@ function refreshDashboard() {
   applyHeaderStyle(dashboard.getRange(table.headerRow, table.labelColumn, 1, table.columnCount));
 
   // Formatos
-  const formats = DASHBOARD_METRICS.map(metric => [metric.format === "date" ? STYLES.dateFormat : STYLES.numberFormat]);
+  const formats = DASHBOARD_METRICS.map(metric => [metric.format === "date" ? STYLES.format.date : STYLES.format.number]);
   dashboard.getRange(table.firstDataRow, table.valueColumn, formats.length, 1).setNumberFormats(formats);
 
   // FIX: Anchos estáticos ultra rápidos en lugar de autoResizeColumns

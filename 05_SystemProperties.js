@@ -24,6 +24,11 @@ function getSysProperty(key, defaultValue = null) {
   return Object.prototype.hasOwnProperty.call(props, key) ? props[key] : defaultValue;
 }
 
+/** Comprueba la existencia de una propiedad sin confundirla con un valor vacío. */
+function hasSysProperty(key) {
+  return Object.prototype.hasOwnProperty.call(getAllSysProperties_(), key);
+}
+
 /**
  * 3. ESCRITURA (Plural): Escribe 1 o múltiples propiedades en una sola llamada (Upsert).
  * Reemplaza a setSysProperty. Si solo quieres guardar una: setSysProperties({ CLAVE: "Valor" })

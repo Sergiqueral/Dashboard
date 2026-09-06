@@ -137,7 +137,6 @@ function applyMvpSheetPolicy() {
 function removeMvpProtections() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   getSystemSheetDefinitions()
-    .filter(definition => definition.protected) // Evitamos round-trips de getProtections en hojas nunca protegidas
     .forEach(definition => {
       const sheet = ss.getSheetByName(definition.name);
       if (!sheet) return;

@@ -1,8 +1,8 @@
 /** Catalogos declarativos del sistema: hojas, menus y constructores. */
 
 const DATA_SHEET_FORMATS = Object.freeze([
-  Object.freeze({ headers: ["Fecha documento", "Fecha pago", "Vencimiento"], pattern: STYLES.dateFormat }),
-  Object.freeze({ headers: ["Base", "IVA", "Total"], pattern: STYLES.numberFormat })
+  Object.freeze({ headers: ["Fecha documento", "Fecha pago", "Vencimiento"], pattern: STYLES.format.date }),
+  Object.freeze({ headers: ["Base", "IVA", "Total"], pattern: STYLES.format.number })
 ]);
 
 const SYSTEM_HEADER_TEMPLATES = Object.freeze({
@@ -90,7 +90,7 @@ const MENU_CATALOG = Object.freeze([
     items: Object.freeze([
       Object.freeze({
         textKey: "install",
-        handler: "install",
+        handler: "uiInstallSystem",
         condition: () => !isSystemInstalled() // Muestra "Instalar" SOLO si NO está instalado
       }),
       Object.freeze({
@@ -221,8 +221,12 @@ function applyConfiguredPosition(sheet, definition) {
   if (sheet.getIndex() === definition.order) return sheet;
 
   const spreadsheet = sheet.getParent();
+  const activeSheet = spreadsheet.getActiveSheet();
   spreadsheet.setActiveSheet(sheet);
   spreadsheet.moveActiveSheet(definition.order);
+  if (activeSheet && activeSheet.getSheetId() !== sheet.getSheetId()) {
+    spreadsheet.setActiveSheet(activeSheet);
+  }
   return sheet;
 }
 
