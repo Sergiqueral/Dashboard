@@ -274,10 +274,22 @@ function appendSheetPolicyRequests_(requests, sheetId, definition, metadata) {
 
 function appendDimensionTrimRequests_(requests, sheetId, maxRows, maxColumns, definition) {
   const targetColumns = Math.max(definition.columns, 1);
-  if (maxColumns > targetColumns) requests.push({ deleteDimension: { range: { sheetId, dimension: "COLUMNS", startIndex: targetColumns, endIndex: maxColumns } } });
+
+  // Ajuste bidireccional de Columnas
+  if (maxColumns > targetColumns) {
+    requests.push({ deleteDimension: { range: { sheetId, dimension: "COLUMNS", startIndex: targetColumns, endIndex: maxColumns } } });
+  } else if (maxColumns < targetColumns) {
+    requests.push({ appendDimension: { sheetId, dimension: "COLUMNS", length: targetColumns - maxColumns } });
+  }
+
+  // Ajuste bidireccional de Filas
   if ((definition.formats || []).length === 0) {
     const targetRows = Math.max(definition.rows, 1);
-    if (maxRows > targetRows) requests.push({ deleteDimension: { range: { sheetId, dimension: "ROWS", startIndex: targetRows, endIndex: maxRows } } });
+    if (maxRows > targetRows) {
+      requests.push({ deleteDimension: { range: { sheetId, dimension: "ROWS", startIndex: targetRows, endIndex: maxRows } } });
+    } else if (maxRows < targetRows) {
+      requests.push({ appendDimension: { sheetId, dimension: "ROWS", length: targetRows - maxRows } });
+    }
   }
 }
 
@@ -316,27 +328,35 @@ function appendHeaderRequests_(requests, sheetId, definition, template) {
 function appendConfigBodyRequests_(requests, sheetId, definition, created, options) {
   options = options || {};
   if ((!created && !options.seedConfig && !options.forceReconcile) || definition.bodyTemplate !== BODY_TEMPLATES.CONFIGURATION) return;
+
   const startRowIndex = 1;
   const endRowIndex = startRowIndex + SETTINGS_LAYOUT.length;
-  SETTINGS_LAYOUT.forEach((setting, index) => {
-    if (setting.type !== "header") return;
-    const rowIndex = startRowIndex + index;
-    requests.push({ unmergeCells: {
-      range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 3 }
-    } });
-  });
-  requests.push({ updateCells: {
-    range: { sheetId, startRowIndex, endRowIndex, startColumnIndex: 0, endColumnIndex: 3 },
+  // Usamos definition.rows para no intentar modificar filas que hayan sido borradas por el Trimmer
+  const wipeEndRow = Math.max(endRowIndex, definition.rows);
+
+  // 1. Descombinar todo el rango afectado
+  requests.push({ unmergeCells: {
+    range: { sheetId, startRowIndex, endRowIndex: wipeEndRow, startColumnIndex: 0, endColumnIndex: 3 }
+  } });
+
+  // 2. Vaciado legal y seguro: limpiar valores, formatos y validaciones antiguas
+  requests.push({ repeatCell: {
+    range: { sheetId, startRowIndex, endRowIndex: wipeEndRow, startColumnIndex: 0, endColumnIndex: 3 },
+    cell: {},
     fields: "userEnteredValue,userEnteredFormat,dataValidation"
   } });
+
+  // 3. Escribir estructura nueva
   requests.push({ updateCells: {
     rows: SETTINGS_LAYOUT.map(setting => ({ values: buildSettingRowValues_(setting) })),
     fields: "userEnteredValue",
     start: { sheetId, rowIndex: startRowIndex, columnIndex: 0 }
   } });
 
+  // 4. Aplicar estilos específicos
   SETTINGS_LAYOUT.forEach((setting, index) => {
     const rowIndex = startRowIndex + index;
+
     if (setting.type === "header") {
       requests.push({ mergeCells: {
         range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 3 },
@@ -353,24 +373,33 @@ function appendConfigBodyRequests_(requests, sheetId, definition, created, optio
       return;
     }
 
+    // Estilo de la etiqueta (Columna A)
     requests.push({ repeatCell: {
       range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 1 },
       cell: { userEnteredFormat: { textFormat: { foregroundColor: hexToColor_("#444444"), bold: true }, horizontalAlignment: "RIGHT" } },
       fields: "userEnteredFormat(textFormat,horizontalAlignment)"
     } });
+
+    // Estilo del valor (Columna B)
     const valueFormat = { backgroundColor: hexToColor_("#f3f3f3") };
     if (setting.format) valueFormat.numberFormat = getSettingNumberFormat_(setting.format);
     const valueCell = { userEnteredFormat: valueFormat };
-    if (setting.options) valueCell.dataValidation = {
-      condition: { type: "ONE_OF_LIST", values: setting.options.map(option => ({ userEnteredValue: String(option) })) },
-      strict: true,
-      showCustomUi: true
-    };
+
+    if (setting.options) {
+      valueCell.dataValidation = {
+        condition: { type: "ONE_OF_LIST", values: setting.options.map(option => ({ userEnteredValue: String(option) })) },
+        strict: true,
+        showCustomUi: true
+      };
+    }
+
     requests.push({ repeatCell: {
       range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 1, endColumnIndex: 2 },
       cell: valueCell,
       fields: `userEnteredFormat${setting.options ? ",dataValidation" : ""}`
     } });
+
+    // Estilo de la descripción (Columna C)
     requests.push({ repeatCell: {
       range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 2, endColumnIndex: 3 },
       cell: { userEnteredFormat: { textFormat: { foregroundColor: hexToColor_("#999999"), italic: true } } },
