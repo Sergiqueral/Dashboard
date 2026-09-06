@@ -51,3 +51,16 @@ function testMvpTranslator() {
   console.log("✅ Quality Gate superado: El traductor matemático funciona perfectamente.");
   return true;
 }
+
+/** Verifica que todos los proveedores respeten el contrato mínimo del Core. */
+function testProviderAdapterContract() {
+  Object.values(PROVIDER_ADAPTERS).forEach(provider => {
+    validateProviderAdapter_(provider);
+  });
+  const mockData = MOCK_PROVIDER.fetchData({ apiKey: "test", baseUrl: MOCK_PROVIDER.defaultBaseUrl });
+  validateProviderData_(mockData);
+  if (Object.keys(mockData).some(key => !["sales", "purchases", "refunds", "expenses"].includes(key))) {
+    throw new Error("El proveedor Mock devolvió campos fuera del contrato.");
+  }
+  return true;
+}

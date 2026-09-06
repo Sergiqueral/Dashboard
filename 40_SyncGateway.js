@@ -10,6 +10,8 @@
  */
 function executeSyncTransaction(provider, credentials) {
   const prepared = provider.fetchData(credentials);
+  validateProviderData_(prepared);
+  prepared.totalRecords = countProviderRecords_(prepared);
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const snapshot = captureMvpDataSnapshot(spreadsheet);
   try {
@@ -115,4 +117,16 @@ function runSynchronizedSync(provider, credentials) {
       applyMvpSheetPolicy();
     }
   });
+}
+
+function validateProviderData_(data) {
+  const kinds = ["sales", "purchases", "refunds", "expenses"];
+  if (!data || kinds.some(kind => !Array.isArray(data[kind]))) {
+    throw new Error("El proveedor no devolvió las cuatro colecciones financieras requeridas.");
+  }
+}
+
+function countProviderRecords_(data) {
+  return [data.sales, data.purchases, data.refunds, data.expenses]
+    .reduce((total, records) => total + records.length, 0);
 }

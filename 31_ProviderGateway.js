@@ -17,7 +17,14 @@ function getProvider() {
   const providerId = configuredId || DEFAULT_PROVIDER_ID;
   const provider = PROVIDER_ADAPTERS[providerId];
   if (!provider) throw new Error(Text(UI_TEXT.errors.unknownProvider, { provider: providerId }));
+  validateProviderAdapter_(provider);
   return provider;
+}
+
+function validateProviderAdapter_(provider) {
+  if (!provider || typeof provider.testConnection !== "function" || typeof provider.fetchData !== "function") {
+    throw new Error(`El proveedor ${provider && provider.id ? provider.id : "desconocido"} no cumple el contrato del adaptador.`);
+  }
 }
 
 /**

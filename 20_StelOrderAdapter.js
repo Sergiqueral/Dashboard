@@ -5,32 +5,32 @@
  */
 
 /** Registro del proveedor: identidad, endpoints y claves que necesita su gateway. */
+const STEL_ORDER_SETTINGS = Object.freeze({
+  pageSize: 500,
+  maxPages: 100,
+  endpoints: Object.freeze({
+    sales: "ordinaryInvoiceReceipts",
+    purchases: "purchaseInvoiceReceipts",
+    refunds: "refundInvoiceReceipts",
+    expenses: "expenses"
+  })
+});
+
 const STEL_ORDER_PROVIDER = Object.freeze({
   id: "STEL_ORDER",
   label: "Stel Order",
   defaultBaseUrl: "https://app.stelorder.com/app",
   apiKeyProperty: "STEL_ORDER_API_KEY",
   baseUrlProperty: "STEL_ORDER_BASE_URL",
-  pageSize: 500,
-  maxPages: 100,
-  rateLimit: Object.freeze({ callsPerMinute: 60, callsPerDay: 300 }),
-  endpoints: Object.freeze({
-    sales: "ordinaryInvoiceReceipts",
-    purchases: "purchaseInvoiceReceipts",
-    refunds: "refundInvoiceReceipts",
-    expenses: "expenses"
-  }),
   testConnection: testStelOrderConnection,
   fetchData: fetchStelMvpData
 });
 
 function testStelOrderConnection(credentials) {
-  const endpoint = `${credentials.baseUrl}/${STEL_ORDER_PROVIDER.endpoints.sales}?start=0&limit=1`;
-  const payload = fetchJson(endpoint, {
-    headers: { APIKEY: credentials.apiKey, Accept: "application/json" }
-  });
+  const endpoint = `${credentials.baseUrl}/${STEL_ORDER_SETTINGS.endpoints.sales}?start=0&limit=1`;
+  const payload = fetchStelJson_(endpoint, credentials, Date.now());
   if (!Array.isArray(payload)) throw new Error("Stel Order devolvio una respuesta no tabular.");
-  return { ok: true, message: "Conexion validada." };
+  return true;
 }
 
 /**
@@ -40,11 +40,10 @@ function testStelOrderConnection(credentials) {
  */
 function fetchStelMvpData(credentials) {
   const startedAt = Date.now();
-  const result = { sales: [], purchases: [], refunds: [], expenses: [], totalRecords: 0 };
-  Object.keys(STEL_ORDER_PROVIDER.endpoints).forEach(kind => {
-    result[kind] = fetchStelCollection(STEL_ORDER_PROVIDER.endpoints[kind], credentials, startedAt)
+  const result = { sales: [], purchases: [], refunds: [], expenses: [] };
+  Object.keys(STEL_ORDER_SETTINGS.endpoints).forEach(kind => {
+    result[kind] = fetchStelCollection(STEL_ORDER_SETTINGS.endpoints[kind], credentials, startedAt)
       .map(record => translateStelOrderRecord(record, kind));
-    result.totalRecords += result[kind].length;
   });
   return result;
 }
@@ -59,22 +58,53 @@ function fetchStelMvpData(credentials) {
 function fetchStelCollection(endpoint, credentials, startedAt) {
   const records = [];
   const seenPages = {};
-  const pageSize = STEL_ORDER_PROVIDER.pageSize || CONFIG.defaultPageSize;
-  const maxPages = STEL_ORDER_PROVIDER.maxPages || CONFIG.defaultMaxPages;
+  const pageSize = STEL_ORDER_SETTINGS.pageSize || CONFIG.defaultPageSize;
+  const maxPages = STEL_ORDER_SETTINGS.maxPages || CONFIG.defaultMaxPages;
   for (let page = 0; page < maxPages; page += 1) {
     const start = page * pageSize;
     const pageKey = `${endpoint}:${start}`;
     if (seenPages[pageKey]) throw new Error(`Paginación repetida en ${endpoint}.`);
     seenPages[pageKey] = true;
     const url = `${credentials.baseUrl}/${endpoint}?start=${start}&limit=${pageSize}`;
-    const payload = fetchJson(url, {
-      headers: { APIKEY: credentials.apiKey, Accept: "application/json" },
-      startedAt,
-      deadlineMs: CONFIG.executionBudgetMs
-    });
+    const payload = fetchStelJson_(url, credentials, startedAt);
     if (!Array.isArray(payload)) throw new Error(`Respuesta no tabular en ${endpoint}.`);
     records.push(...payload);
     if (payload.length < pageSize) return records;
   }
   throw new Error(`Se superó el límite de páginas en ${endpoint}.`);
+}
+
+function fetchStelJson_(url, credentials, startedAt) {
+  const attempts = CONFIG.httpAttempts;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    enforceExecutionBudget(startedAt, CONFIG.executionBudgetMs);
+    const response = UrlFetchApp.fetch(url, {
+      method: "get",
+      headers: { APIKEY: credentials.apiKey, Accept: "application/json" },
+      muteHttpExceptions: true
+    });
+    const status = response.getResponseCode();
+    if (status >= 200 && status < 300) {
+      try {
+        return JSON.parse(response.getContentText());
+      } catch (error) {
+        throw new Error("La respuesta de Stel Order no contiene JSON válido.");
+      }
+    }
+    if (attempt < attempts && (status === 408 || status === 429 || status >= 500)) {
+      const delayMs = Math.min(getStelRetryAfterMs_(response) || CONFIG.retryBaseMs * Math.pow(2, attempt - 1), CONFIG.retryMaxMs);
+      enforceExecutionBudget(startedAt, CONFIG.executionBudgetMs, delayMs);
+      Utilities.sleep(delayMs);
+      continue;
+    }
+    throw new Error(`Stel Order respondió con estado ${status}.`);
+  }
+  throw new Error("Stel Order agotó sus reintentos.");
+}
+
+function getStelRetryAfterMs_(response) {
+  const headers = response && typeof response.getHeaders === "function" ? response.getHeaders() || {} : {};
+  const value = headers["Retry-After"] || headers["retry-after"];
+  const seconds = Number(value);
+  return Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : 0;
 }

@@ -9,7 +9,7 @@ const MOCK_PROVIDER = Object.freeze({
   defaultBaseUrl: "https://mock.local/api/v1",
   apiKeyProperty: "MOCK_API_KEY",
   baseUrlProperty: "MOCK_BASE_URL",
-  testConnection: () => ({ ok: true, message: "Conexión Mock validada." }),
+  testConnection: () => true,
   fetchData: fetchMockMvpData
 });
 
@@ -43,7 +43,6 @@ function fetchMockMvpData(credentials) {
       { id: "MOCK-G-099", ref: "TICKET-44", fecha: "2026-09-05", concepto: "Taxi Reunión Cliente", total: 35.50, imp: 0, pagado: true, cliente: "Taxi Madrid" }
     ].map(record => translateMockRecord(record, "expenses")),
 
-    totalRecords: 5
   };
 }
 

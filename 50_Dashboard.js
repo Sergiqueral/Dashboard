@@ -1,8 +1,8 @@
 function refreshDashboard() {
   validateDashboardMetrics();
-  ensureSheets();
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = ensureSheets();
   const dashboard = ss.getSheetByName(CONFIG.sheets.dashboard);
+  if (!dashboard) throw new Error(`No se pudo resolver la hoja ${CONFIG.sheets.dashboard} después de preparar el sistema.`);
   const table = DASHBOARD_LAYOUT.table;
   const totalRows = table.firstDataRow + DASHBOARD_METRICS.length;
 

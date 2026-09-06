@@ -58,7 +58,7 @@ function performInstallation(intent) {
   const t0 = Date.now();
   removeMvpProtections();
   const t1 = Date.now();
-  ensureSheets({ forceReconcile: true }); // Reconciliacion completa solo en instalacion/reparacion
+  const preparedSpreadsheet = ensureSheets({ forceReconcile: true }); // Reconciliacion completa solo en instalacion/reparacion
   cleanupBlankExternalSheets();
   const t2 = Date.now();
   // Se omite populateSystem() por redundancia
@@ -67,7 +67,7 @@ function performInstallation(intent) {
   const t4 = Date.now();
 
   // FIX: Solo al final activamos la hoja principal sin saltos intermedios
-  const dashboardSheet = ss.getSheetByName(CONFIG.sheets.dashboard);
+  const dashboardSheet = preparedSpreadsheet.getSheetByName(CONFIG.sheets.dashboard);
   if (dashboardSheet) ss.setActiveSheet(dashboardSheet);
 
   const breakdown = `1. removeProtections: ${t1 - t0}ms | 2. ensureSheets+policy: ${t2 - t1}ms | 3. populate (omito): ${t3 - t2}ms | 4. refreshDashboard: ${t4 - t3}ms`;

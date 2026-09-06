@@ -89,8 +89,8 @@ let _sheetsEnsuredThisRun = false;
 function ensureSheets(options) {
   const settings = options || {};
   const forceReconcile = settings.forceReconcile === true;
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  if (_sheetsEnsuredThisRun && !forceReconcile) return ss;
+  let ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (_sheetsEnsuredThisRun && !forceReconcile) return SpreadsheetApp.openById(ss.getId());
 
   validateSystemCatalog();
   const originalActiveSheet = ss.getActiveSheet();
@@ -102,6 +102,7 @@ function ensureSheets(options) {
   getSystemSheetDefinitions().forEach(definition => ensureSystemSheet(definition, ss, { forceReconcile, batchContext }));
   if (batchContext.requests.length > 0) {
     Sheets.Spreadsheets.batchUpdate({ requests: batchContext.requests }, ss.getId());
+    ss = SpreadsheetApp.openById(ss.getId());
   }
 
   // Limpieza en línea segura de salvavidas vacíos
