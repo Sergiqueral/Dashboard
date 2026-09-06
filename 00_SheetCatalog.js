@@ -9,7 +9,8 @@ const SHEET_PROFILES = Object.freeze({
   CONFIG: "config",
   DASHBOARD: "dashboard",
   DATA: "data",
-  LOG: "log"
+  LOG: "log",
+  ENGINE: "engine"
 });
 
 const HEADER_TEMPLATES = Object.freeze({
@@ -25,7 +26,8 @@ const BODY_TEMPLATES = Object.freeze({
   DERIVED: "derived",
   IMPORTED: "imported",
   APPEND_ONLY: "appendOnly",
-  SEEDED_TABLE: "seededTable"
+  SEEDED_TABLE: "seededTable",
+  ENGINE: "engine"
 });
 
 // 2. El Catálogo: Equivalente a un Enum complejo en Java.
@@ -38,7 +40,8 @@ const SHEET_CATALOG = Object.freeze([
   Object.freeze({ key: "expenses", name: "Gastos", order: 6, profile: SHEET_PROFILES.DATA, tabColorKey: "expenses", headerTemplate: HEADER_TEMPLATES.DATABASE, bodyTemplate: BODY_TEMPLATES.IMPORTED, visible: false, protected: true }),
   Object.freeze({ key: "log", name: "Logs", order: 7, profile: SHEET_PROFILES.LOG, tabColorKey: "log", headerTemplate: HEADER_TEMPLATES.LOG, bodyTemplate: BODY_TEMPLATES.APPEND_ONLY, visible: false, protected: false }),
   Object.freeze({ key: "fixed_expenses", name: "Gastos Fijos", order: 8, profile: "fixed_expenses", tabColorKey: "expenses", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false }),
-  Object.freeze({ key: "recurring_income", name: "Ingresos Fijos", order: 9, profile: "recurring_income", tabColorKey: "sales", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false })
+  Object.freeze({ key: "recurring_income", name: "Ingresos Fijos", order: 9, profile: "recurring_income", tabColorKey: "sales", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false }),
+  Object.freeze({ key: "engine", name: "Cálculos", order: 10, profile: SHEET_PROFILES.ENGINE, tabColorKey: "log", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.ENGINE, visible: false, protected: true })
 ]);
 
 // 3. API de Consulta (Repositorio/Registry)

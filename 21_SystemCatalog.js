@@ -21,6 +21,7 @@ const SYSTEM_HEADER_SCHEMAS = Object.freeze({
   ]),
   fixed_expenses: Object.freeze(["Activo", "Concepto", "Categoría", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Pago", "Descripción", "Notas Internas"]),
   recurring_income: Object.freeze(["Activo", "Concepto", "Categoría", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Cobro", "Descripción", "Notas Internas"]),
+  engine: Object.freeze(["ID Métrica", "Descripción", "Valor Calculado"]),
   dashboard: Object.freeze([]),
   log: Object.freeze(["Fecha", "Resultado", "Accion", "Registros", "Duracion ms", "Detalles"])
 });
@@ -29,6 +30,7 @@ const SYSTEM_COLUMN_WIDTHS = Object.freeze({
   config: Object.freeze({ "Parámetro": 220, "Valor": 250, "Descripción": 400 }),
   fixed_expenses: Object.freeze({ Activo: 70, Concepto: 200, "Categoría": 160, Tercero: 180, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 100, "Importe Base": 110, "% IVA": 80, "% Ret. IRPF": 100, "Importe Total": 120, "Forma de Pago": 150, "Descripción": 250, "Notas Internas": 250 }),
   recurring_income: Object.freeze({ Activo: 70, Concepto: 200, "Categoría": 160, Tercero: 180, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 100, "Importe Base": 110, "% IVA": 80, "% Ret. IRPF": 100, "Importe Total": 120, "Forma de Cobro": 150, "Descripción": 250, "Notas Internas": 250 }),
+  engine: Object.freeze({ "ID Métrica": 200, "Descripción": 300, "Valor Calculado": 150 }),
   data: Object.freeze({
     "ID registro": 110, Referencia: 120, "Fecha documento": 110, Concepto: 220,
     Base: 100, IVA: 100, Total: 100, "Fecha pago": 110, Vencimiento: 110,
@@ -70,6 +72,7 @@ const SYSTEM_SHEET_PROFILES = Object.freeze({
   data: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.data, format: "data", gridlines: false, formats: DATA_SHEET_FORMATS, rows: 10, columns: SYSTEM_HEADER_SCHEMAS.data[1].length }),
   fixed_expenses: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.fixed_expenses, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.fixed_expenses.length }),
   recurring_income: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.recurring_income, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.recurring_income.length }),
+  engine: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.engine, format: "config", gridlines: true, formats: [], rows: 50, columns: 3 }),
   log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [], rows: 10, columns: SYSTEM_HEADER_SCHEMAS.log.length })
 });
 
@@ -242,6 +245,7 @@ function buildConfiguredSheet(sheet, definition) {
   appendHeaderRequests_(requests, sheetId, definition, template);
   appendConfigBodyRequests_(requests, sheetId, definition, options.created, options);
   appendSeededTableRequests_(requests, sheetId, definition, options.created, options);
+  appendEngineRequests_(requests, sheetId, definition, options.created, options);
   appendFormatRequests_(requests, sheetId, definition, template, Math.max(maxRows, definition.rows));
   appendColumnWidthRequests_(requests, sheetId, definition);
   appendSheetPolicyRequests_(requests, sheetId, definition, metadata);
@@ -503,6 +507,49 @@ function appendSeededTableRequests_(requests, sheetId, definition, created, opti
     requests.push({ repeatCell: {
       range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: numberColumn.columnIndex, endColumnIndex: numberColumn.columnIndex + 1 },
       cell: { userEnteredFormat: { numberFormat: getSettingNumberFormat_(numberColumn.format) } },
+      fields: "userEnteredFormat.numberFormat"
+    } });
+  });
+}
+
+function appendEngineRequests_(requests, sheetId, definition, created, options) {
+  if (!created || definition.bodyTemplate !== BODY_TEMPLATES.ENGINE) return;
+
+  requests.push({ updateCells: {
+    rows: ENGINE_METRICS.map(metric => ({ values: [
+      { userEnteredValue: { stringValue: metric.id } },
+      { userEnteredValue: { stringValue: metric.label } },
+      { userEnteredValue: { formulaValue: metric.formula } }
+    ] })),
+    fields: "userEnteredValue",
+    start: { sheetId, rowIndex: 1, columnIndex: 0 }
+  } });
+
+  const labelStyle = STYLES.cells.label;
+  requests.push({ repeatCell: {
+    range: { sheetId, startRowIndex: 1, endRowIndex: 1 + ENGINE_METRICS.length, startColumnIndex: 0, endColumnIndex: 2 },
+    cell: { userEnteredFormat: {
+      backgroundColor: hexToColor_(labelStyle.background),
+      textFormat: { foregroundColor: hexToColor_(labelStyle.foreground), bold: labelStyle.weight === "bold", italic: labelStyle.italic === true },
+      horizontalAlignment: "LEFT"
+    } },
+    fields: "userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)"
+  } });
+
+  const valueStyle = STYLES.cells.description;
+  requests.push({ repeatCell: {
+    range: { sheetId, startRowIndex: 1, endRowIndex: 1 + ENGINE_METRICS.length, startColumnIndex: 2, endColumnIndex: 3 },
+    cell: { userEnteredFormat: {
+      backgroundColor: hexToColor_(valueStyle.background),
+      textFormat: { foregroundColor: hexToColor_(valueStyle.foreground), bold: valueStyle.weight === "bold", italic: valueStyle.italic === true }
+    } },
+    fields: "userEnteredFormat(backgroundColor,textFormat)"
+  } });
+
+  ENGINE_METRICS.forEach((metric, index) => {
+    requests.push({ repeatCell: {
+      range: { sheetId, startRowIndex: index + 1, endRowIndex: index + 2, startColumnIndex: 2, endColumnIndex: 3 },
+      cell: { userEnteredFormat: { numberFormat: getSettingNumberFormat_(metric.format) } },
       fields: "userEnteredFormat.numberFormat"
     } });
   });
