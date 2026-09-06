@@ -171,6 +171,7 @@ function ensureSystemSheet(definition, spreadsheet, options) {
     hasFilter: Boolean(sheet.getFilter())
   };
   if (!created && !buildOptions.forceReconcile && isConfiguredSheet(sheet, definition)) {
+    applyConfiguredFilter(sheet, definition);
     applyMvpSheetPolicy(sheet, definition);
     return sheet;
   }
@@ -182,6 +183,7 @@ function ensureSystemSheet(definition, spreadsheet, options) {
     metadata
   });
   sheet = spreadsheet.getSheetByName(definition.name);
+  applyConfiguredFilter(sheet, definition);
   applyMvpSheetPolicy(sheet, definition);
   return sheet;
 }
@@ -201,13 +203,6 @@ function buildConfiguredSheet(sheet, definition) {
   appendConfigBodyRequests_(requests, sheetId, definition, options.created);
   appendFormatRequests_(requests, sheetId, definition, template, Math.max(maxRows, definition.rows));
   appendColumnWidthRequests_(requests, sheetId, definition);
-  if (template.filter && definition.headers.length > 0 && !metadata.hasFilter) {
-    const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
-    requests.push({ setBasicFilter: { filter: {
-      range: { sheetId, startRowIndex: template.dataStartRow - 1, endRowIndex: Math.max(maxRows, definition.rows), startColumnIndex: 0, endColumnIndex: headers.length }
-    } } });
-  }
-
   if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, options.spreadsheetId);
   return sheet;
 }
