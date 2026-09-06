@@ -3,34 +3,29 @@
  * Punto de entrada de Apps Script para construir el menu del libro.
  * La autorizacion de acciones sensibles se delega a withSuperadmin().
  */
+
 /**
- * Sincroniza el proveedor activo bajo DocumentLock y actualiza las salidas derivadas.
- * @return {Object} Datos preparados y numero total de registros sincronizados.
- * @throws {Error} Si el bloqueo, la API o la escritura fallan.
+ * Soldado de concurrencia: Ejecuta una función bajo un candado exclusivo.
+ * Previene que dos usuarios modifiquen el libro al mismo tiempo.
+ *
+ * @param {number} timeoutMs Tiempo máximo de espera para obtener el candado.
+ * @param {Function} callback La lógica de negocio a ejecutar.
+ * @return {*} El resultado de la función callback.
+ * @throws {Error} Si el sistema está ocupado o el callback falla.
  */
-function syncProvider() {
-  const startedAt = Date.now();
+function withDocumentLock(timeoutMs, callback) {
   const lock = LockService.getDocumentLock();
-  if (!lock.tryLock(1000)) throw new Error(UI_TEXT.errors.syncInProgress);
-  let provider = { label: "proveedor activo" };
+  if (!lock.tryLock(timeoutMs)) {
+    throw new Error(UI_TEXT.errors.syncInProgress || "El sistema está ocupado. Inténtalo en unos segundos.");
+  }
   try {
-    provider = getProvider();
-    const credentials = getProviderCredentials(provider);
-    if (!credentials) return false; // Cancelacion del usuario: no es un error
-    removeMvpProtections();
-    ensureSheets();
-    const prepared = executeSyncTransaction(provider, credentials);
-    log("OK", `Sincronización ${provider.label}`, prepared.totalRecords, Date.now() - startedAt, "");
-    prepared.providerLabel = provider.label;
-    return prepared;
-  } catch (error) {
-    log("ERROR", `Sincronización ${provider.label}`, 0, Date.now() - startedAt, error.message);
-    throw error;
+    return callback();
   } finally {
-    applyMvpSheetPolicy();
     lock.releaseLock();
   }
 }
+
+
 
 /**
  * Detecta si el sistema está completamente instalado y configurado.
@@ -161,51 +156,26 @@ function isBlankDefaultSheet(sheet, totalSheets) {
 }
 
 /**
- * Limpia de forma selectiva el cuerpo de hojas de datos gestionadas.
- * Los Logs se conservan por defecto y las hojas externas quedan fuera.
- * @param {string|string[]|null} targetSheets Hojas de datos a limpiar; null limpia todas.
- * @param {boolean} clearLog Permite limpiar los Logs solo mediante una acción explícita.
- * @return {boolean} True al finalizar la limpieza.
+ * SOLO borra el contenido del cuerpo de las hojas indicadas.
+ * No gestiona candados, ni logs, ni interfaces.
+ *
+ * @param {string|string[]} sheetNames Nombre o array de nombres de hojas.
  */
-/**
- * Limpia de forma selectiva el cuerpo de hojas de datos gestionadas.
- * @param {string|string[]|null} targetSheets Hojas a limpiar; null limpia todas.
- * @param {boolean} clearLog Permite limpiar los Logs.
- * @param {boolean} reprotect Si es false, deja las hojas desprotegidas al terminar.
- * @return {boolean} True al finalizar la limpieza.
- */
-function clearManagedData(targetSheets = null, clearLog = false, reprotect = true) {
-  const startedAt = Date.now();
-  const ss = ensureSheets();
-  removeMvpProtections();
+function clearSheetBodies(sheetNames) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const names = Array.isArray(sheetNames) ? sheetNames : [sheetNames];
 
-  const defaultDataSheets = [CONFIG.sheets.sales, CONFIG.sheets.purchases, CONFIG.sheets.refunds, CONFIG.sheets.expenses];
-  const sheetsToClear = targetSheets == null
-    ? defaultDataSheets
-    : Array.isArray(targetSheets) ? targetSheets : [targetSheets];
-
-  const allowedSheets = new Set(defaultDataSheets);
-  sheetsToClear.forEach(name => {
-    if (!allowedSheets.has(name)) throw new Error(`No se puede limpiar una hoja no gestionada: ${name}.`);
+  names.forEach(name => {
     const sheet = ss.getSheetByName(name);
-    if (!sheet) return;
     const definition = SYSTEM_SHEETS.find(item => item.name === name);
-    const dataStartRow = getHeaderTemplate(definition.headerTemplate).dataStartRow;
-    const rows = Math.max(sheet.getLastRow() - dataStartRow + 1, 0);
-    if (rows > 0) sheet.getRange(dataStartRow, 1, rows, getSystemDataHeaders().length).clearContent();
+
+    // Si la hoja y su definición existen, vaciamos desde su fila de datos
+    if (sheet && definition) {
+      const startRow = getHeaderTemplate(definition.headerTemplate).dataStartRow;
+      const rows = Math.max(sheet.getLastRow() - startRow + 1, 0);
+      if (rows > 0) sheet.getRange(startRow, 1, rows, sheet.getLastColumn()).clearContent();
+    }
   });
-
-  if (targetSheets == null) {
-    ss.getSheetByName(CONFIG.sheets.dashboard).clear();
-    refreshDashboard();
-  }
-  if (clearLog) ss.getSheetByName(CONFIG.sheets.log).clear();
-
-  // NUEVO: Respetamos la decisión de no re-proteger
-  if (reprotect) applyMvpSheetPolicy();
-
-  log("OK", "Limpieza de datos", 0, Date.now() - startedAt, targetSheets ? `Hojas: ${[].concat(targetSheets).join(", ")}` : "Todas las hojas de datos");
-  return true;
 }
 
 /**

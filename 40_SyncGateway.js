@@ -80,3 +80,39 @@ function discardMvpDataSnapshot(spreadsheet, snapshot) {
     if (backupSheet) spreadsheet.deleteSheet(backupSheet);
   });
 }
+
+/**
+ * Orquesta la transacción completa de sincronización de forma segura.
+ * Asume que las credenciales ya han sido validadas por la capa UI.
+ *
+ * @param {Object} provider El adaptador del proveedor seleccionado.
+ * @param {Object} credentials Las credenciales (API Key, URL).
+ * @return {Object} Resultado de la sincronización.
+ */
+function runSynchronizedSync(provider, credentials) {
+  // Envolvemos todo en nuestro nuevo soldado de concurrencia
+  return withDocumentLock(1000, () => {
+    const startedAt = Date.now();
+
+    try {
+      // 1. Preparar el terreno
+      removeMvpProtections();
+      ensureSheets();
+
+      // 2. Ejecutar la transacción (ya existente en SyncGateway)
+      const prepared = executeSyncTransaction(provider, credentials);
+
+      // 3. Auditar éxito
+      log("OK", `Sincronización ${provider.label}`, prepared.totalRecords, Date.now() - startedAt, "");
+      return prepared;
+
+    } catch (error) {
+      // Auditar fallo
+      log("ERROR", `Sincronización ${provider.label}`, 0, Date.now() - startedAt, error.message);
+      throw error; // Repropagar para que la UI muestre la alerta
+    } finally {
+      // 4. Asegurar el estado del sistema (candados de seguridad)
+      applyMvpSheetPolicy();
+    }
+  });
+}

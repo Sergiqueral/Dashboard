@@ -76,18 +76,31 @@ function uiAskText(title, prompt) {
   return ui.prompt(title, prompt, ui.ButtonSet.OK_CANCEL);
 }
 
+/** Inicia el flujo de sincronización desde la interfaz de usuario. */
 function uiSyncProvider() {
   if (!getSafeUi()) return false;
+
   try {
-    const prepared = syncProvider();
-    if (!prepared) return false; // Cancelacion del usuario: no es un error, no mostramos nada
+    // 1. UI: Obtenemos credenciales ANTES de bloquear el documento
+    const provider = getProvider();
+    const credentials = getProviderCredentials(provider);
+
+    // Si el usuario le dio a "Cancelar" al pedirle la API Key, abortamos limpiamente
+    if (!credentials) return false;
+
+    // 2. CORE: Pasamos el control al Gateway de Sincronización
+    const prepared = runSynchronizedSync(provider, credentials);
+
+    // 3. UI: Informamos del éxito
     uiShowToast(
-      Text(UI_TEXT.toasts.syncComplete, { records: prepared.totalRecords, provider: prepared.providerLabel || "proveedor activo" }),
+      Text(UI_TEXT.toasts.syncComplete, { records: prepared.totalRecords, provider: provider.label }),
       UI_TEXT.toasts.syncTitle,
       STYLES.toastSeconds
     );
     return prepared;
+
   } catch (error) {
+    // UI: Manejo de errores visuales
     uiShowInfo("Error de sincronización", error.message);
     return false;
   }
