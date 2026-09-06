@@ -1,50 +1,92 @@
-/** Catálogo único de textos visibles. */
+/**
+ * @fileoverview Catálogo único y estandarizado de textos visibles (UX Writing).
+ * Centraliza todas las cadenas de texto para facilitar su mantenimiento y evitar
+ * "textos mágicos" dispersos en la lógica de negocio.
+ */
+
+/**
+ * Diccionario inmutable con todos los textos de la interfaz de usuario.
+ * Está dividido en categorías lógicas según el componente de la UI que los consume.
+ *
+ * @constant {Object}
+ */
 const UI_TEXT = Object.freeze({
+
+  /** Textos para los menús desplegables superiores de Google Sheets. */
   menu: Object.freeze({
-    main: "▦ Dashboard",
-    install: "⚒ Instalar",
-    repair: "↺ Reparar hojas",
-    reconfigure: "⇄ Cambiar proveedor",
+    main: "► Panel Financiero",
+    install: "⏏ Instalar sistema",
+    repair: "⟲ Reparar hojas",
+    reconfigure: "⎘ Cambiar proveedor",
     sync: "↻ Sincronizar proveedor activo",
-    dashboard: "▤ Actualizar Dashboard",
+    dashboard: "∑ Actualizar Dashboard",
     superadmin: "⚙ Superadmin",
     reset: "⚠ Limpiar datos",
     uninstall: "✕ Desinstalar sistema"
   }),
+
+  /** Textos para ventanas emergentes, confirmaciones y avisos. */
   dialogs: Object.freeze({
-    apiKeyTitle: "Introduce la API key",
-    apiKeyPrompt: "Necesitas introducir la API key. Consulta con tu proveedor.",
-    authorizationTitle: "Introduce la contraseña",
-    authorizationPrompt: "Necesitas autorización de superadmin para: {action}.",
+    // Instalación
+    installTitle: "Instalación del sistema",
+    installQuestion: "Se crearán las hojas necesarias para el panel financiero. ¿Deseas continuar?",
+    installDone: "Sistema instalado",
+    installDoneMessage: "Configura las credenciales de tu proveedor y ejecuta la primera sincronización.",
+
+    // Credenciales
+    apiKeyTitle: "Credenciales del proveedor",
+    apiKeyPrompt: "Introduce tu API Key. Se almacenará de forma segura en las propiedades ocultas del sistema.",
+
+    // Seguridad y Autorización
+    authorizationTitle: "Autorización requerida",
+    authorizationPrompt: "Introduce la contraseña de Superadmin para permitir esta acción: {action}.",
     accessDeniedTitle: "Acceso denegado",
-    accessDeniedMessage: "La contraseña de superadmin no coincide.",
-    resetTitle: "Limpiar datos",
-    resetPrompt: "Se borrarán únicamente los datos de las hojas gestionadas por el sistema. Tus hojas personales se conservarán. Escribe: BORRAR DATOS",
+    accessDeniedMessage: "La contraseña introducida no es correcta.",
+
+    // Limpieza de datos
+    resetTitle: "Limpiar datos del sistema",
+    resetPrompt: "Se vaciarán únicamente los datos importados. Tus hojas personales se conservarán intactas.\n\nPara confirmar, escribe exactamente (en mayúsculas): BORRAR DATOS",
     resetDoneTitle: "Datos eliminados",
-    resetDoneMessage: "Solo se limpiaron las hojas gestionadas por el sistema.",
-    nothingToResetTitle: "Nada que limpiar",
-    nothingToResetMessage: "El sistema no está instalado todavía: no hay datos gestionados que limpiar. Usa \"Instalar\" primero.",
+    resetDoneMessage: "Las hojas gestionadas por el sistema se han limpiado correctamente.",
+    nothingToResetTitle: "Acción no disponible",
+    nothingToResetMessage: "El sistema no está instalado todavía. No hay datos que limpiar. Usa la opción «Instalar sistema» primero.",
+
+    // Desinstalación
     uninstallTitle: "Desinstalar sistema por completo",
-    uninstallPrompt: "Esta acción eliminará de forma permanente todas las hojas gestionadas, la configuración y las credenciales guardadas. Tus hojas personales se conservarán.\n\nEscribe: BORRAR TODO",
+    uninstallPrompt: "Esta acción es IRREVERSIBLE. Se eliminarán todas las hojas del sistema, la configuración y las credenciales guardadas.\n\nTus hojas personales se conservarán.\n\nPara confirmar, escribe exactamente (en mayúsculas): BORRAR TODO",
     uninstallDoneTitle: "Sistema desinstalado",
-    uninstallDoneMessage: "El sistema ha sido eliminado. Tus hojas personales están intactas.",
-    alreadyUninstalledTitle: "Nada que desinstalar",
-    alreadyUninstalledMessage: "El sistema ya está desinstalado: no quedan hojas gestionadas ni credenciales guardadas.",
-    alreadyInstalledTitle: "El sistema ya está instalado",
-    alreadyInstalledMessage: "Usa \"Reparar hojas\" o \"Cambiar proveedor\" en el menú Superadmin."
+    uninstallDoneMessage: "El sistema ha sido eliminado por completo. Tus hojas personales están intactas.",
+    alreadyUninstalledTitle: "Acción no disponible",
+
+    // Prevención de errores
+    alreadyUninstalledMessage: "El sistema ya está desinstalado. No quedan hojas gestionadas ni credenciales que borrar.",
+    alreadyInstalledTitle: "El sistema ya está activo",
+    alreadyInstalledMessage: "Para realizar cambios, utiliza las opciones «Reparar hojas» o «Cambiar proveedor» desde el menú Superadmin."
   }),
+
+  /** Mensajes de excepciones para capturar errores de ejecución. */
   errors: Object.freeze({
-    syncInProgress: "Ya existe una sincronización en curso.",
-    apiKeyEmpty: "La API key no puede estar vacía.",
-    unknownProvider: "Proveedor no registrado: {provider}.",
-    unknownProtectedAction: "Acción no protegible: {action}."
+    syncInProgress: "Ya existe una sincronización en curso. Por favor, espera unos segundos.",
+    apiKeyEmpty: "La API Key no puede estar vacía.",
+    unknownProvider: "El proveedor seleccionado no está registrado: {provider}.",
+    unknownProtectedAction: "Acción no reconocida por el sistema de seguridad: {action}."
   }),
+
+  /** Notificaciones efímeras que aparecen en la esquina inferior de la pantalla. */
   toasts: Object.freeze({
-    syncTitle: "Sincronización",
-    syncComplete: "Sincronizados {records} registros desde {provider}."
+    syncTitle: "Sincronización completada",
+    syncComplete: "Se han sincronizado {records} registros desde {provider}."
   })
 });
 
+/**
+ * Motor de plantillas ligero para interpolar variables dinámicas en los textos.
+ * Reemplaza las etiquetas entre llaves (ej. {variable}) por el valor correspondiente.
+ *
+ * @param {string} template - La cadena de texto original que contiene las variables.
+ * @param {Object} values - Un objeto cuyas claves coinciden con las variables del template.
+ * @return {string} El texto final con las variables inyectadas.
+ */
 function Text(template, values) {
   return Object.keys(values || {}).reduce(
     (text, key) => text.replace(new RegExp(`\\{${key}\\}`, "g"), values[key]),
