@@ -56,6 +56,50 @@ const SYSTEM_SHEETS = Object.freeze(SHEET_CATALOG.map(definition => Object.freez
   { tabColor: STYLES.tabColors[definition.tabColorKey], builder: buildConfiguredSheet }
 ))));
 
+/** Catálogo declarativo de menús y submenús de la interfaz. */
+const MENU_CATALOG = Object.freeze([
+  // Menú Raíz: Operaciones diarias del usuario (Seguras, sin contraseña)
+  Object.freeze({
+    type: "main",
+    items: Object.freeze([
+      Object.freeze({ textKey: "sync", handler: "uiSyncProvider" }),
+      Object.freeze({ textKey: "dashboard", handler: "refreshDashboard" })
+    ])
+  }),
+  // Submenú Superadmin: Acciones de ciclo de vida e infraestructura (Protegidas)
+  Object.freeze({
+    type: "submenu",
+    textKey: "superadmin",
+    items: Object.freeze([
+      Object.freeze({
+        textKey: "install",
+        handler: "install",
+        condition: () => !isSystemInstalled() // Muestra "Instalar" SOLO si NO está instalado
+      }),
+      Object.freeze({
+        textKey: "repair",
+        handler: "uiRepairSystem",
+        condition: () => isSystemInstalled() // Muestra "Reparar" SOLO si está instalado
+      }),
+      Object.freeze({
+        textKey: "reconfigure",
+        handler: "uiReconfigureSystem",
+        condition: () => isSystemInstalled() // Muestra "Cambiar proveedor" SOLO si está instalado
+      }),
+      Object.freeze({
+        textKey: "reset",
+        handler: "uiResetData",
+        condition: () => isSystemInstalled() // <-- NUEVO: Muestra "Limpiar datos" SOLO si está instalado
+      }),
+      Object.freeze({
+        textKey: "uninstall",
+        handler: "uiUninstallSystem",
+        condition: () => isSystemInstalled() // <-- NUEVO: Desaparece "Desinstalar" si NO está instalado
+      })
+    ])
+  })
+]);
+
 function getSystemSheetDefinitions() {
   return SYSTEM_SHEETS.slice().sort((left, right) => left.order - right.order);
 }
@@ -217,7 +261,7 @@ function applyConfiguredColumnWidths(sheet, definition) {
 function createProjectMenu() {
   const ui = SpreadsheetApp.getUi();
   const menu = ui.createMenu(UI_TEXT.menu.mainLabel);
-  
+
   MENU_CATALOG.forEach(group => {
     if (group.type === 'submenu') {
       const submenu = ui.createMenu(UI_TEXT.menu[group.textKey]);
@@ -233,6 +277,6 @@ function createProjectMenu() {
       });
     }
   });
-  
+
   menu.addToUi();
 }

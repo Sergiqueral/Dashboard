@@ -108,18 +108,27 @@ let _sheetsEnsuredThisRun = false;
 function ensureSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   if (_sheetsEnsuredThisRun) return ss;
-
   validateSystemCatalog();
-  const originalActiveSheet = ss.getActiveSheet(); // Restauramos una sola vez al final, no hoja por hoja
+  const originalActiveSheet = ss.getActiveSheet();
   prepareDefaultSheet(ss);
   getSystemSheetDefinitions().forEach(definition => ensureSystemSheet(definition, ss));
+
+  // Limpieza en línea segura de salvavidas vacíos
+  const managedNames = Object.values(CONFIG.sheets);
+  const sheets = ss.getSheets();
+  if (sheets.length > managedNames.length) {
+    sheets.forEach(sheet => {
+      if (!managedNames.includes(sheet.getName()) && sheet.getLastRow() === 0 && sheet.getLastColumn() === 0) {
+        if (ss.getSheets().length > 1) ss.deleteSheet(sheet);
+      }
+    });
+  }
+
   if (originalActiveSheet && ss.getActiveSheet().getSheetId() !== originalActiveSheet.getSheetId()) {
     ss.setActiveSheet(originalActiveSheet);
   }
-
   const config = ss.getSheetByName(CONFIG.sheets.config);
   if (config.getLastRow() <= 3) populateSystem();
-
   _sheetsEnsuredThisRun = true;
   return ss;
 }

@@ -14,15 +14,15 @@ const UI_TEXT = Object.freeze({
 
   /** Textos para los menús desplegables superiores de Google Sheets. */
   menu: Object.freeze({
-    main: "► Panel Financiero",
-    install: "⏏ Instalar sistema",
-    repair: "⟲ Reparar hojas",
-    reconfigure: "⎘ Cambiar proveedor",
-    sync: "↻ Sincronizar proveedor activo",
-    dashboard: "∑ Actualizar Dashboard",
-    superadmin: "⚙ Superadmin",
-    reset: "⚠ Limpiar datos",
-    uninstall: "✕ Desinstalar sistema"
+    mainLabel: "Panel Financiero",
+    install: "Instalar sistema",
+    repair: "Reparar hojas",
+    reconfigure: "Cambiar proveedor",
+    sync: "Sincronizar proveedor activo",
+    dashboard: "Actualizar Dashboard",
+    superadmin: "Superadmin",
+    reset: "Limpiar datos",
+    uninstall: "Desinstalar sistema"
   }),
 
   /** Textos para ventanas emergentes, confirmaciones y avisos. */
