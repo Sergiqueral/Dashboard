@@ -13,7 +13,7 @@ const SYSTEM_HEADER_TEMPLATES = Object.freeze({
 });
 
 const SYSTEM_HEADER_SCHEMAS = Object.freeze({
-  config: Object.freeze(["Parametro", "Valor"]),
+  config: Object.freeze(["Parámetro", "Valor", "Descripción"]),
   data: Object.freeze([
     "ID registro", "Referencia", "Fecha documento", "Concepto", "Base", "IVA", "Total",
     "Fecha pago", "Vencimiento", "Pagado", "Tercero", "Categoria", "Estado", "Proveedor"
@@ -23,7 +23,7 @@ const SYSTEM_HEADER_SCHEMAS = Object.freeze({
 });
 
 const SYSTEM_COLUMN_WIDTHS = Object.freeze({
-  config: Object.freeze({ Parametro: 180, Valor: 300 }),
+  config: Object.freeze({ "Parámetro": 220, "Valor": 250, "Descripción": 400 }),
   data: Object.freeze({
     "ID registro": 110, Referencia: 120, "Fecha documento": 110, Concepto: 220,
     Base: 100, IVA: 100, Total: 100, "Fecha pago": 110, Vencimiento: 110,
@@ -315,14 +315,86 @@ function appendHeaderRequests_(requests, sheetId, definition, template) {
 
 function appendConfigBodyRequests_(requests, sheetId, definition, created, options) {
   options = options || {};
-  if ((!created && !options.seedConfig) || definition.bodyTemplate !== BODY_TEMPLATES.CONFIGURATION) return;
-  const provider = getProvider();
-  const rows = CONFIGURATION_FIELDS.map(field => [field.label, field.value(provider)]);
+  if ((!created && !options.seedConfig && !options.forceReconcile) || definition.bodyTemplate !== BODY_TEMPLATES.CONFIGURATION) return;
+  const startRowIndex = 1;
+  const endRowIndex = startRowIndex + SETTINGS_LAYOUT.length;
+  SETTINGS_LAYOUT.forEach((setting, index) => {
+    if (setting.type !== "header") return;
+    const rowIndex = startRowIndex + index;
+    requests.push({ unmergeCells: {
+      range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 3 }
+    } });
+  });
   requests.push({ updateCells: {
-    rows: rows.map(row => ({ values: row.map(value => ({ userEnteredValue: { stringValue: String(value) } })) })),
-    fields: "userEnteredValue",
-    start: { sheetId, rowIndex: 1, columnIndex: 0 }
+    range: { sheetId, startRowIndex, endRowIndex, startColumnIndex: 0, endColumnIndex: 3 },
+    fields: "userEnteredValue,userEnteredFormat,dataValidation"
   } });
+  requests.push({ updateCells: {
+    rows: SETTINGS_LAYOUT.map(setting => ({ values: buildSettingRowValues_(setting) })),
+    fields: "userEnteredValue",
+    start: { sheetId, rowIndex: startRowIndex, columnIndex: 0 }
+  } });
+
+  SETTINGS_LAYOUT.forEach((setting, index) => {
+    const rowIndex = startRowIndex + index;
+    if (setting.type === "header") {
+      requests.push({ mergeCells: {
+        range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 3 },
+        mergeType: "MERGE_ALL"
+      } });
+      requests.push({ repeatCell: {
+        range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 3 },
+        cell: { userEnteredFormat: {
+          backgroundColor: hexToColor_("#1f4e78"),
+          textFormat: { foregroundColor: hexToColor_("#ffffff"), bold: true }
+        } },
+        fields: "userEnteredFormat(backgroundColor,textFormat)"
+      } });
+      return;
+    }
+
+    requests.push({ repeatCell: {
+      range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 1 },
+      cell: { userEnteredFormat: { textFormat: { foregroundColor: hexToColor_("#444444"), bold: true }, horizontalAlignment: "RIGHT" } },
+      fields: "userEnteredFormat(textFormat,horizontalAlignment)"
+    } });
+    const valueFormat = { backgroundColor: hexToColor_("#f3f3f3") };
+    if (setting.format) valueFormat.numberFormat = getSettingNumberFormat_(setting.format);
+    const valueCell = { userEnteredFormat: valueFormat };
+    if (setting.options) valueCell.dataValidation = {
+      condition: { type: "ONE_OF_LIST", values: setting.options.map(option => ({ userEnteredValue: String(option) })) },
+      strict: true,
+      showCustomUi: true
+    };
+    requests.push({ repeatCell: {
+      range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 1, endColumnIndex: 2 },
+      cell: valueCell,
+      fields: `userEnteredFormat${setting.options ? ",dataValidation" : ""}`
+    } });
+    requests.push({ repeatCell: {
+      range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 2, endColumnIndex: 3 },
+      cell: { userEnteredFormat: { textFormat: { foregroundColor: hexToColor_("#999999"), italic: true } } },
+      fields: "userEnteredFormat.textFormat"
+    } });
+  });
+}
+
+function buildSettingRowValues_(setting) {
+  if (setting.type === "header") return [{ userEnteredValue: { stringValue: setting.label } }, {}, {}];
+  const value = typeof setting.defaultValue === "number"
+    ? { numberValue: setting.defaultValue }
+    : { stringValue: String(setting.defaultValue) };
+  return [
+    { userEnteredValue: { stringValue: setting.label } },
+    { userEnteredValue: value },
+    { userEnteredValue: { stringValue: setting.description || "" } }
+  ];
+}
+
+function getSettingNumberFormat_(format) {
+  if (format === "percentage") return { type: "PERCENT", pattern: "0.00%" };
+  if (format === "currency") return { type: "CURRENCY", pattern: "#,##0.00 €" };
+  return { type: "NUMBER", pattern: "#,##0.00" };
 }
 
 function appendFormatRequests_(requests, sheetId, definition, template, maxRows) {
