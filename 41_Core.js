@@ -33,6 +33,16 @@ function syncProvider() {
 }
 
 /**
+ * Detecta si queda alguna huella del framework: proveedor activo o hojas gestionadas (sin contar Logs).
+ * @return {boolean} True si hay algo que desinstalar.
+ */
+function isSystemInstalled() {
+  if (hasSysProperty(CONFIG.activeProviderProperty)) return true;
+  const managedNames = Object.values(CONFIG.sheets).filter(name => name !== CONFIG.sheets.log);
+  return SpreadsheetApp.getActiveSpreadsheet().getSheets().some(sheet => managedNames.includes(sheet.getName()));
+}
+
+/**
  * Elimina fisicamente las hojas y credenciales del sistema. No toca hojas externas.
  * @return {boolean} True al finalizar el borrado.
  */

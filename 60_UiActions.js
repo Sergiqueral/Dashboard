@@ -83,6 +83,10 @@ function uiResetData() {
 }
 
 function uiUninstallSystem() {
+  if (!isSystemInstalled()) {
+    uiShowInfo(UI_TEXT.dialogs.alreadyUninstalledTitle, UI_TEXT.dialogs.alreadyUninstalledMessage);
+    return false; // Fail-fast: no molestamos con contraseña si no hay nada que borrar
+  }
   return withSuperadmin("UNINSTALL", () => {
     const ui = getSafeUi();
     const answer = uiAskText(UI_TEXT.dialogs.uninstallTitle, UI_TEXT.dialogs.uninstallPrompt);

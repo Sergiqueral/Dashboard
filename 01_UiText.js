@@ -28,6 +28,8 @@ const UI_TEXT = Object.freeze({
     uninstallPrompt: "Esta acción ELIMINARÁ todas las hojas del sistema, los logs y las credenciales. Tus hojas personales se conservarán. Escribe: DESINSTALAR",
     uninstallDoneTitle: "Sistema desinstalado",
     uninstallDoneMessage: "El framework ha sido eliminado. Tus hojas personales están intactas.",
+    alreadyUninstalledTitle: "Nada que desinstalar",
+    alreadyUninstalledMessage: "El sistema ya está desinstalado: no quedan hojas gestionadas ni credenciales guardadas.",
     reinstallTitle: "Sistema ya instalado",
     reinstallPrompt: "El framework ya está funcionando.\n\nEscribe 1 para REPARAR (restaurar hojas, formatos y fórmulas borradas).\nEscribe 2 para RECONFIGURAR (cambiar de proveedor o de API Key).",
     invalidOption: "Opción no válida."
