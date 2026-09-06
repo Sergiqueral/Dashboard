@@ -1,5 +1,7 @@
 /** Catálogo declarativo del Motor de Cálculo (Fórmulas Nativas) */
 const ENGINE_METRICS = Object.freeze([
+  Object.freeze({ id: "SALDO_ESTIMADO", label: "Saldo Disponible", formula: "=SUM(Bancos!C3:C)", format: "currency" }),
+  Object.freeze({ id: "RUNWAY_MESES", label: "Autonomía (Meses)", formula: "=IFERROR(SUM(Bancos!C3:C)/(SUM(Gastos!E3:E)/3), 0)", format: "number" }),
   Object.freeze({ id: "TOTAL_VENTAS", label: "Ventas Brutas (sin IVA)", formula: "=SUM(Ventas!E3:E)", format: "currency" }),
   Object.freeze({ id: "TOTAL_COMPRAS", label: "Total Comprado (Base)", formula: "=SUM(Compras!E3:E)", format: "currency" }),
   Object.freeze({ id: "TOTAL_GASTOS", label: "Total Gastado (Base)", formula: "=SUM(Gastos!E3:E)", format: "currency" }),

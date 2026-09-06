@@ -33,18 +33,29 @@ function appendSectionTitleRequests_(requests, sheetId, widget) {
   const r1 = r0 + widget.height;
   const c1 = c0 + widget.width;
 
+  // 1. Combinar todo el bloque horizontal
   requests.push({ mergeCells: {
     range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },
     mergeType: "MERGE_ALL"
   } });
+
+  // 2. Inyectar el texto anclando solo la celda superior izquierda
   requests.push({ updateCells: {
+    start: { sheetId, rowIndex: r0, columnIndex: c0 },
+    rows: [{ values: [{
+      userEnteredValue: { stringValue: widget.title },
+      userEnteredFormat: {
+        textFormat: { bold: true, foregroundColor: hexToColor_("#444444"), fontSize: 11 },
+        verticalAlignment: "BOTTOM"
+      }
+    }] }],
+    fields: "userEnteredValue,userEnteredFormat(textFormat,verticalAlignment)"
+  } });
+
+  // 3. Pintar el borde en el rango completo
+  requests.push({ updateBorders: {
     range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },
-    rows: [{ values: [{ userEnteredValue: { stringValue: widget.title }, userEnteredFormat: {
-      textFormat: { bold: true, foregroundColor: hexToColor_("#444444"), fontSize: 11 },
-      verticalAlignment: "BOTTOM",
-      borders: { bottom: { style: "SOLID", width: 1, color: hexToColor_("#cccccc") } }
-    } }] }],
-    fields: "userEnteredValue,userEnteredFormat(textFormat,verticalAlignment,borders)"
+    bottom: { style: "SOLID", width: 1, color: hexToColor_("#cccccc") }
   } });
 }
 
