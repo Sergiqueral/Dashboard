@@ -42,10 +42,11 @@ const LOG_FIELD_MAPPINGS = Object.freeze({
 });
 
 const SYSTEM_SHEET_PROFILES = Object.freeze({
-  config: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.config, format: "config", gridlines: true, formats: [] }),
-  dashboard: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.dashboard, format: "dashboard", gridlines: false, formats: [] }),
-  data: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.data, format: "data", gridlines: false, formats: DATA_SHEET_FORMATS }),
-  log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [] })
+  // rows/columns: tamano de creacion. Evita el 1000x26 por defecto de Sheets en hojas que no lo necesitan.
+  config: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.config, format: "config", gridlines: true, formats: [], rows: 20, columns: SYSTEM_HEADER_SCHEMAS.config.length }),
+  dashboard: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.dashboard, format: "dashboard", gridlines: false, formats: [], rows: 20, columns: DASHBOARD_LAYOUT.table.columnCount }),
+  data: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.data, format: "data", gridlines: false, formats: DATA_SHEET_FORMATS, rows: 10, columns: SYSTEM_HEADER_SCHEMAS.data.length }),
+  log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [], rows: 10, columns: SYSTEM_HEADER_SCHEMAS.log.length })
 });
 
 const SYSTEM_SHEETS = Object.freeze(SHEET_CATALOG.map(definition => Object.freeze(Object.assign(
@@ -102,7 +103,7 @@ function getSystemSheetByKey(key) {
 function ensureSystemSheet(definition, spreadsheet) {
   let sheet = spreadsheet.getSheetByName(definition.name);
   const created = !sheet;
-  if (created) sheet = spreadsheet.insertSheet(definition.name);
+  if (created) sheet = spreadsheet.insertSheet(definition.name, { rows: definition.rows, columns: definition.columns });
   definition.builder(sheet, definition, { created });
   return sheet;
 }
@@ -141,12 +142,13 @@ function applyConfiguredPosition(sheet, definition) {
 function applyConfiguredFormats(sheet, definition) {
   const template = getHeaderTemplate(definition.headerTemplate);
   const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
+  // Cota realista: una sincronizacion nunca trae mas filas que defaultPageSize*defaultMaxPages
+  const rowCount = CONFIG.defaultPageSize * CONFIG.defaultMaxPages;
   (definition.formats || []).forEach(format => {
     format.headers.forEach(header => {
       const column = headers.indexOf(header) + 1;
       if (column > 0) {
-        sheet.getRange(template.dataStartRow, column, Math.max(sheet.getMaxRows() - template.dataStartRow + 1, 1), 1)
-          .setNumberFormat(format.pattern);
+        sheet.getRange(template.dataStartRow, column, rowCount, 1).setNumberFormat(format.pattern);
       }
     });
   });
@@ -174,7 +176,8 @@ function applyConfiguredFilter(sheet, definition) {
   const template = getHeaderTemplate(definition.headerTemplate);
   const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
   if (!template.filter || headers.length === 0 || sheet.getFilter()) return sheet;
-  sheet.getRange(template.dataStartRow - 1, 1, Math.max(sheet.getMaxRows() - template.dataStartRow + 2, 2), headers.length).createFilter();
+  const rowCount = CONFIG.defaultPageSize * CONFIG.defaultMaxPages;
+  sheet.getRange(template.dataStartRow - 1, 1, rowCount + 1, headers.length).createFilter();
   return sheet;
 }
 

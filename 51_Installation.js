@@ -127,12 +127,14 @@ function applyMvpSheetPolicy() {
 /** Retira solo las protecciones propias del sistema, respetando otras protecciones del usuario. */
 function removeMvpProtections() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  getSystemSheetDefinitions().forEach(definition => {
-    const sheet = ss.getSheetByName(definition.name);
-    if (!sheet) return;
-    const protections = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
-    protections.forEach(protection => {
-      if (protection.getDescription() === CONFIG.protectionSignature) protection.remove();
+  getSystemSheetDefinitions()
+    .filter(definition => definition.protected) // Evitamos round-trips de getProtections en hojas nunca protegidas
+    .forEach(definition => {
+      const sheet = ss.getSheetByName(definition.name);
+      if (!sheet) return;
+      const protections = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
+      protections.forEach(protection => {
+        if (protection.getDescription() === CONFIG.protectionSignature) protection.remove();
+      });
     });
-  });
 }
