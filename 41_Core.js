@@ -40,15 +40,15 @@ function uninstallSystem() {
   const startedAt = Date.now();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const managedNames = Object.values(CONFIG.sheets);
+  const namesToDelete = managedNames.filter(name => name !== CONFIG.sheets.log); // Logs sobrevive como pista de auditoria
 
-  const allSheets = ss.getSheets();
-  const externalSheets = allSheets.filter(sheet => !managedNames.includes(sheet.getName()));
+  const externalSheets = ss.getSheets().filter(sheet => !managedNames.includes(sheet.getName()));
   if (externalSheets.length === 0) ss.insertSheet(); // Salvavidas: Google exige al menos una hoja
 
   log("OK", "Desinstalación del sistema", 0, Date.now() - startedAt, "Framework y secretos eliminados");
 
-  allSheets.forEach(sheet => {
-    if (managedNames.includes(sheet.getName())) ss.deleteSheet(sheet);
+  ss.getSheets().forEach(sheet => {
+    if (namesToDelete.includes(sheet.getName())) ss.deleteSheet(sheet);
   });
 
   const provider = getProvider();
