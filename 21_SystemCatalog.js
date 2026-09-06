@@ -21,6 +21,10 @@ const SYSTEM_HEADER_SCHEMAS = Object.freeze({
   ]),
   fixed_expenses: Object.freeze(["Activo", "Concepto", "Categoría", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Pago", "Descripción", "Notas Internas"]),
   recurring_income: Object.freeze(["Activo", "Concepto", "Categoría", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Cobro", "Descripción", "Notas Internas"]),
+  banks: Object.freeze(["Nombre", "IBAN", "Saldo Inicial", "Uso", "Notas"]),
+  team: Object.freeze(["Nombre", "Fecha Alta", "Bruto Mensual", "% SS Empresa", "Coste Mensual", "Provisión Despido", "Notas"]),
+  balance_adjustments: Object.freeze(["Fecha", "Concepto", "Importe", "Categoría", "Notas"]),
+  inventory: Object.freeze(["Fecha Cierre", "Valor Contable", "Ajuste", "Método", "Notas"]),
   engine: Object.freeze(["ID Métrica", "Descripción", "Valor Calculado"]),
   dashboard: Object.freeze([]),
   log: Object.freeze(["Fecha", "Resultado", "Accion", "Registros", "Duracion ms", "Detalles"])
@@ -30,6 +34,10 @@ const SYSTEM_COLUMN_WIDTHS = Object.freeze({
   config: Object.freeze({ "Parámetro": 220, "Valor": 250, "Descripción": 400 }),
   fixed_expenses: Object.freeze({ Activo: 70, Concepto: 200, "Categoría": 160, Tercero: 180, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 100, "Importe Base": 110, "% IVA": 80, "% Ret. IRPF": 100, "Importe Total": 120, "Forma de Pago": 150, "Descripción": 250, "Notas Internas": 250 }),
   recurring_income: Object.freeze({ Activo: 70, Concepto: 200, "Categoría": 160, Tercero: 180, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 100, "Importe Base": 110, "% IVA": 80, "% Ret. IRPF": 100, "Importe Total": 120, "Forma de Cobro": 150, "Descripción": 250, "Notas Internas": 250 }),
+  banks: Object.freeze({ Nombre: 200, IBAN: 220, "Saldo Inicial": 120, Uso: 200, Notas: 300 }),
+  team: Object.freeze({ Nombre: 200, "Fecha Alta": 110, "Bruto Mensual": 120, "% SS Empresa": 100, "Coste Mensual": 120, "Provisión Despido": 140, Notas: 300 }),
+  balance_adjustments: Object.freeze({ Fecha: 110, Concepto: 200, Importe: 120, "Categoría": 160, Notas: 300 }),
+  inventory: Object.freeze({ "Fecha Cierre": 110, "Valor Contable": 120, Ajuste: 120, Método: 140, Notas: 300 }),
   engine: Object.freeze({ "ID Métrica": 200, "Descripción": 300, "Valor Calculado": 150 }),
   data: Object.freeze({
     "ID registro": 110, Referencia: 120, "Fecha documento": 110, Concepto: 220,
@@ -72,6 +80,10 @@ const SYSTEM_SHEET_PROFILES = Object.freeze({
   data: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.data, format: "data", gridlines: false, formats: DATA_SHEET_FORMATS, rows: 10, columns: SYSTEM_HEADER_SCHEMAS.data[1].length }),
   fixed_expenses: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.fixed_expenses, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.fixed_expenses.length }),
   recurring_income: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.recurring_income, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.recurring_income.length }),
+  banks: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.banks, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.banks.length }),
+  team: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.team, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.team.length }),
+  balance_adjustments: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.balance_adjustments, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.balance_adjustments.length }),
+  inventory: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.inventory, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.inventory.length }),
   engine: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.engine, format: "config", gridlines: true, formats: [], rows: 50, columns: 3 }),
   log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [], rows: 10, columns: SYSTEM_HEADER_SCHEMAS.log.length })
 });
@@ -438,23 +450,37 @@ function appendSeededTableRequests_(requests, sheetId, definition, created, opti
   if (!created || definition.bodyTemplate !== BODY_TEMPLATES.SEEDED_TABLE) return;
 
   let seeds = [];
-  if (definition.key === "fixed_expenses") seeds = FIXED_EXPENSES_SEEDS;
-  else if (definition.key === "recurring_income") seeds = RECURRING_INCOME_SEEDS;
+  switch (definition.key) {
+    case "fixed_expenses": seeds = FIXED_EXPENSES_SEEDS; break;
+    case "recurring_income": seeds = RECURRING_INCOME_SEEDS; break;
+    case "banks": seeds = BANKS_SEEDS; break;
+    case "team": seeds = TEAM_SEEDS; break;
+    case "balance_adjustments": seeds = BALANCE_ADJUSTMENTS_SEEDS; break;
+    case "inventory": seeds = INVENTORY_SEEDS; break;
+    default: seeds = [];
+  }
   if (seeds.length === 0) return;
 
   const maxRows = Math.max((options && options.metadata && options.metadata.maxRows) || definition.rows, definition.rows);
   const dataStartRowIndex = 1;
   const dataEndRowIndex = maxRows;
-  const totalColumnIndex = 10;
-
   requests.push({ updateCells: {
     rows: seeds.map((seed, rowIdx) => ({
       values: seed.map((value, columnIndex) => {
-        if (columnIndex === totalColumnIndex && value === "[FORMULA]") {
-          const sheetRow = rowIdx + 3;
+        const sheetRow = rowIdx + 3;
+        if (value === "[FORMULA]") {
           return { userEnteredValue: { formulaValue: `=H${sheetRow}*(1+I${sheetRow}-J${sheetRow})` } };
         }
-        return { userEnteredValue: typeof value === "number" ? { numberValue: value } : { stringValue: String(value) } };
+        if (value === "[FORMULA_COSTE]") {
+          return { userEnteredValue: { formulaValue: `=C${sheetRow}*(1+D${sheetRow})` } };
+        }
+        if (value === "[FORMULA_PROVISION]") {
+          return { userEnteredValue: { formulaValue: `=C${sheetRow}*(33/365)` } };
+        }
+        if (typeof value === "number") {
+          return { userEnteredValue: { numberValue: value } };
+        }
+        return { userEnteredValue: { stringValue: String(value) } };
       })
     })),
     fields: "userEnteredValue",
@@ -471,15 +497,18 @@ function appendSeededTableRequests_(requests, sheetId, definition, created, opti
     fields: "userEnteredFormat(backgroundColor,textFormat)"
   } });
 
+  const lockedColumns = definition.key === "fixed_expenses" || definition.key === "recurring_income"
+    ? [10]
+    : definition.key === "team" ? [4, 5] : [];
   const lockedStyle = STYLES.cells.description;
-  requests.push({ repeatCell: {
-    range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: totalColumnIndex, endColumnIndex: totalColumnIndex + 1 },
+  lockedColumns.forEach(columnIndex => requests.push({ repeatCell: {
+    range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: columnIndex, endColumnIndex: columnIndex + 1 },
     cell: { userEnteredFormat: {
       backgroundColor: hexToColor_(lockedStyle.background),
       textFormat: { foregroundColor: hexToColor_(lockedStyle.foreground), bold: lockedStyle.weight === "bold", italic: lockedStyle.italic === true }
     } },
     fields: "userEnteredFormat(backgroundColor,textFormat)"
-  } });
+  } }));
 
   [
     { columnIndex: 0, values: ["SÍ", "NO"] },
@@ -498,18 +527,38 @@ function appendSeededTableRequests_(requests, sheetId, definition, created, opti
     } });
   });
 
-  [
-    { columnIndex: 7, format: "currency" },
-    { columnIndex: 10, format: "currency" },
-    { columnIndex: 8, format: "percentage" },
-    { columnIndex: 9, format: "percentage" }
-  ].forEach(numberColumn => {
-    requests.push({ repeatCell: {
-      range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: numberColumn.columnIndex, endColumnIndex: numberColumn.columnIndex + 1 },
-      cell: { userEnteredFormat: { numberFormat: getSettingNumberFormat_(numberColumn.format) } },
-      fields: "userEnteredFormat.numberFormat"
-    } });
-  });
+  if (definition.key === "fixed_expenses" || definition.key === "recurring_income") {
+    [
+      { columnIndex: 7, format: "currency" },
+      { columnIndex: 10, format: "currency" },
+      { columnIndex: 8, format: "percentage" },
+      { columnIndex: 9, format: "percentage" }
+    ].forEach(numberColumn => appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, numberColumn.columnIndex, numberColumn.format));
+  }
+
+  const dateColumns = {
+    team: [1],
+    balance_adjustments: [0],
+    inventory: [0]
+  }[definition.key] || [];
+  const currencyColumns = {
+    banks: [2],
+    team: [2, 4, 5],
+    balance_adjustments: [2],
+    inventory: [1, 2]
+  }[definition.key] || [];
+  const percentageColumns = definition.key === "team" ? [3] : [];
+  dateColumns.forEach(columnIndex => appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "date"));
+  currencyColumns.forEach(columnIndex => appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "currency"));
+  percentageColumns.forEach(columnIndex => appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "percentage"));
+}
+
+function appendSeededFormatRequest_(requests, sheetId, startRowIndex, endRowIndex, columnIndex, format) {
+  requests.push({ repeatCell: {
+    range: { sheetId, startRowIndex, endRowIndex, startColumnIndex: columnIndex, endColumnIndex: columnIndex + 1 },
+    cell: { userEnteredFormat: { numberFormat: getSettingNumberFormat_(format) } },
+    fields: "userEnteredFormat.numberFormat"
+  } });
 }
 
 function appendEngineRequests_(requests, sheetId, definition, created, options) {
@@ -568,6 +617,7 @@ function buildSettingRowValues_(setting) {
 }
 
 function getSettingNumberFormat_(format) {
+  if (format === "date") return { type: "DATE", pattern: "dd/mm/yyyy" };
   if (format === "percentage") return { type: "PERCENT", pattern: "0.00%" };
   if (format === "currency") return { type: "CURRENCY", pattern: "#,##0.00 €" };
   return { type: "NUMBER", pattern: "#,##0.00" };

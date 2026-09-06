@@ -14,3 +14,23 @@ const RECURRING_INCOME_SEEDS = Object.freeze([
   Object.freeze(["SÍ", "Suscripción SaaS Pro", "Tecnología", "Cliente SaaS Pro", "Mensual", "Enero", 15, 99, 0.21, 0, "[FORMULA]", "Stripe", "Suscripción mensual al plan Pro.", ""]),
   Object.freeze(["SÍ", "Alquiler subarrendado", "Inmuebles", "Arrendatario local", "Mensual", "Enero", 5, 300, 0.21, 0.19, "[FORMULA]", "Domiciliación bancaria", "Ingreso por subarrendamiento de espacio.", "Revisar contrato y retención."])
 ]);
+
+const BANKS_SEEDS = Object.freeze([
+  Object.freeze(["Cuenta Operativa Demo", "ES00 0000 0000 0000 0000 0000", 18500, "Cobros y pagos", ""]),
+  Object.freeze(["Cuenta Reserva", "ES11 1111 1111 1111 1111 1111", 12000, "Colchón de tesorería", ""]),
+  Object.freeze(["Cuenta Impuestos", "ES22 2222 2222 2222 2222 2222", 4500, "Reservas fiscales", ""])
+]);
+
+const TEAM_SEEDS = Object.freeze([
+  Object.freeze(["Alba Martín", "14/02/2022", 2400, 0.31, "[FORMULA_COSTE]", "[FORMULA_PROVISION]", ""]),
+  Object.freeze(["Bruno Sánchez", "01/06/2023", 2100, 0.31, "[FORMULA_COSTE]", "[FORMULA_PROVISION]", "Media jornada."]),
+  Object.freeze(["Carla Ruiz", "10/09/2024", 2800, 0.31, "[FORMULA_COSTE]", "[FORMULA_PROVISION]", ""])
+]);
+
+const BALANCE_ADJUSTMENTS_SEEDS = Object.freeze([
+  Object.freeze(["01/01/2026", "Aportación inicial socios", 10000, "Capital", ""])
+]);
+
+const INVENTORY_SEEDS = Object.freeze([
+  Object.freeze(["31/01/2026", 8100, 100, "PMP", "Cierre inicial"])
+]);
