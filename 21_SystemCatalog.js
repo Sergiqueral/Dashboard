@@ -179,6 +179,7 @@ function ensureSystemSheet(definition, spreadsheet, options) {
   definition.builder(sheet, definition, {
     created,
     forceReconcile: buildOptions.forceReconcile === true,
+    seedConfig: buildOptions.seedConfig === true,
     spreadsheetId: spreadsheet.getId(),
     metadata
   });
@@ -200,7 +201,7 @@ function buildConfiguredSheet(sheet, definition) {
   appendDimensionTrimRequests_(requests, sheetId, maxRows, maxColumns, definition);
   appendSheetPropertiesRequest_(requests, sheetId, definition, metadata.index, options.created);
   appendHeaderRequests_(requests, sheetId, definition, template);
-  appendConfigBodyRequests_(requests, sheetId, definition, options.created);
+  appendConfigBodyRequests_(requests, sheetId, definition, options.created, options);
   appendFormatRequests_(requests, sheetId, definition, template, Math.max(maxRows, definition.rows));
   appendColumnWidthRequests_(requests, sheetId, definition);
   if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, options.spreadsheetId);
@@ -248,8 +249,9 @@ function appendHeaderRequests_(requests, sheetId, definition, template) {
   } });
 }
 
-function appendConfigBodyRequests_(requests, sheetId, definition, created) {
-  if (!created || definition.bodyTemplate !== BODY_TEMPLATES.CONFIGURATION) return;
+function appendConfigBodyRequests_(requests, sheetId, definition, created, options) {
+  options = options || {};
+  if ((!created && !options.seedConfig) || definition.bodyTemplate !== BODY_TEMPLATES.CONFIGURATION) return;
   const provider = getProvider();
   const rows = CONFIGURATION_FIELDS.map(field => [field.label, field.value(provider)]);
   requests.push({ updateCells: {

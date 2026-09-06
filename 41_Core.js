@@ -118,7 +118,7 @@ function ensureSheets(options) {
   }
 
   const config = ss.getSheetByName(CONFIG.sheets.config);
-  if (config && config.getLastRow() <= 3) populateSystem();
+  if (config && config.getLastRow() <= 1) populateSystem();
 
   _sheetsEnsuredThisRun = true;
   return ss;

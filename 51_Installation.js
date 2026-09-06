@@ -108,11 +108,7 @@ function deleteMvpSurplusSheets(names) {
 
 function populateSystem() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  getSystemSheetDefinitions().forEach(definition => definition.builder(
-    ss.getSheetByName(definition.name),
-    definition,
-    { created: false }
-  ));
+  ensureSystemSheet(getSystemSheetByKey("config"), ss, { forceReconcile: true, seedConfig: true });
 }
 
 function applyMvpSheetPolicy() {
