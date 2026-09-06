@@ -35,7 +35,7 @@ const UI_TEXT = Object.freeze({
     installDoneMessage: "Configura tu proveedor y sincroniza los datos.",
 
     // Credenciales (Inversión de jerarquía visual)
-    apiKeyTitle: "🔑 API KEY",
+    apiKeyTitle: "🔑 API KEY activa",
     apiKeyPrompt: "Credenciales del proveedor",
 
     // Seguridad y Autorización (Contexto implícito, requerimiento explícito)

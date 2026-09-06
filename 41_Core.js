@@ -33,11 +33,19 @@ function syncProvider() {
 }
 
 /**
- * Detecta si queda alguna huella del sistema: proveedor activo o hojas gestionadas (sin contar Logs).
- * @return {boolean} True si hay algo que desinstalar.
+ * Comprueba si el sistema está instalado al 100%.
+ * Es estricto: requiere que la propiedad del proveedor activo exista.
+ * @return {boolean} True si el sistema está completamente instalado y funcional.
  */
 function isSystemInstalled() {
-  if (hasSysProperty(CONFIG.activeProviderProperty)) return true;
+  return hasSysProperty(CONFIG.activeProviderProperty);
+}
+
+/**
+ * Comprueba si existen restos de hojas o un estado de instalación incompleto.
+ * @return {boolean} True si hay hojas gestionadas en el libro.
+ */
+function hasSystemSheets() {
   const managedNames = Object.values(CONFIG.sheets).filter(name => name !== CONFIG.sheets.log);
   return SpreadsheetApp.getActiveSpreadsheet().getSheets().some(sheet => managedNames.includes(sheet.getName()));
 }
