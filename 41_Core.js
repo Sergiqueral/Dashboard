@@ -61,9 +61,10 @@ function uninstallSystem() {
     if (namesToDelete.includes(sheet.getName())) ss.deleteSheet(sheet);
   });
 
-  const provider = getProvider();
+  const provider = getProvider(); // Leemos el proveedor activo antes de borrar su propia propiedad
   deleteSysProperty(provider.apiKeyProperty);
   deleteSysProperty(provider.baseUrlProperty);
+  deleteSysProperty(CONFIG.activeProviderProperty);
   return true;
 }
 
