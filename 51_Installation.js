@@ -64,11 +64,27 @@ function runInstallation() {
 
     const machineStartedAt = Date.now(); // Ultima interaccion humana superada: medimos solo tiempo de maquina
     persistMvpCredentials(provider, credentials);
+
+    console.time("1. removeMvpProtections");
     removeMvpProtections(); // Desbloqueamos por si es una reinstalacion
+    console.timeEnd("1. removeMvpProtections");
+
+    console.time("2. ensureSheets");
     ensureSheets();
+    console.timeEnd("2. ensureSheets");
+
+    console.time("3. populateSystem");
     populateSystem();
+    console.timeEnd("3. populateSystem");
+
+    console.time("4. refreshDashboard");
     refreshDashboard();
+    console.timeEnd("4. refreshDashboard");
+
+    console.time("5. applyMvpSheetPolicy");
     applyMvpSheetPolicy(); // Bloqueamos al final, tras la ultima escritura
+    console.timeEnd("5. applyMvpSheetPolicy");
+
     log("OK", actionLabel, 0, Date.now() - machineStartedAt, `Proveedor: ${provider.label}`);
     uiShowInfo(`${actionLabel} completada`, `Proveedor validado: ${provider.label}. El sistema esta listo para sincronizar.`);
     return true;
