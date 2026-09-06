@@ -538,15 +538,25 @@ function appendFormatRequests_(requests, sheetId, definition, template, maxRows)
   }));
 }
 
-function appendColumnWidthRequests_(requests, sheetId, definition) {
+ffunction appendColumnWidthRequests_(requests, sheetId, definition) {
   if (!definition.headers || definition.headers.length === 0) return;
+
   const widths = SYSTEM_COLUMN_WIDTHS[definition.profile] || {};
   const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
+
+  // 1. Detectamos si la hoja lleva filtro según su plantilla
+  const template = getHeaderTemplate(definition.headerTemplate);
+
+  // 2. Si lleva filtro, añadimos 32px de compensación visual para el icono
+  const filterPaddingPx = template.filter ? 32 : 0;
+
   headers.forEach((header, index) => {
     if (!widths[header]) return;
+
     requests.push({ updateDimensionProperties: {
       range: { sheetId, dimension: "COLUMNS", startIndex: index, endIndex: index + 1 },
-      properties: { pixelSize: widths[header] },
+      // 3. Sumamos el ancho declarado + el padding dinámico
+      properties: { pixelSize: widths[header] + filterPaddingPx },
       fields: "pixelSize"
     } });
   });
