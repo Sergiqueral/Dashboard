@@ -57,15 +57,15 @@ const SYSTEM_SHEETS = Object.freeze(SHEET_CATALOG.map(definition => Object.freez
 
 const SYSTEM_MENU = Object.freeze({
   main: Object.freeze([
-    Object.freeze({ textKey: "sync", handler: "uiSyncProvider" }),
-    Object.freeze({ textKey: "dashboard", handler: "refreshDashboard" })
+    Object.freeze({ textKey: "sync", handler: "uiSyncProvider", visibleWhen: "installed" }),
+    Object.freeze({ textKey: "dashboard", handler: "refreshDashboard", visibleWhen: "installed" })
   ]),
   superadmin: Object.freeze([
     Object.freeze({ textKey: "install", handler: "install", visibleWhen: "notInstalled" }),
     Object.freeze({ textKey: "repair", handler: "uiRepairSystem", visibleWhen: "installed" }),
     Object.freeze({ textKey: "reconfigure", handler: "uiReconfigureSystem", visibleWhen: "installed" }),
-    Object.freeze({ textKey: "reset", handler: "uiResetData" }),
-    Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem" })
+    Object.freeze({ textKey: "reset", handler: "uiResetData", visibleWhen: "installed" }),
+    Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem", visibleWhen: "installed" })
   ])
 });
 
@@ -189,11 +189,14 @@ function applyConfiguredColumnWidths(sheet, definition) {
 
 function createProjectMenu() {
   const installed = isSystemInstalled();
+  const isVisible = item => !item.visibleWhen || (item.visibleWhen === "installed") === installed;
   const mainMenu = SpreadsheetApp.getUi().createMenu(UI_TEXT.menu.main);
-  SYSTEM_MENU.main.forEach(item => mainMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
-  const superadminMenu = SpreadsheetApp.getUi().createMenu(UI_TEXT.menu.superadmin);
-  SYSTEM_MENU.superadmin
-    .filter(item => !item.visibleWhen || (item.visibleWhen === "installed") === installed)
-    .forEach(item => superadminMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
-  mainMenu.addSubMenu(superadminMenu).addToUi();
+  SYSTEM_MENU.main.filter(isVisible).forEach(item => mainMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
+  const superadminItems = SYSTEM_MENU.superadmin.filter(isVisible);
+  if (superadminItems.length > 0) {
+    const superadminMenu = SpreadsheetApp.getUi().createMenu(UI_TEXT.menu.superadmin);
+    superadminItems.forEach(item => superadminMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
+    mainMenu.addSubMenu(superadminMenu);
+  }
+  mainMenu.addToUi();
 }
