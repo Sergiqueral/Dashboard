@@ -35,14 +35,29 @@ function applyDataColumnFormats(sheet, definition, rowCount) {
   }));
 }
 
-/** Registra una operacion del sistema en la hoja Logs. */
+/** Registra una operacion del sistema en la hoja Historico. Nunca rompe la transaccion principal. */
 function log(result, action, records, durationMs, details) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.sheets.log);
-  if (sheet.getLastRow() === 0) ensureDataHeader(sheet);
-  const values = { timestamp: new Date(), result, action, records, durationMs, details: details || "" };
-  const row = getSystemSheetByKey("log").headers.map(header => {
-    const value = values[LOG_FIELD_MAPPINGS[header]];
-    return value === undefined ? "" : value;
-  });
-  sheet.appendRow(row);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(CONFIG.sheets.log);
+
+    if (!sheet) {
+      // Autocuracion: si el usuario borro la hoja de historico, la recreamos y protegemos de nuevo
+      sheet = ensureSystemSheet(getSystemSheetByKey("log"), ss);
+      const protection = sheet.protect();
+      protection.setWarningOnly(true);
+      protection.setDescription(CONFIG.protectionSignature);
+    }
+
+    if (sheet.getLastRow() === 0) ensureDataHeader(sheet);
+    const values = { timestamp: new Date(), result, action, records, durationMs, details: details || "" };
+    const row = getSystemSheetByKey("log").headers.map(header => {
+      const value = values[LOG_FIELD_MAPPINGS[header]];
+      return value === undefined ? "" : value;
+    });
+    sheet.appendRow(row);
+  } catch (error) {
+    // Silencio condicional: un fallo del motor de logs nunca debe romper la operacion del usuario
+    console.error("Fallo crítico en el motor de Logs:", error);
+  }
 }
