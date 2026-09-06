@@ -8,6 +8,7 @@ const DATA_SHEET_FORMATS = Object.freeze([
 const SYSTEM_HEADER_TEMPLATES = Object.freeze({
   none: Object.freeze({ headerRows: 0, dataStartRow: 1, frozenRows: 0, filter: false, colorFromTab: false }),
   table: Object.freeze({ headerRows: 1, dataStartRow: 2, frozenRows: 1, filter: true, colorFromTab: true }),
+  database: Object.freeze({ headerRows: 2, dataStartRow: 3, frozenRows: 2, filter: true, colorFromTab: true }),
   config: Object.freeze({ headerRows: 1, dataStartRow: 2, frozenRows: 1, filter: false, colorFromTab: true }),
   log: Object.freeze({ headerRows: 1, dataStartRow: 2, frozenRows: 1, filter: true, colorFromTab: true })
 });
@@ -15,8 +16,8 @@ const SYSTEM_HEADER_TEMPLATES = Object.freeze({
 const SYSTEM_HEADER_SCHEMAS = Object.freeze({
   config: Object.freeze(["Parámetro", "Valor", "Descripción"]),
   data: Object.freeze([
-    "ID registro", "Referencia", "Fecha documento", "Concepto", "Base", "IVA", "Total",
-    "Fecha pago", "Vencimiento", "Pagado", "Tercero", "Categoria", "Estado", "Proveedor"
+    ["", "", "", "TOTALES VISIBLES:", "=SUBTOTAL(109;E3:E)", "=SUBTOTAL(109;F3:F)", "=SUBTOTAL(109;G3:G)", "", "", "", "", "", "", ""],
+    ["ID registro", "Referencia", "Fecha documento", "Concepto", "Base", "IVA", "Total", "Fecha pago", "Vencimiento", "Pagado", "Tercero", "Categoria", "Estado", "Proveedor"]
   ]),
   fixed_expenses: Object.freeze(["Activo", "Concepto", "Categoría", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Pago", "Descripción", "Notas Internas"]),
   recurring_income: Object.freeze(["Activo", "Concepto", "Categoría", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Cobro", "Descripción", "Notas Internas"]),
@@ -66,7 +67,7 @@ const DATA_FIELD_MAPPINGS = Object.freeze({
 const SYSTEM_SHEET_PROFILES = Object.freeze({
   config: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.config, format: "config", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.config.length }),
   dashboard: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.dashboard, format: "dashboard", gridlines: false, formats: [], rows: 20, columns: DASHBOARD_LAYOUT.table.columnCount }),
-  data: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.data, format: "data", gridlines: false, formats: DATA_SHEET_FORMATS, rows: 10, columns: SYSTEM_HEADER_SCHEMAS.data.length }),
+  data: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.data, format: "data", gridlines: false, formats: DATA_SHEET_FORMATS, rows: 10, columns: SYSTEM_HEADER_SCHEMAS.data[1].length }),
   fixed_expenses: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.fixed_expenses, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.fixed_expenses.length }),
   recurring_income: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.recurring_income, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.recurring_income.length }),
   log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [], rows: 10, columns: SYSTEM_HEADER_SCHEMAS.log.length })
@@ -128,7 +129,8 @@ function getSystemSheetDefinitions() {
 }
 
 function getSystemDataHeaders() {
-  return SYSTEM_HEADER_SCHEMAS.data;
+  const schema = SYSTEM_HEADER_SCHEMAS.data;
+  return Array.isArray(schema[0]) ? schema[schema.length - 1] : schema;
 }
 
 function validateSystemCatalog() {
@@ -265,10 +267,9 @@ function ensureConfiguredSheetPolicy_(spreadsheetId, sheet, definition, metadata
 function appendSheetPolicyRequests_(requests, sheetId, definition, metadata) {
   const template = getHeaderTemplate(definition.headerTemplate);
   if (template.filter && definition.headers.length > 0 && !metadata.hasFilter) {
-    const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
+    const headers = Array.isArray(definition.headers[0]) ? definition.headers[definition.headers.length - 1] : definition.headers;
     requests.push({ setBasicFilter: { filter: {
-      // CORRECCIÓN: API Avanzada usa índice 0 para la fila 1.
-      range: { sheetId, startRowIndex: 0, endRowIndex: Math.max(metadata.maxRows, definition.rows), startColumnIndex: 0, endColumnIndex: headers.length }
+      range: { sheetId, startRowIndex: template.dataStartRow - 2, endRowIndex: Math.max(metadata.maxRows, definition.rows), startColumnIndex: 0, endColumnIndex: headers.length }
     } } });
   }
   if (definition.protected && !metadata.hasSystemProtection) {
@@ -321,7 +322,14 @@ function appendHeaderRequests_(requests, sheetId, definition, template) {
   if (template.headerRows === 0 || definition.headers.length === 0) return;
   const expected = Array.isArray(definition.headers[0]) ? definition.headers : [definition.headers];
   requests.push({ updateCells: {
-    rows: expected.map(row => ({ values: row.map(value => ({ userEnteredValue: { stringValue: String(value) } })) })),
+    rows: expected.map(row => ({
+      values: row.map(value => {
+        const stringValue = String(value);
+        return stringValue.startsWith("=")
+          ? { userEnteredValue: { formulaValue: stringValue } }
+          : { userEnteredValue: { stringValue } };
+      })
+    })),
     fields: "userEnteredValue",
     start: { sheetId, rowIndex: 0, columnIndex: 0 }
   } });
@@ -526,7 +534,7 @@ function getSettingNumberFormat_(format) {
 }
 
 function appendFormatRequests_(requests, sheetId, definition, template, maxRows) {
-  const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
+  const headers = Array.isArray(definition.headers[0]) ? definition.headers[definition.headers.length - 1] : definition.headers;
   (definition.formats || []).forEach(format => format.headers.forEach(header => {
     const column = headers.indexOf(header);
     if (column < 0) return;
@@ -538,11 +546,10 @@ function appendFormatRequests_(requests, sheetId, definition, template, maxRows)
   }));
 }
 
-ffunction appendColumnWidthRequests_(requests, sheetId, definition) {
+function appendColumnWidthRequests_(requests, sheetId, definition) {
   if (!definition.headers || definition.headers.length === 0) return;
 
-  const widths = SYSTEM_COLUMN_WIDTHS[definition.profile] || {};
-  const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
+  const headers = Array.isArray(definition.headers[0]) ? definition.headers[definition.headers.length - 1] : definition.headers;
 
   // 1. Detectamos si la hoja lleva filtro según su plantilla
   const template = getHeaderTemplate(definition.headerTemplate);
@@ -612,7 +619,7 @@ function applyConfiguredPosition(sheet, definition) {
 
 function applyConfiguredFormats(sheet, definition) {
   const template = getHeaderTemplate(definition.headerTemplate);
-  const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
+  const headers = Array.isArray(definition.headers[0]) ? definition.headers[definition.headers.length - 1] : definition.headers;
   const rowCount = Math.max(sheet.getMaxRows() - template.dataStartRow + 1, 1);
   (definition.formats || []).forEach(format => {
     const ranges = format.headers
@@ -643,7 +650,7 @@ function applyConfiguredHeader(sheet, definition, template) {
 
 function applyConfiguredColumnWidths(sheet, definition) {
   const widths = SYSTEM_COLUMN_WIDTHS[definition.profile] || {};
-  const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
+  const headers = Array.isArray(definition.headers[0]) ? definition.headers[definition.headers.length - 1] : definition.headers;
   headers.forEach((header, index) => {
     if (widths[header]) sheet.setColumnWidth(index + 1, widths[header]);
   });

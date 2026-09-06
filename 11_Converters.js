@@ -38,7 +38,7 @@ function buildCanonicalRecord(extractedData, kind, providerId) {
   const payload = Object.assign({}, extractedData, financials, { providerId });
 
   // 3. CONSTRUCCIÓN DINÁMICA: El catálogo decide el orden y la cantidad
-  return SYSTEM_HEADER_SCHEMAS.data.map(header => {
+  return getSystemDataHeaders().map(header => {
     const key = DATA_FIELD_MAPPINGS[header];
     const value = payload[key];
 
