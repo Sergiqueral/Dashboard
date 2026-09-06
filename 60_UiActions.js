@@ -73,7 +73,7 @@ function uiSyncProvider() {
 
 function uiResetData() {
   if (!isSystemInstalled()) {
-    uiShowInfo(UI_TEXT.dialogs.alreadyUninstalledTitle, UI_TEXT.dialogs.alreadyUninstalledMessage);
+    uiShowInfo(UI_TEXT.dialogs.nothingToResetTitle, UI_TEXT.dialogs.nothingToResetMessage);
     return false; // Fail-fast: no resucitamos el sistema solo para vaciarlo
   }
   return withSuperadmin("RESET_DATA", () => {

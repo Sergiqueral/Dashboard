@@ -24,6 +24,8 @@ const UI_TEXT = Object.freeze({
     resetPrompt: "Se borrarán únicamente los datos gestionados por el . Las hojas externas se conservarán. Escribe: BORRAR DATOS ",
     resetDoneTitle: "Datos  eliminados",
     resetDoneMessage: "Solo se limpiaron hojas gestionadas por el .",
+    nothingToResetTitle: "Nada que limpiar",
+    nothingToResetMessage: "El sistema no está instalado todavía: no hay datos gestionados que limpiar. Usa \"Instalar\" primero.",
     uninstallTitle: "Desinstalar sistema",
     uninstallPrompt: "Esta acción ELIMINARÁ todas las hojas del sistema, los logs y las credenciales. Tus hojas personales se conservarán. Escribe: DESINSTALAR",
     uninstallDoneTitle: "Sistema desinstalado",
