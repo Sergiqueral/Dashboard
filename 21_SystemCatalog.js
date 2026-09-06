@@ -121,7 +121,23 @@ function buildConfiguredSheet(sheet, definition) {
   applyConfiguredPosition(sheet, definition);
   applyConfiguredFilter(sheet, definition);
   if (options.created) applyConfiguredColumnWidths(sheet, definition); // Solo redibujamos anchos al crear la hoja
+  applyMvpSheetPolicy(sheet, definition); // Visibilidad+proteccion en la misma pasada: sin loop final aparte
   return sheet;
+}
+
+/**
+ * Aplica visibilidad y protecciones a UNA hoja, en la misma pasada de construccion.
+ * Sustituye al antiguo barrido final sobre las 7 hojas (evitaba solo la duplicacion, no el round-trip).
+ */
+function applyMvpSheetPolicy(sheet, definition) {
+  if (definition.visible && sheet.isSheetHidden()) sheet.showSheet();
+  else if (!definition.visible && !sheet.isSheetHidden()) sheet.hideSheet();
+  if (!definition.protected) return;
+  const protections = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
+  if (protections.some(protection => protection.getDescription() === CONFIG.protectionSignature)) return;
+  const protection = sheet.protect();
+  protection.setWarningOnly(true);
+  protection.setDescription(CONFIG.protectionSignature);
 }
 
 /**
