@@ -167,14 +167,23 @@ function isBlankDefaultSheet(sheet, totalSheets) {
  * @param {boolean} clearLog Permite limpiar los Logs solo mediante una acción explícita.
  * @return {boolean} True al finalizar la limpieza.
  */
-function clearManagedData(targetSheets = null, clearLog = false) {
+/**
+ * Limpia de forma selectiva el cuerpo de hojas de datos gestionadas.
+ * @param {string|string[]|null} targetSheets Hojas a limpiar; null limpia todas.
+ * @param {boolean} clearLog Permite limpiar los Logs.
+ * @param {boolean} reprotect Si es false, deja las hojas desprotegidas al terminar.
+ * @return {boolean} True al finalizar la limpieza.
+ */
+function clearManagedData(targetSheets = null, clearLog = false, reprotect = true) {
   const startedAt = Date.now();
   const ss = ensureSheets();
   removeMvpProtections();
+
   const defaultDataSheets = [CONFIG.sheets.sales, CONFIG.sheets.purchases, CONFIG.sheets.refunds, CONFIG.sheets.expenses];
   const sheetsToClear = targetSheets == null
     ? defaultDataSheets
     : Array.isArray(targetSheets) ? targetSheets : [targetSheets];
+
   const allowedSheets = new Set(defaultDataSheets);
   sheetsToClear.forEach(name => {
     if (!allowedSheets.has(name)) throw new Error(`No se puede limpiar una hoja no gestionada: ${name}.`);
@@ -185,12 +194,16 @@ function clearManagedData(targetSheets = null, clearLog = false) {
     const rows = Math.max(sheet.getLastRow() - dataStartRow + 1, 0);
     if (rows > 0) sheet.getRange(dataStartRow, 1, rows, getSystemDataHeaders().length).clearContent();
   });
+
   if (targetSheets == null) {
     ss.getSheetByName(CONFIG.sheets.dashboard).clear();
     refreshDashboard();
   }
   if (clearLog) ss.getSheetByName(CONFIG.sheets.log).clear();
-  applyMvpSheetPolicy();
+
+  // NUEVO: Respetamos la decisión de no re-proteger
+  if (reprotect) applyMvpSheetPolicy();
+
   log("OK", "Limpieza de datos", 0, Date.now() - startedAt, targetSheets ? `Hojas: ${[].concat(targetSheets).join(", ")}` : "Todas las hojas de datos");
   return true;
 }

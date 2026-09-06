@@ -151,55 +151,56 @@ function removeMvpProtections() {
 }
 
 /**
- * Realiza un cambio de proveedor "en caliente".
- * No reconstruye las hojas, solo purga los datos antiguos y cambia credenciales.
+ * Realiza un cambio de proveedor ultra-rápido en caliente.
+ * Orquesta la UI y delega el vaciado atómico de datos.
  */
 function performReconfiguration() {
-  // 1. Elegir nuevo proveedor
+  // 1. Delegación UI: Selección de proveedor y credenciales
   const chosenProviderId = uiSelectProvider();
   if (!chosenProviderId) return false;
 
-  // CORRECCIÓN 1: Usamos PROVIDER_ADAPTERS (sin MVP_)
   const provider = PROVIDER_ADAPTERS[chosenProviderId];
   if (!provider) throw new Error(Text(UI_TEXT.errors.unknownProvider, { provider: chosenProviderId }));
 
-  // 2. Pedir credenciales SIN guardarlas todavía
   const credentials = getProviderCredentials(provider, { persist: false });
   if (!credentials) return false;
 
-  // 3. Confirmar acción
   if (!uiConfirm(
     "Cambiar proveedor",
-    `El sistema se conectará a ${provider.label}.\n\nSe vaciarán las hojas de datos actuales para no mezclar contabilidades. Tus formatos, hojas personales y Logs quedarán intactos.\n\n¿Continuar?`
-  )) {
-    return false;
-  }
+    `El sistema se conectará a ${provider.label}.\n\nSe vaciarán las hojas de datos actuales para no mezclar información. ¿Continuar?`
+  )) return false;
 
   const t0 = Date.now();
   const oldProvider = getProvider();
 
-  // 4. Borrar credenciales viejas y activar las nuevas
+  // 2. Delegación de Estado: Cambiar secretos atómicamente
   deleteSysProperty(oldProvider.apiKeyProperty);
   deleteSysProperty(oldProvider.baseUrlProperty);
   setSysProperty(CONFIG.activeProviderProperty, provider.id);
   persistMvpCredentials(provider, credentials);
 
-  // 5. Vaciar datos (clearManagedData gestiona protecciones y refresca Dashboard)
-  clearManagedData();
+  // 3. Delegación de Limpieza: Vaciado atómico SIN re-bloquear (reprotect = false)
+  clearManagedData(null, false, false);
 
-  // CORRECCIÓN 2: Escribir en Ajustes gestionando protecciones temporalmente
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const configSheet = ss.getSheetByName(CONFIG.sheets.config);
-  if (configSheet) {
-    removeMvpProtections(); // Desbloqueamos para poder escribir
-    const template = getBodyTemplate(getSystemSheetByKey("config").bodyTemplate);
-    if (template && template.initializer) template.initializer(configSheet);
-    applyMvpSheetPolicy(); // Volvemos a proteger
-  }
+  // 4. Delegación de Interfaz: Actualizar Ajustes
+  refreshConfigSheet();
 
   const t1 = Date.now();
-  log("OK", "Cambio de proveedor", 0, t1 - t0, `Cambiado de ${oldProvider.label} a ${provider.label}`);
-  uiShowInfo("Proveedor actualizado", `Conectado a ${provider.label}. Ejecuta una sincronización para descargar los nuevos datos.`);
+  log("OK", "Cambio de proveedor", 0, t1 - t0, `Cambiado a ${provider.label}. Hojas vaciadas y desprotegidas.`);
+
+  uiShowInfo("Proveedor actualizado", `Conectado a ${provider.label}.\n\nIMPORTANTE: Ejecuta una sincronización ahora para descargar los datos. El sistema volverá a bloquear las hojas automáticamente al terminar.`);
 
   return true;
+}
+
+/**
+ * Función atómica: Refresca el contenido dinámico de la pestaña Ajustes.
+ */
+function refreshConfigSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const configSheet = ss.getSheetByName(CONFIG.sheets.config);
+  if (!configSheet) return;
+
+  const template = getBodyTemplate(getSystemSheetByKey("config").bodyTemplate);
+  if (template && template.initializer) template.initializer(configSheet);
 }
