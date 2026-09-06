@@ -7,6 +7,8 @@
 
 const STYLES = Object.freeze({
 
+  canvas: Object.freeze({ background: "#f1f3f4", gridWidth: 40, marginWidth: 20 }),
+
   /** Formatos base de datos */
   format: Object.freeze({
     number: "#,##0.00",

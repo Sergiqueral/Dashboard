@@ -27,13 +27,14 @@ const BODY_TEMPLATES = Object.freeze({
   IMPORTED: "imported",
   APPEND_ONLY: "appendOnly",
   SEEDED_TABLE: "seededTable",
-  ENGINE: "engine"
+  ENGINE: "engine",
+  CANVAS: "canvas"
 });
 
 // 2. El Catálogo: Equivalente a un Enum complejo en Java.
 const SHEET_CATALOG = Object.freeze([
   Object.freeze({ key: "config", name: "Ajustes", order: 1, profile: SHEET_PROFILES.CONFIG, tabColorKey: "config", headerTemplate: HEADER_TEMPLATES.CONFIG, bodyTemplate: BODY_TEMPLATES.CONFIGURATION, visible: true, protected: false }),
-  Object.freeze({ key: "dashboard", name: "Dashboard", order: 2, profile: SHEET_PROFILES.DASHBOARD, tabColorKey: "dashboard", headerTemplate: HEADER_TEMPLATES.NONE, bodyTemplate: BODY_TEMPLATES.DERIVED, visible: true, protected: false }),
+  Object.freeze({ key: "dashboard", name: "Dashboard", order: 2, profile: SHEET_PROFILES.DASHBOARD, tabColorKey: "dashboard", headerTemplate: HEADER_TEMPLATES.NONE, bodyTemplate: BODY_TEMPLATES.CANVAS, visible: true, protected: false }),
   Object.freeze({ key: "sales", name: "Ventas", order: 3, profile: SHEET_PROFILES.DATA, tabColorKey: "sales", headerTemplate: HEADER_TEMPLATES.DATABASE, bodyTemplate: BODY_TEMPLATES.IMPORTED, visible: false, protected: true }),
   Object.freeze({ key: "purchases", name: "Compras", order: 4, profile: SHEET_PROFILES.DATA, tabColorKey: "purchases", headerTemplate: HEADER_TEMPLATES.DATABASE, bodyTemplate: BODY_TEMPLATES.IMPORTED, visible: false, protected: true }),
   Object.freeze({ key: "refunds", name: "Abonos", order: 5, profile: SHEET_PROFILES.DATA, tabColorKey: "refunds", headerTemplate: HEADER_TEMPLATES.DATABASE, bodyTemplate: BODY_TEMPLATES.IMPORTED, visible: false, protected: true }),

@@ -82,12 +82,41 @@ function buildConfiguredSheet(sheet, definition) {
   appendSheetPropertiesRequest_(requests, sheetId, definition, metadata.index, options.created);
   appendHeaderRequests_(requests, sheetId, definition, template);
   appendConfigBodyRequests_(requests, sheetId, definition, options.created, options);
+  appendCanvasRequests_(requests, sheetId, definition, options.created, options);
   appendSeededTableRequests_(requests, sheetId, definition, options.created, options);
   appendEngineRequests_(requests, sheetId, definition, options.created, options);
   appendFormatRequests_(requests, sheetId, definition, template, Math.max(maxRows, definition.rows));
   appendColumnWidthRequests_(requests, sheetId, definition);
   appendSheetPolicyRequests_(requests, sheetId, definition, metadata);
   return requests;
+}
+
+function appendCanvasRequests_(requests, sheetId, definition, created, options) {
+  if (!created || definition.bodyTemplate !== BODY_TEMPLATES.CANVAS) return;
+
+  requests.push({ repeatCell: {
+    range: { sheetId, startRowIndex: 0, endRowIndex: definition.rows, startColumnIndex: 0, endColumnIndex: definition.columns },
+    cell: { userEnteredFormat: { backgroundColor: hexToColor_(STYLES.canvas.background) } },
+    fields: "userEnteredFormat.backgroundColor"
+  } });
+
+  requests.push({ updateDimensionProperties: {
+    range: { sheetId, dimension: "COLUMNS", startIndex: 0, endIndex: 1 },
+    properties: { pixelSize: STYLES.canvas.marginWidth },
+    fields: "pixelSize"
+  } });
+
+  requests.push({ updateDimensionProperties: {
+    range: { sheetId, dimension: "COLUMNS", startIndex: 1, endIndex: 25 },
+    properties: { pixelSize: STYLES.canvas.gridWidth },
+    fields: "pixelSize"
+  } });
+
+  requests.push({ updateDimensionProperties: {
+    range: { sheetId, dimension: "COLUMNS", startIndex: 25, endIndex: 26 },
+    properties: { pixelSize: STYLES.canvas.marginWidth },
+    fields: "pixelSize"
+  } });
 }
 
 function allocateBatchSheetId_(batchContext) {

@@ -1,37 +1,105 @@
+/**
+ * 50_Dashboard.js
+ * Orquestador Visual y Pintores de Componentes (Widgets)
+ */
+
 function refreshDashboard() {
   validateDashboardMetrics();
   const ss = ensureSheets();
   const dashboard = ss.getSheetByName(CONFIG.sheets.dashboard);
-  if (!dashboard) throw new Error(`No se pudo resolver la hoja ${CONFIG.sheets.dashboard} después de preparar el sistema.`);
-  const table = DASHBOARD_LAYOUT.table;
-  const totalRows = table.firstDataRow + DASHBOARD_METRICS.length;
+  if (!dashboard) throw new Error(`No se pudo resolver la hoja ${CONFIG.sheets.dashboard}.`);
 
-  // Limpieza delimitada exclusivamente a la tabla del Dashboard
-  const activeRange = dashboard.getRange(1, 1, totalRows, table.columnCount);
-  activeRange.breakApart();
-  activeRange.clearContent();
-  activeRange.clearFormat();
+  const sheetId = dashboard.getSheetId();
+  const maxRows = dashboard.getMaxRows();
+  const maxCols = dashboard.getMaxColumns();
+  dashboard.getRange(1, 1, maxRows, maxCols).clearContent().clearFormat().breakApart();
+  dashboard.getRange(1, 1, maxRows, maxCols).setBackground(STYLES.canvas.background);
 
-  // Título
-  const title = dashboard.getRange(DASHBOARD_LAYOUT.title.range).merge();
-  title.setValue(DASHBOARD_LAYOUT.title.text)
-    .setBackground(STYLES.dashboard.title.background)
-    .setFontColor(STYLES.dashboard.title.foreground)
-    .setFontWeight(STYLES.dashboard.title.weight)
-    .setFontSize(STYLES.dashboard.title.size);
+  const layout = calculateLayout(DASHBOARD_WIDGETS);
+  const requests = [];
+  layout.forEach(widget => {
+    if (widget.type === "SECTION_TITLE") appendSectionTitleRequests_(requests, sheetId, widget);
+    else if (widget.type === "KPI_CARD") appendKpiCardRequests_(requests, sheetId, widget);
+  });
 
-  // Datos
-  const rows = [table.headers, ...DASHBOARD_METRICS.map(metric => [metric.label, metric.formula])];
-  dashboard.getRange(table.headerRow, table.labelColumn, rows.length, table.columnCount).setValues(rows);
-  applyHeaderStyle(dashboard.getRange(table.headerRow, table.labelColumn, 1, table.columnCount));
-
-  // Formatos
-  const formats = DASHBOARD_METRICS.map(metric => [metric.format === "date" ? STYLES.format.date : STYLES.format.number]);
-  dashboard.getRange(table.firstDataRow, table.valueColumn, formats.length, 1).setNumberFormats(formats);
-
-  // FIX: Anchos estáticos ultra rápidos en lugar de autoResizeColumns
-  dashboard.setColumnWidth(table.labelColumn, 220);
-  dashboard.setColumnWidth(table.valueColumn, 140);
-
+  if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
   return dashboard;
+}
+
+/** PINTOR: Título de Sección */
+function appendSectionTitleRequests_(requests, sheetId, widget) {
+  const r0 = widget.row - 1;
+  const c0 = widget.col - 1;
+  const r1 = r0 + widget.height;
+  const c1 = c0 + widget.width;
+
+  requests.push({ mergeCells: {
+    range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },
+    mergeType: "MERGE_ALL"
+  } });
+  requests.push({ updateCells: {
+    range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },
+    rows: [{ values: [{ userEnteredValue: { stringValue: widget.title }, userEnteredFormat: {
+      textFormat: { bold: true, foregroundColor: hexToColor_("#444444"), fontSize: 11 },
+      verticalAlignment: "BOTTOM",
+      borders: { bottom: { style: "SOLID", width: 1, color: hexToColor_("#cccccc") } }
+    } }] }],
+    fields: "userEnteredValue,userEnteredFormat(textFormat,verticalAlignment,borders)"
+  } });
+}
+
+/** PINTOR: Tarjeta KPI Gigante */
+function appendKpiCardRequests_(requests, sheetId, widget) {
+  const r0 = widget.row - 1;
+  const c0 = widget.col - 1;
+  const r1 = r0 + widget.height;
+  const c1 = c0 + widget.width;
+  const engineIndex = ENGINE_METRICS.findIndex(m => m.id === widget.metricId);
+  if (engineIndex === -1) return;
+
+  const engineRow = engineIndex + 2;
+  const engineName = getSystemSheetByKey("engine").name;
+
+  requests.push({ repeatCell: {
+    range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },
+    cell: { userEnteredFormat: { backgroundColor: hexToColor_("#ffffff") } },
+    fields: "userEnteredFormat.backgroundColor"
+  } });
+  requests.push({ updateBorders: {
+    range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },
+    top: { style: "SOLID", width: 1, color: hexToColor_("#e0e0e0") },
+    bottom: { style: "SOLID", width: 1, color: hexToColor_("#e0e0e0") },
+    left: { style: "SOLID", width: 1, color: hexToColor_("#e0e0e0") },
+    right: { style: "SOLID", width: 1, color: hexToColor_("#e0e0e0") }
+  } });
+  requests.push({ mergeCells: {
+    range: { sheetId, startRowIndex: r0, endRowIndex: r0 + 1, startColumnIndex: c0, endColumnIndex: c1 },
+    mergeType: "MERGE_ALL"
+  } });
+  requests.push({ updateCells: {
+    start: { sheetId, rowIndex: r0, columnIndex: c0 },
+    rows: [{ values: [{
+      userEnteredValue: { formulaValue: `='${engineName}'!B${engineRow}` },
+      userEnteredFormat: { textFormat: { bold: true, foregroundColor: hexToColor_("#666666"), fontSize: 9 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
+    }] }],
+    fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment)"
+  } });
+  requests.push({ mergeCells: {
+    range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },
+    mergeType: "MERGE_ALL"
+  } });
+  const metricFormat = ENGINE_METRICS[engineIndex].format;
+  requests.push({ updateCells: {
+    start: { sheetId, rowIndex: r0 + 1, columnIndex: c0 },
+    rows: [{ values: [{
+      userEnteredValue: { formulaValue: `='${engineName}'!C${engineRow}` },
+      userEnteredFormat: {
+        numberFormat: getSettingNumberFormat_(metricFormat),
+        textFormat: { bold: true, foregroundColor: hexToColor_("#1f4e78"), fontSize: 20 },
+        horizontalAlignment: "CENTER",
+        verticalAlignment: "MIDDLE"
+      }
+    }] }],
+    fields: "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
+  } });
 }

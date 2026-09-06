@@ -5,7 +5,8 @@ const SYSTEM_BODY_TEMPLATES = Object.freeze({
   derived: Object.freeze({ kind: "derived", initializer: null }),
   imported: Object.freeze({ kind: "imported", initializer: null }),
   appendOnly: Object.freeze({ kind: "appendOnly", initializer: null }),
-  seededTable: Object.freeze({ kind: "seededTable", initializer: null })
+  seededTable: Object.freeze({ kind: "seededTable", initializer: null }),
+  canvas: Object.freeze({ kind: "canvas", initializer: null })
 });
 
 function getBodyTemplate(key) {
