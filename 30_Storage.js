@@ -28,28 +28,58 @@ function replaceMvpData(data) {
 }
 
 /** Registra una operacion del sistema en la hoja Logs. Nunca rompe la transaccion principal. */
+f/** Registra una operación del sistema en la hoja Logs con contexto estructurado. */
 function log(result, action, records, durationMs, details) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     let sheet = ss.getSheetByName(CONFIG.sheets.log);
 
     if (!sheet) {
-      // Autocuracion: si el usuario borro la hoja de Logs, la recreamos y protegemos de nuevo
       sheet = ensureSystemSheet(getSystemSheetByKey("log"), ss);
-      const protection = sheet.protect();
-      protection.setWarningOnly(true);
-      protection.setDescription(CONFIG.protectionSignature);
     }
-
     if (sheet.getLastRow() === 0) ensureDataHeader(sheet);
-    const values = { timestamp: new Date(), result, action, records, durationMs, details: details || "" };
+
+    // --- NUEVO: CAPTURA DE CONTEXTO ESTRUCTURADO ---
+    const activeProvider = getSysProperty(CONFIG.activeProviderProperty, "Ninguno");
+
+    let activeUser = "Desconocido";
+    try {
+      // Intentamos capturar el email del usuario. Puede fallar según los permisos de OAuth.
+      activeUser = Session.getEffectiveUser().getEmail() || "Desconocido";
+    } catch(e) {}
+
+    // Formateamos un string estructurado multilínea
+    let structuredDetails = `[v${CONFIG.version || "1.0.0"} | Prov: ${activeProvider} | User: ${activeUser}]`;
+
+    if (details) {
+      if (typeof details === "object") {
+        // Si mandamos un objeto de error o un JSON, lo tabulamos
+        structuredDetails += `\nPayload:\n${JSON.stringify(details, null, 2)}`;
+      } else {
+        // Si mandamos un string (ej. el desglose de milisegundos)
+        structuredDetails += `\nContexto: ${details}`;
+      }
+    }
+    // ------------------------------------------------
+
+    const values = {
+      timestamp: new Date(),
+      result,
+      action,
+      records,
+      durationMs,
+      details: structuredDetails
+    };
+
     const row = getSystemSheetByKey("log").headers.map(header => {
       const value = values[LOG_FIELD_MAPPINGS[header]];
       return value === undefined ? "" : value;
     });
+
     sheet.appendRow(row);
+    // Nota: Como la hoja Logs tiene "protected: false", no necesitamos gestionar candados aquí.
+
   } catch (error) {
-    // Silencio condicional: un fallo del motor de logs nunca debe romper la operacion del usuario
     console.error("Fallo crítico en el motor de Logs:", error);
   }
 }

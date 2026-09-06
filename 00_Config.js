@@ -26,6 +26,7 @@ const SHEET_NAMES = Object.freeze(SHEET_CATALOG.reduce((names, definition) => {
 }, {}));
 
 const CONFIG = Object.freeze({
+  version: "1.0.0", // Control de versiones semántico
   activeProviderProperty: "ACTIVE_PROVIDER",
   defaultPageSize: 100,
   defaultMaxPages: 100,
