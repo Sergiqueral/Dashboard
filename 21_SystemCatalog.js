@@ -41,8 +41,8 @@ const LOG_FIELD_MAPPINGS = Object.freeze({
   Detalles: "details"
 });
 
+/** Dimensiones iniciales reducidas para evitar procesar 1000x26 celdas por defecto */
 const SYSTEM_SHEET_PROFILES = Object.freeze({
-  // rows/columns: tamano de creacion. Evita el 1000x26 por defecto de Sheets en hojas que no lo necesitan.
   config: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.config, format: "config", gridlines: true, formats: [], rows: 20, columns: SYSTEM_HEADER_SCHEMAS.config.length }),
   dashboard: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.dashboard, format: "dashboard", gridlines: false, formats: [], rows: 20, columns: DASHBOARD_LAYOUT.table.columnCount }),
   data: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.data, format: "data", gridlines: false, formats: DATA_SHEET_FORMATS, rows: 10, columns: SYSTEM_HEADER_SCHEMAS.data.length }),
@@ -58,15 +58,13 @@ const SYSTEM_SHEETS = Object.freeze(SHEET_CATALOG.map(definition => Object.freez
 
 const SYSTEM_MENU = Object.freeze({
   main: Object.freeze([
-    Object.freeze({ textKey: "sync", handler: "uiSyncProvider", visibleWhen: "installed" }),
-    Object.freeze({ textKey: "dashboard", handler: "refreshDashboard", visibleWhen: "installed" })
+    Object.freeze({ textKey: "sync", handler: "uiSyncProvider" }),
+    Object.freeze({ textKey: "dashboard", handler: "refreshDashboard" })
   ]),
   superadmin: Object.freeze([
-    Object.freeze({ textKey: "install", handler: "install", visibleWhen: "notInstalled" }),
-    Object.freeze({ textKey: "repair", handler: "uiRepairSystem", visibleWhen: "installed" }),
-    Object.freeze({ textKey: "reconfigure", handler: "uiReconfigureSystem", visibleWhen: "installed" }),
-    Object.freeze({ textKey: "reset", handler: "uiResetData", visibleWhen: "installed" }),
-    Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem", visibleWhen: "installed" })
+    Object.freeze({ textKey: "install", handler: "install" }),
+    Object.freeze({ textKey: "reset", handler: "uiResetData" }),
+    Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem" })
   ])
 });
 
@@ -100,55 +98,60 @@ function getSystemSheetByKey(key) {
   return definition;
 }
 
+/**
+ * Crea la hoja directamente en la posición y dimensiones declaradas.
+ * Elimina la necesidad de mover o redimensionar la hoja a posteriori.
+ */
 function ensureSystemSheet(definition, spreadsheet) {
   let sheet = spreadsheet.getSheetByName(definition.name);
   const created = !sheet;
-  if (created) sheet = spreadsheet.insertSheet(definition.name, { rows: definition.rows, columns: definition.columns });
+  if (created) {
+    sheet = spreadsheet.insertSheet(definition.name, definition.order, {
+      rows: definition.rows,
+      columns: definition.columns
+    });
+  }
   definition.builder(sheet, definition, { created });
   return sheet;
 }
 
 function buildConfiguredSheet(sheet, definition) {
   const options = arguments[2] || {};
-  trimSheetToSize(sheet, definition); // Recupera el tamano declarado si el usuario expandio la hoja a mano
+  trimSheetToSize(sheet, definition);
   const template = getHeaderTemplate(definition.headerTemplate);
   applyBodyTemplate(sheet, definition, options);
+
   if (template.headerRows > 0 && definition.headers.length > 0) applyConfiguredHeader(sheet, definition, template);
   applyConfiguredFormats(sheet, definition);
+
   if (definition.tabColor) sheet.setTabColor(definition.tabColor);
   if (typeof definition.gridlines === "boolean") sheet.setHiddenGridlines(definition.gridlines);
   if (typeof definition.frozenRows === "number") sheet.setFrozenRows(definition.frozenRows);
+
   applyConfiguredPosition(sheet, definition);
   applyConfiguredFilter(sheet, definition);
-  if (options.created) applyConfiguredColumnWidths(sheet, definition); // Solo redibujamos anchos al crear la hoja
-  applyMvpSheetPolicy(sheet, definition); // Visibilidad+proteccion en la misma pasada: sin loop final aparte
+
+  if (options.created) applyConfiguredColumnWidths(sheet, definition);
+  applyMvpSheetPolicy(sheet, definition);
   return sheet;
 }
 
-/**
- * Aplica visibilidad y protecciones a UNA hoja, en la misma pasada de construccion.
- * Sustituye al antiguo barrido final sobre las 7 hojas (evitaba solo la duplicacion, no el round-trip).
- */
 function applyMvpSheetPolicy(sheet, definition) {
   if (definition.visible && sheet.isSheetHidden()) sheet.showSheet();
   else if (!definition.visible && !sheet.isSheetHidden()) sheet.hideSheet();
+
   if (!definition.protected) return;
   const protections = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
   if (protections.some(protection => protection.getDescription() === CONFIG.protectionSignature)) return;
+
   const protection = sheet.protect();
   protection.setWarningOnly(true);
   protection.setDescription(CONFIG.protectionSignature);
 }
 
-/**
- * Recorta filas/columnas sobrantes hasta el tamano declarado, sin tocar contenido existente.
- * Las hojas "data" nunca recortan filas: su formato ya reserva hasta defaultPageSize*defaultMaxPages
- * y encogerlas ahi haria perder el formato de las filas que un futuro sync todavia puede rellenar.
- */
 function trimSheetToSize(sheet, definition) {
   const targetColumns = Math.max(definition.columns, sheet.getLastColumn());
   if (sheet.getMaxColumns() > targetColumns) sheet.deleteColumns(targetColumns + 1, sheet.getMaxColumns() - targetColumns);
-
   if (definition.formats.length === 0) {
     const targetRows = Math.max(definition.rows, sheet.getLastRow());
     if (sheet.getMaxRows() > targetRows) sheet.deleteRows(targetRows + 1, sheet.getMaxRows() - targetRows);
@@ -161,29 +164,28 @@ function getHeaderTemplate(key) {
   return template;
 }
 
-/** Posiciona la hoja únicamente si es estrictamente necesario, sin forzar re-renders visuals. */
+/**
+ * Solo fuerza el cambio de hoja activa si la hoja no se encuentra en el índice objetivo.
+ */
 function applyConfiguredPosition(sheet, definition) {
   if (!definition.order || typeof sheet.getParent !== "function") return sheet;
-  if (sheet.getIndex() === definition.order) return sheet; // Ya esta en su posicion: no activamos ni movemos
+  if (sheet.getIndex() === definition.order) return sheet;
 
-  // moveActiveSheet mueve la hoja ACTIVA, no la que recibimos como argumento: hay que activarla primero.
   const spreadsheet = sheet.getParent();
   spreadsheet.setActiveSheet(sheet);
   spreadsheet.moveActiveSheet(definition.order);
   return sheet;
 }
 
-/** Aplica formatos directamente al rango visible de la hoja. */
 function applyConfiguredFormats(sheet, definition) {
   const template = getHeaderTemplate(definition.headerTemplate);
   const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
-  const maxRows = Math.max(sheet.getMaxRows() - template.dataStartRow + 1, 1);
-
   (definition.formats || []).forEach(format => {
     format.headers.forEach(header => {
       const column = headers.indexOf(header) + 1;
       if (column > 0) {
-        sheet.getRange(template.dataStartRow, column, maxRows, 1).setNumberFormat(format.pattern);
+        sheet.getRange(template.dataStartRow, column, Math.max(sheet.getMaxRows() - template.dataStartRow + 1, 1), 1)
+          .setNumberFormat(format.pattern);
       }
     });
   });
@@ -211,8 +213,7 @@ function applyConfiguredFilter(sheet, definition) {
   const template = getHeaderTemplate(definition.headerTemplate);
   const headers = Array.isArray(definition.headers[0]) ? definition.headers[0] : definition.headers;
   if (!template.filter || headers.length === 0 || sheet.getFilter()) return sheet;
-  const rowCount = CONFIG.defaultPageSize * CONFIG.defaultMaxPages;
-  sheet.getRange(template.dataStartRow - 1, 1, rowCount + 1, headers.length).createFilter();
+  sheet.getRange(template.dataStartRow - 1, 1, Math.max(sheet.getMaxRows() - template.dataStartRow + 2, 2), headers.length).createFilter();
   return sheet;
 }
 
@@ -226,15 +227,9 @@ function applyConfiguredColumnWidths(sheet, definition) {
 }
 
 function createProjectMenu() {
-  const installed = isSystemInstalled();
-  const isVisible = item => !item.visibleWhen || (item.visibleWhen === "installed") === installed;
   const mainMenu = SpreadsheetApp.getUi().createMenu(UI_TEXT.menu.main);
-  SYSTEM_MENU.main.filter(isVisible).forEach(item => mainMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
-  const superadminItems = SYSTEM_MENU.superadmin.filter(isVisible);
-  if (superadminItems.length > 0) {
-    const superadminMenu = SpreadsheetApp.getUi().createMenu(UI_TEXT.menu.superadmin);
-    superadminItems.forEach(item => superadminMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
-    mainMenu.addSubMenu(superadminMenu);
-  }
-  mainMenu.addToUi();
+  SYSTEM_MENU.main.forEach(item => mainMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
+  const superadminMenu = SpreadsheetApp.getUi().createMenu(UI_TEXT.menu.superadmin);
+  SYSTEM_MENU.superadmin.forEach(item => superadminMenu.addItem(UI_TEXT.menu[item.textKey], item.handler));
+  mainMenu.addSubMenu(superadminMenu).addToUi();
 }
