@@ -49,11 +49,11 @@ function getProviderCredentials(provider, options) {
   }
   const credentials = { apiKey, baseUrl: baseUrl.replace(/\/$/, "") };
   provider.testConnection(credentials);
-  if (!options || options.persist !== false) persistMvpCredentials(provider, credentials);
+  if (!options || options.persist !== false) persistCredentials(provider, credentials);
   return credentials;
 }
 
-function persistMvpCredentials(provider, credentials) {
+function persistCredentials(provider, credentials) {
   setSysProperties({
     [provider.apiKeyProperty]: credentials.apiKey,
     [provider.baseUrlProperty]: credentials.baseUrl

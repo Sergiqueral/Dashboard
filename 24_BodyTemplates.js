@@ -20,4 +20,3 @@ function applyBodyTemplate(sheet, definition, options) {
   if (template.initializer && options && options.created) template.initializer(sheet);
   return sheet;
 }
-

@@ -60,7 +60,7 @@ function isRetryableStatus(status) {
  * Calcula los milisegundos de espera (Exponencial vs Retry-After).
  */
 function calculateBackoffDelay(attempt, response) {
-  const retryAfterMs = getMvpRetryAfterMs(response);
+  const retryAfterMs = getRetryAfterMs(response);
   const exponentialMs = CONFIG.retryBaseMs * Math.pow(2, attempt - 1);
   return Math.min(retryAfterMs || exponentialMs, CONFIG.retryMaxMs);
 }
@@ -68,7 +68,7 @@ function calculateBackoffDelay(attempt, response) {
 /**
  * Extrae la cabecera Retry-After si existe.
  */
-function getMvpRetryAfterMs(response) {
+function getRetryAfterMs(response) {
   if (!response || typeof response.getHeaders !== "function") return 0;
 
   const headers = response.getHeaders() || {};

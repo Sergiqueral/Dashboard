@@ -1,17 +1,24 @@
 /**
- * Calcula Base, IVA y Total aplicando signos correctos.
- * Agnóstico del proveedor. Solo sabe de números y tipos de documento.
+ * Calcula Base, IVA y Total respetando los signos originales del ERP.
+ * Las ventas y compras conservan su signo; los abonos se fuerzan a negativo.
  */
 function calculateCanonicalFinancials(rawTotal, rawTax, kind) {
-  const total = Math.abs(normalizeMvpNumber(rawTotal, 0));
-  const tax = kind === "expenses" ? 0 : Math.abs(normalizeMvpNumber(rawTax, 0));
+  let total = normalizeNumber(rawTotal, 0);
+  let tax = kind === "expenses" ? 0 : normalizeNumber(rawTax, 0);
+
+  if (total < 0 && tax > 0) tax = -tax;
+  if (total > 0 && tax < 0) tax = -tax;
+
+  if (kind === "refunds" && total > 0) {
+    total = -total;
+    tax = -tax;
+  }
+
   const base = kind === "expenses" ? total : total - tax;
 
-  const sign = kind === "refunds" ? -1 : 1; // Los abonos invierten el signo
-
   return {
-    base: base * sign,
-    tax: tax * sign,
-    total: total * sign
+    base,
+    tax,
+    total
   };
 }

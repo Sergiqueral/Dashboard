@@ -1,5 +1,5 @@
 /**
- * 05_SystemProperties.gs
+ * 05_SystemProperties.js
  * Wrapper atómico y minimalista para el almacenamiento de propiedades del script.
  */
 

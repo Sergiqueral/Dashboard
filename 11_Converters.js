@@ -1,28 +1,28 @@
 /**
- * 11_Converters.gs
+ * 11_Converters.js
  * Capa Anticorrupción (ACL) y utilidades puras de conversión.
  */
 
 /** Normaliza cualquier número externo a un número finito. */
-function normalizeMvpNumber(primary, fallback) {
+function normalizeNumber(primary, fallback) {
   const value = Number(primary == null ? fallback : primary);
   return Number.isFinite(value) ? value : 0;
 }
 
 /** Normaliza fechas ISO a Date de Apps Script o cadena vacía. */
-function normalizeMvpDate(value) {
+function normalizeDate(value) {
   if (!value) return "";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "" : date;
 }
 
 /** Normaliza cualquier valor a String seguro (evita "null" o "undefined" en las celdas). */
-function normalizeMvpString(value) {
+function normalizeString(value) {
   return value == null ? "" : String(value);
 }
 
 /** Convierte un booleano al vocabulario canónico del sistema. */
-function normalizeMvpBoolean(isTrue) {
+function normalizeBoolean(isTrue) {
   return isTrue ? "SÍ" : "NO";
 }
 
@@ -43,11 +43,11 @@ function buildCanonicalRecord(extractedData, kind, providerId) {
     const value = payload[key];
 
     // Aplicamos los soldados de normalización según el tipo de dato
-    if (key === "date" || key === "paymentDate" || key === "dueDate") return normalizeMvpDate(value);
-    if (key === "isPaid") return normalizeMvpBoolean(value);
+    if (key === "date" || key === "paymentDate" || key === "dueDate") return normalizeDate(value);
+    if (key === "isPaid") return normalizeBoolean(value);
     if (key === "base" || key === "tax" || key === "total") return value; // El motor ya los normalizó
 
-    return normalizeMvpString(value); // Por defecto, todo es texto seguro
+    return normalizeString(value); // Por defecto, todo es texto seguro
   });
 }
 

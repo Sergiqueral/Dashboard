@@ -1,4 +1,4 @@
-/** 51_Installation.gs
+/** 51_Installation.js
  * Ciclo de vida minimo de instalacion con politica fail-first. */
 
 /**
@@ -35,7 +35,7 @@ function performInstallation(intent) {
     if (!credentials) return false;
   }
 
-  const surplus = findMvpSurplusSheets();
+  const surplus = findSurplusSheets();
   const actionLabel = intent === "REPAIR" ? "Reparación" : intent === "RECONFIGURE" ? "Reconfiguración" : "Instalación";
   const message = buildInstallationPlan(provider, surplus, actionLabel);
 
@@ -45,18 +45,18 @@ function performInstallation(intent) {
     "Hojas gestionadas sobrantes",
     `Se pueden eliminar estas hojas gestionadas: ${surplus.join(", ")}. Esta acción no se aplica a hojas externas. ¿Continuar?`
   )) {
-    deleteMvpSurplusSheets(surplus);
+    deleteSurplusSheets(surplus);
   }
 
   const machineStartedAt = Date.now();
 
   setSysProperties({ [CONFIG.activeProviderProperty]: provider.id });
-  persistMvpCredentials(provider, credentials);
+  persistCredentials(provider, credentials);
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
   const t0 = Date.now();
-  removeMvpProtections();
+  removeProtections();
   const t1 = Date.now();
   const preparedSpreadsheet = ensureSheets({ forceReconcile: true }); // Reconciliacion completa solo en instalacion/reparacion
   cleanupBlankExternalSheets();
@@ -67,7 +67,7 @@ function performInstallation(intent) {
   const t4 = Date.now();
 
   // Aplicar candados al final de todas las escrituras
-  applyMvpSheetPolicy();
+  applySheetPolicy();
 
   // FIX: Solo al final activamos la hoja principal sin saltos intermedios
   const dashboardSheet = preparedSpreadsheet.getSheetByName(CONFIG.sheets.dashboard);
@@ -92,7 +92,7 @@ function buildInstallationPlan(provider, surplus, actionLabel = "Instalación") 
   return lines.join("\n");
 }
 
-function findMvpSurplusSheets() {
+function findSurplusSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const managedNames = Object.values(CONFIG.sheets);
   return ss.getSheets()
@@ -100,7 +100,7 @@ function findMvpSurplusSheets() {
     .filter(name => name.startsWith(CONFIG.sheetPrefix) && !managedNames.includes(name));
 }
 
-function deleteMvpSurplusSheets(names) {
+function deleteSurplusSheets(names) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const placeholder = ss.getSheetByName(CONFIG.sheets.dashboard) || ss.getSheets()[0];
   names.forEach(name => {
@@ -114,7 +114,7 @@ function populateSystem() {
   ensureSystemSheet(getSystemSheetByKey("config"), ss, { forceReconcile: true, seedConfig: true });
 }
 
-function applyMvpSheetPolicy() {
+function applySheetPolicy() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const states = getManagedSheetStates_(ss.getId());
   const requests = [];
@@ -137,7 +137,7 @@ function applyMvpSheetPolicy() {
 }
 
 /** Retira solo las protecciones propias del sistema, respetando otras protecciones del usuario. */
-function removeMvpProtections() {
+function removeProtections() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const states = getManagedSheetStates_(ss.getId());
   const requests = Object.keys(states).reduce((items, name) => {
@@ -196,7 +196,7 @@ function performReconfiguration() {
   // 2. Delegación de Estado: Cambiar secretos atómicamente
   deleteSysProperties([oldProvider.apiKeyProperty, oldProvider.baseUrlProperty]);
   setSysProperties({ [CONFIG.activeProviderProperty]: provider.id });
-  persistMvpCredentials(provider, credentials);
+  persistCredentials(provider, credentials);
 
   // 3. Delegación de Limpieza: Vaciado atómico SIN re-bloquear (reprotect = false)
   clearManagedData({ lock: false, reprotect: false });
@@ -205,7 +205,7 @@ function performReconfiguration() {
   refreshConfigSheet();
 
   // 5. Aplicar candados tras el vaciado y reconfiguración
-  applyMvpSheetPolicy();
+  applySheetPolicy();
 
   const t1 = Date.now();
   log("OK", "Cambio de proveedor", 0, t1 - t0, `Cambiado a ${provider.label}. Hojas vaciadas y desprotegidas.`);

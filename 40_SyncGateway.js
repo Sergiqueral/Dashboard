@@ -13,14 +13,14 @@ function executeSyncTransaction(provider, credentials) {
   validateProviderData_(prepared);
   prepared.totalRecords = countProviderRecords_(prepared);
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  const snapshot = captureMvpDataSnapshot(spreadsheet);
+  const snapshot = captureDataSnapshot(spreadsheet);
   try {
-    replaceMvpData(prepared);
+    replaceData(prepared);
     refreshDashboard();
     return prepared;
   } catch (error) {
     try {
-      restoreMvpDataSnapshot(spreadsheet, snapshot);
+      restoreDataSnapshot(spreadsheet, snapshot);
       refreshDashboard();
     } catch (rollbackError) {
       const critical = new Error(`Rollback  incompleto: ${rollbackError.message}`);
@@ -30,7 +30,7 @@ function executeSyncTransaction(provider, credentials) {
     }
     throw error;
   } finally {
-    discardMvpDataSnapshot(spreadsheet, snapshot);
+    discardDataSnapshot(spreadsheet, snapshot);
   }
 }
 
@@ -39,7 +39,7 @@ function executeSyncTransaction(provider, credentials) {
  * No carga los valores en memoria: copyTo() opera en el servidor de Sheets, evitando
  * quedarnos sin memoria a medida que crece el volumen de datos sincronizados.
  */
-function captureMvpDataSnapshot(spreadsheet) {
+function captureDataSnapshot(spreadsheet) {
   const snapshot = {};
   ["sales", "purchases", "refunds", "expenses"].forEach(kind => {
     const sheet = spreadsheet.getSheetByName(CONFIG.sheets[kind]);
@@ -62,7 +62,7 @@ function captureMvpDataSnapshot(spreadsheet) {
 }
 
 /** Restaura las filas capturadas copiando de vuelta desde las hojas de respaldo. */
-function restoreMvpDataSnapshot(spreadsheet, snapshot) {
+function restoreDataSnapshot(spreadsheet, snapshot) {
   Object.keys(snapshot).forEach(kind => {
     const { backupName, dataStartRow, columnCount, rowCount } = snapshot[kind];
     const sheet = spreadsheet.getSheetByName(CONFIG.sheets[kind]);
@@ -76,7 +76,7 @@ function restoreMvpDataSnapshot(spreadsheet, snapshot) {
 }
 
 /** Elimina las hojas de respaldo temporales, se haya confirmado o revertido la transaccion. */
-function discardMvpDataSnapshot(spreadsheet, snapshot) {
+function discardDataSnapshot(spreadsheet, snapshot) {
   Object.keys(snapshot).forEach(kind => {
     const backupSheet = spreadsheet.getSheetByName(snapshot[kind].backupName);
     if (backupSheet) spreadsheet.deleteSheet(backupSheet);
@@ -98,7 +98,7 @@ function runSynchronizedSync(provider, credentials) {
 
     try {
       // 1. Preparar el terreno
-      removeMvpProtections();
+      removeProtections();
       ensureSheets();
 
       // 2. Ejecutar la transacción (ya existente en SyncGateway)
@@ -114,7 +114,7 @@ function runSynchronizedSync(provider, credentials) {
       throw error; // Repropagar para que la UI muestre la alerta
     } finally {
       // 4. Asegurar el estado del sistema (candados de seguridad)
-      applyMvpSheetPolicy();
+      applySheetPolicy();
     }
   });
 }

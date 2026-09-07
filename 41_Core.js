@@ -182,9 +182,9 @@ function clearManagedData(options) {
     .filter(definition => definition.profile === SHEET_PROFILES.DATA)
     .map(definition => definition.name);
   const run = () => {
-    removeMvpProtections();
+    removeProtections();
     clearSheetBodies(names);
-    if (settings.reprotect !== false) applyMvpSheetPolicy();
+    if (settings.reprotect !== false) applySheetPolicy();
     return true;
   };
   return settings.lock === false ? run() : withDocumentLock(1000, run);

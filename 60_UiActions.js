@@ -1,5 +1,5 @@
 /**
- * 60_UiActions.gs
+ * 60_UiActions.js
  * Entradas UI de Apps Script: menus, dialogs, alerts y toasts.
  */
 

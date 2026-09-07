@@ -2,7 +2,7 @@
  * 90_Tests.js
  * Smoke test ejecutable desde el editor Apps Script para validar la Capa Anticorrupción.
  */
-function testMvpTranslator() {
+function testTranslator() {
   // --- TEST 1: Ventas (Factura Ordinaria) ---
   const salesRow = translateStelOrderRecord({
     id: 7,
@@ -43,8 +43,8 @@ function testMvpTranslator() {
     paid: true
   }, "expenses");
 
-  // El traductor DEBE purgar el IVA a 0, y poner la base igual al total en positivo.
-  if (expenseRow[4] !== 15 || expenseRow[5] !== 0 || expenseRow[6] !== 15) {
+  // El traductor conserva el signo negativo y purga el IVA a 0.
+  if (expenseRow[4] !== -15 || expenseRow[5] !== 0 || expenseRow[6] !== -15) {
     throw new Error(`Fallo en Gastos. Base: ${expenseRow[4]}, IVA: ${expenseRow[5]}, Total: ${expenseRow[6]}`);
   }
 

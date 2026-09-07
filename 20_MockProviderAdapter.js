@@ -10,11 +10,11 @@ const MOCK_PROVIDER = Object.freeze({
   apiKeyProperty: "MOCK_API_KEY",
   baseUrlProperty: "MOCK_BASE_URL",
   testConnection: () => true,
-  fetchData: fetchMockMvpData
+  fetchData: fetchMockData
 });
 
 /** Genera semillas simuladas en memoria para las 4 colecciones financieras. */
-function fetchMockMvpData(credentials) {
+function fetchMockData(credentials) {
 
   // --- SIMULADOR DE ERRORES ---
   if (credentials.apiKey === "error401") {

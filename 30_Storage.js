@@ -4,7 +4,7 @@
  * Las cabeceras se mantienen y la operacion no toca hojas externas.
  * @param {{sales: Array, purchases: Array, refunds: Array, expenses: Array}} data Datos canonicos.
  */
-function replaceMvpData(data) {
+function replaceData(data) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const mapping = {
     sales: CONFIG.sheets.sales,
