@@ -7,6 +7,7 @@ function refreshDashboard() {
   const ss = ensureSheets();
   const dashboard = ss.getSheetByName(CONFIG.sheets.dashboard);
   if (!dashboard) throw new Error(`No se pudo resolver la hoja ${CONFIG.sheets.dashboard}.`);
+  invalidateSettingsCache();
 
   const sheetId = dashboard.getSheetId();
   const maxRows = dashboard.getMaxRows();
@@ -45,13 +46,17 @@ function refreshDashboard() {
   } });
 
   // 2. Orquestar Pintores
+  const conditionalRules = [];
   layout.forEach(widget => {
     if (widget.type === "SECTION_TITLE") appendSectionTitleRequests_(requests, sheetId, widget);
-    else if (widget.type === "KPI_CARD") appendKpiCardRequests_(requests, sheetId, widget);
+    else if (widget.type === "KPI_CARD") appendKpiCardRequests_(requests, sheetId, widget, dashboard, conditionalRules);
   });
 
   // 3. Inyección Atómica
   if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
+
+  // 4. Aplicar Semáforos Visuales
+  if (conditionalRules.length > 0) dashboard.setConditionalFormatRules(conditionalRules);
   return dashboard;
 }
 
@@ -89,7 +94,7 @@ function appendSectionTitleRequests_(requests, sheetId, widget) {
 }
 
 /** PINTOR: Tarjeta KPI Gigante */
-function appendKpiCardRequests_(requests, sheetId, widget) {
+function appendKpiCardRequests_(requests, sheetId, widget, dashboardSheet, conditionalRules) {
   const r0 = widget.row - 1;
   const c0 = widget.col - 1;
   const r1 = r0 + widget.height;
@@ -142,4 +147,42 @@ function appendKpiCardRequests_(requests, sheetId, widget) {
     }] }],
     fields: "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
   } });
+
+  const dangerThreshold = resolveKpiThreshold_(widget, "dangerThreshold");
+  const threshold = resolveKpiThreshold_(widget, "threshold");
+  if (threshold === undefined || !dashboardSheet || !conditionalRules) return;
+
+  const range = dashboardSheet.getRange(r0 + 2, c0 + 1, widget.height - 1, widget.width);
+  const trafficLight = STYLES.dashboard.trafficLight;
+  const dangerLimit = dangerThreshold === undefined ? threshold : dangerThreshold;
+
+  conditionalRules.push(SpreadsheetApp.newConditionalFormatRule()
+    .whenNumberLessThan(dangerLimit)
+    .setBackground(trafficLight.danger.background)
+    .setFontColor(trafficLight.danger.foreground)
+    .setRanges([range])
+    .build());
+
+  if (dangerLimit < threshold) {
+    conditionalRules.push(SpreadsheetApp.newConditionalFormatRule()
+      .whenNumberBetween(dangerLimit, threshold)
+      .setBackground(trafficLight.warning.background)
+      .setFontColor(trafficLight.warning.foreground)
+      .setRanges([range])
+      .build());
+  }
+
+  conditionalRules.push(SpreadsheetApp.newConditionalFormatRule()
+    .whenNumberGreaterThanOrEqualTo(threshold)
+    .setBackground(trafficLight.success.background)
+    .setFontColor(trafficLight.success.foreground)
+    .setRanges([range])
+    .build());
+}
+
+function resolveKpiThreshold_(widget, prefix) {
+  const key = `${prefix}Key`;
+  const value = `${prefix}Value`;
+  if (widget[key]) return getSetting(widget[key]);
+  return widget[value];
 }

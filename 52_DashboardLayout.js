@@ -5,15 +5,15 @@
 
 const DASHBOARD_WIDGETS = Object.freeze([
   Object.freeze({ type: "SECTION_TITLE", title: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)", width: 24, height: 1 }),
-  Object.freeze({ type: "KPI_CARD", metricId: "SALDO_BANCARIO", width: 5, height: 3 }),
-  Object.freeze({ type: "KPI_CARD", metricId: "CAJA_DISPONIBLE", width: 5, height: 3 }),
-  Object.freeze({ type: "KPI_CARD", metricId: "RUNWAY_MESES", width: 5, height: 3 }),
-  Object.freeze({ type: "KPI_CARD", metricId: "POSICION_NETA", width: 5, height: 3 }),
+  Object.freeze({ type: "KPI_CARD", metricId: "SALDO_BANCARIO", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "min_cash" }),
+  Object.freeze({ type: "KPI_CARD", metricId: "CAJA_DISPONIBLE", width: 5, height: 3, dangerThresholdKey: "min_cash_protected", thresholdKey: "min_cash" }),
+  Object.freeze({ type: "KPI_CARD", metricId: "RUNWAY_MESES", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "security_reserve_months" }),
+  Object.freeze({ type: "KPI_CARD", metricId: "POSICION_NETA", width: 5, height: 3, thresholdValue: 0 }),
   Object.freeze({ type: "SECTION_TITLE", title: "SALUD DEL NEGOCIO Y RENTABILIDAD", width: 24, height: 1 }),
-  Object.freeze({ type: "KPI_CARD", metricId: "VENTAS_NETAS", width: 5, height: 3 }),
-  Object.freeze({ type: "KPI_CARD", metricId: "RESULTADO_OPERATIVO", width: 5, height: 3 }),
-  Object.freeze({ type: "KPI_CARD", metricId: "MARGEN_OPERATIVO", width: 5, height: 3 }),
-  Object.freeze({ type: "KPI_CARD", metricId: "FLUJO_CAJA", width: 5, height: 3 })
+  Object.freeze({ type: "KPI_CARD", metricId: "VENTAS_NETAS", width: 5, height: 3, thresholdValue: 0 }),
+  Object.freeze({ type: "KPI_CARD", metricId: "RESULTADO_OPERATIVO", width: 5, height: 3, thresholdValue: 0 }),
+  Object.freeze({ type: "KPI_CARD", metricId: "MARGEN_OPERATIVO", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "margin_target" }),
+  Object.freeze({ type: "KPI_CARD", metricId: "FLUJO_CAJA", width: 5, height: 3, thresholdValue: 0 })
 ]);
 
 /**
