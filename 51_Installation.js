@@ -139,14 +139,17 @@ function applySheetPolicy() {
 /** Retira solo las protecciones propias del sistema, respetando otras protecciones del usuario. */
 function removeProtections() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const states = getManagedSheetStates_(ss.getId());
-  const requests = Object.keys(states).reduce((items, name) => {
-    states[name].systemProtectionIds.forEach(protectedRangeId => {
-      items.push({ deleteProtectedRange: { protectedRangeId } });
-    });
-    return items;
-  }, []);
-  if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
+  ss.getSheets().forEach(sheet => {
+    sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET)
+      .filter(protection => protection.getDescription() === CONFIG.protectionSignature)
+      .forEach(protection => protection.remove());
+
+    sheet.getProtections(SpreadsheetApp.ProtectionType.RANGE)
+      .filter(protection => protection.getDescription() === CONFIG.protectionSignature)
+      .forEach(protection => protection.remove());
+  });
+
+  SpreadsheetApp.flush();
 }
 
 function getManagedSheetStates_(spreadsheetId) {

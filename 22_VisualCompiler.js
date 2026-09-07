@@ -313,7 +313,7 @@ function appendSeededFormatRequest_(requests, sheetId, startRowIndex, endRowInde
 }
 
 function appendEngineRequests_(requests, sheetId, definition, created, options) {
-  if (!created || definition.bodyTemplate !== BODY_TEMPLATES.ENGINE) return;
+  if ((!created && (!options || !options.forceReconcile)) || definition.bodyTemplate !== BODY_TEMPLATES.ENGINE) return;
   requests.push({ updateCells: {
     rows: ENGINE_METRICS.map(metric => ({ values: [{ userEnteredValue: { stringValue: metric.id } }, { userEnteredValue: { stringValue: metric.label } }, { userEnteredValue: { formulaValue: metric.formula } }] })),
     fields: "userEnteredValue", start: { sheetId, rowIndex: 1, columnIndex: 0 }
