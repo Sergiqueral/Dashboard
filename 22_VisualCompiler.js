@@ -334,6 +334,20 @@ function appendEngineRequests_(requests, sheetId, definition, created, options) 
     range: { sheetId, startRowIndex: index + 1, endRowIndex: index + 2, startColumnIndex: 2, endColumnIndex: 3 },
     cell: { userEnteredFormat: { numberFormat: getSettingNumberFormat_(metric.format) } }, fields: "userEnteredFormat.numberFormat"
   } }));
+
+  const engineMetricIds = ENGINE_METRICS.map(metric => metric.id);
+  const existingNamedRanges = Sheets.Spreadsheets.get(options.spreadsheetId, {
+    fields: "namedRanges(namedRangeId,name)"
+  }).namedRanges || [];
+  existingNamedRanges
+    .filter(namedRange => engineMetricIds.includes(namedRange.name))
+    .forEach(namedRange => requests.push({ deleteNamedRange: { namedRangeId: namedRange.namedRangeId } }));
+  ENGINE_METRICS.forEach((metric, index) => requests.push({ addNamedRange: {
+    namedRange: {
+      name: metric.id,
+      range: { sheetId, startRowIndex: index + 1, endRowIndex: index + 2, startColumnIndex: 2, endColumnIndex: 3 }
+    }
+  } }));
 }
 
 function buildSettingRowValues_(setting) {
