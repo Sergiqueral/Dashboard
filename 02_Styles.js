@@ -52,6 +52,8 @@ const STYLES = Object.freeze({
   dashboard: Object.freeze({
     title: Object.freeze({ background: "#1f4e78", foreground: "#ffffff", weight: "bold", size: 16 }),
     headerRow: Object.freeze({ background: "#d9ead3", foreground: "#000000", weight: "bold" }),
+    lastSync: Object.freeze({ foreground: "#666666", size: 9 }),
+    dataList: Object.freeze({ divider: "#e0e0e0" }),
     trafficLight: Object.freeze({
       danger: Object.freeze({ background: "#f4cccc", foreground: "#990000" }),
       warning: Object.freeze({ background: "#fce5cd", foreground: "#b45f06" }),

@@ -4,6 +4,7 @@
  */
 
 const DASHBOARD_WIDGETS = Object.freeze([
+  Object.freeze({ type: "LAST_SYNC", width: 24, height: 1, fixedRow: 1 }),
   Object.freeze({ type: "SECTION_TITLE", title: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)", width: 24, height: 1 }),
   Object.freeze({ type: "KPI_CARD", metricId: "SALDO_BANCARIO", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "min_cash" }),
   Object.freeze({ type: "KPI_CARD", metricId: "CAJA_DISPONIBLE", width: 5, height: 3, dangerThresholdKey: "min_cash_protected", thresholdKey: "min_cash" }),
@@ -13,7 +14,10 @@ const DASHBOARD_WIDGETS = Object.freeze([
   Object.freeze({ type: "KPI_CARD", metricId: "VENTAS_NETAS", width: 5, height: 3, thresholdValue: 0 }),
   Object.freeze({ type: "KPI_CARD", metricId: "RESULTADO_OPERATIVO", width: 5, height: 3, thresholdValue: 0 }),
   Object.freeze({ type: "KPI_CARD", metricId: "MARGEN_OPERATIVO", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "margin_target" }),
-  Object.freeze({ type: "KPI_CARD", metricId: "FLUJO_CAJA", width: 5, height: 3, thresholdValue: 0 })
+  Object.freeze({ type: "KPI_CARD", metricId: "FLUJO_CAJA", width: 5, height: 3, thresholdValue: 0 }),
+  Object.freeze({ type: "SECTION_TITLE", title: "ACCIÓN INMEDIATA", width: 24, height: 1 }),
+  Object.freeze({ type: "DATA_LIST", title: "Top 5 Clientes Morosos", sourceSheetKey: "sales", mode: "overdue", width: 11, height: 7, columns: [2, 3, 3, 3], rightDivider: true }),
+  Object.freeze({ type: "DATA_LIST", title: "Top 5 Próximos Pagos", sourceSheetKey: "purchases", mode: "upcoming", width: 12, height: 7 })
 ]);
 
 /**
@@ -40,6 +44,11 @@ function calculateLayout(widgets) {
     // 1. Filtrar widgets inactivos (por ejemplo, alertas apagadas)
     if (typeof widget.condition === "function" && !widget.condition()) return;
 
+    if (widget.fixedRow) {
+      layout.push(Object.assign({}, widget, { row: widget.fixedRow, col: config.startCol }));
+      return;
+    }
+
     // 2. Comprobar si cabe en la fila actual (Retorno de carro)
     const spaceNeeded = widget.width;
     const availableSpace = (config.startCol + config.maxGridWidth) - currentCol;
@@ -57,7 +66,7 @@ function calculateLayout(widgets) {
     }));
 
     // 4. Actualizar el estado del cursor
-    currentCol += widget.width + config.gapX;
+    currentCol += widget.width + (widget.gapAfter === undefined ? config.gapX : widget.gapAfter);
     if (widget.height > currentRowHeight) {
       currentRowHeight = widget.height;
     }
