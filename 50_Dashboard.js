@@ -187,7 +187,7 @@ function appendKpiCardRequests_(requests, sheetId, widget, dashboardSheet, condi
   requests.push({ updateCells: {
     start: { sheetId, rowIndex: r0 + 1, columnIndex: c0 },
     rows: [{ values: [{
-      userEnteredValue: { formulaValue: `='${engineName}'!C${engineRow}` },
+      userEnteredValue: { formulaValue: `=${widget.metricId}` },
       userEnteredFormat: {
         numberFormat: getSettingNumberFormat_(metricFormat),
         textFormat: { bold: true, foregroundColor: hexToColor_("#1f4e78"), fontSize: 20 },
