@@ -315,7 +315,7 @@ function appendSeededFormatRequest_(requests, sheetId, startRowIndex, endRowInde
 function appendEngineRequests_(requests, sheetId, definition, created, options) {
   if ((!created && (!options || !options.forceReconcile)) || definition.bodyTemplate !== BODY_TEMPLATES.ENGINE) return;
   requests.push({ updateCells: {
-    rows: ENGINE_METRICS.map(metric => ({ values: [{ userEnteredValue: { stringValue: metric.id } }, { userEnteredValue: { stringValue: metric.label } }, { userEnteredValue: { formulaValue: metric.formula } }] })),
+    rows: ENGINE_METRICS.map(metric => ({ values: [{ userEnteredValue: { stringValue: metric.id } }, { userEnteredValue: { stringValue: metric.label } }, { userEnteredValue: { stringValue: "" } }] })),
     fields: "userEnteredValue", start: { sheetId, rowIndex: 1, columnIndex: 0 }
   } });
   const labelStyle = STYLES.cells.label;
