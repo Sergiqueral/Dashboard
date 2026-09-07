@@ -46,7 +46,7 @@ const SHEET_CATALOG = Object.freeze([
   Object.freeze({ key: "team", name: "Equipo", order: 11, profile: "team", tabColorKey: "expenses", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false }),
   Object.freeze({ key: "balance_adjustments", name: "Ajustes de Saldo", order: 12, profile: "balance_adjustments", tabColorKey: "dashboard", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false }),
   Object.freeze({ key: "inventory", name: "Inventario", order: 13, profile: "inventory", tabColorKey: "dashboard", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false }),
-  Object.freeze({ key: "engine", name: "Cálculos", order: 14, profile: SHEET_PROFILES.ENGINE, tabColorKey: "log", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.ENGINE, visible: false, protected: true })
+  Object.freeze({ key: "engine", name: "Cálculos", order: 14, profile: SHEET_PROFILES.ENGINE, tabColorKey: "log", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.ENGINE, visible: false, protected: false })
 ]);
 
 // 3. API de Consulta (Repositorio/Registry)

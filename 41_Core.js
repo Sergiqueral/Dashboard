@@ -106,12 +106,13 @@ function ensureSheets(options) {
     ss = SpreadsheetApp.openById(ss.getId());
   }
 
-  // Reinyecta las fórmulas con el motor nativo para respetar la configuración regional.
+  // Reinyecta las fórmulas con el motor nativo para que Google las traduzca al Locale automáticamente.
   if (forceReconcile || !_sheetsEnsuredThisRun) {
     const engineDef = getSystemSheetByKey("engine");
     const engineSheet = ss.getSheetByName(engineDef.name);
     if (engineSheet) {
       const formulas = ENGINE_METRICS.map(metric => [metric.formula]);
+      // CRÍTICO: Usar el método oficial setFormulas
       engineSheet.getRange(2, 3, formulas.length, 1).setFormulas(formulas);
     }
   }
