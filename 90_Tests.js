@@ -64,3 +64,47 @@ function testProviderAdapterContract() {
   }
   return true;
 }
+
+function testEngineFormulaLocalization() {
+  const formula = '=IFERROR(SUMIFS(Ventas!G3:G, Ventas!J3:J, "NO") + SUM(Bancos!C3:C), 0)';
+  const spanishFormula = '=IFERROR(SUMIFS(Ventas!G3:G; Ventas!J3:J; "NO") + SUM(Bancos!C3:C); 0)';
+
+  if (localizeEngineFormula_(formula, "es_ES") !== spanishFormula) {
+    throw new Error("La fórmula del motor no se localizó correctamente para es_ES.");
+  }
+  if (localizeEngineFormula_(formula, "en_US") !== formula) {
+    throw new Error("La fórmula US English no debe cambiar para en_US.");
+  }
+  return true;
+}
+
+/**
+ * Función de diagnóstico para aislar el bug de inyección de fórmulas.
+ * Ejecuta esto directamente desde el editor de Apps Script.
+ */
+function runFormulaTest() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName("LAB_TEST");
+  if (!sheet) {
+    sheet = ss.insertSheet("LAB_TEST");
+  }
+  sheet.clear();
+
+  const tests = [
+    ["MÉTODO USADO", "IDIOMA CÓDIGO", "TEXTO INYECTADO", "RESULTADO (Debería dar 3)"],
+    ["setFormula", "Inglés (;)", "=SUM(1; 2)", ""],
+    ["setFormula", "Inglés (,)", "=SUM(1, 2)", ""],
+    ["setFormula", "Complejo localizado", "=MAX(0; SUM(1; 2))", ""]
+  ];
+
+  // Pintamos la tabla visual
+  sheet.getRange(1, 1, tests.length, 4).setValues(tests);
+
+  sheet.getRange("D2").setFormula("=SUM(1; 2)");
+  sheet.getRange("D3").setFormula("=SUM(1, 2)");
+  sheet.getRange("D4").setFormula("=MAX(0; SUM(1; 2))");
+
+  // Formato básico para verlo bien
+  sheet.getRange("A1:D1").setFontWeight("bold");
+  sheet.autoResizeColumns(1, 4);
+}

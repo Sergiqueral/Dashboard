@@ -106,14 +106,17 @@ function ensureSheets(options) {
     ss = SpreadsheetApp.openById(ss.getId());
   }
 
-  // Reinyecta las fórmulas con el motor nativo para que Google las traduzca al Locale automáticamente.
+  // INYECCIÓN ITERATIVA LOCALIZADA
   if (forceReconcile || !_sheetsEnsuredThisRun) {
     const engineDef = getSystemSheetByKey("engine");
     const engineSheet = ss.getSheetByName(engineDef.name);
     if (engineSheet) {
-      const formulas = ENGINE_METRICS.map(metric => [metric.formula]);
-      // CRÍTICO: Usar el método oficial setFormulas
-      engineSheet.getRange(2, 3, formulas.length, 1).setFormulas(formulas);
+      const locale = ss.getSpreadsheetLocale().toLowerCase();
+
+      ENGINE_METRICS.forEach((metric, index) => {
+        const localizedFormula = localizeEngineFormula_(metric.formula, locale);
+        engineSheet.getRange(index + 2, 3).setFormula(localizedFormula);
+      });
     }
   }
 
@@ -141,6 +144,18 @@ function ensureSheets(options) {
 
   _sheetsEnsuredThisRun = true;
   return ss;
+}
+
+function localizeEngineFormula_(formula, locale) {
+  if (!String(locale || "").toLowerCase().startsWith("es")) return formula;
+
+  return formula
+    .split('"')
+    .map((segment, index) => {
+      if (index % 2 === 1) return segment;
+      return segment.replace(/,/g, ";");
+    })
+    .join('"');
 }
 
 /** Reutiliza la hoja vacia predeterminada como Dashboard cuando es seguro. */
