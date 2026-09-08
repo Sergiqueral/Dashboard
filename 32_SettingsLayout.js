@@ -33,9 +33,13 @@ const SETTINGS_LAYOUT = Object.freeze([
   Object.freeze({ type: "number", id: "security_reserve_months", label: "Reserva de seguridad (meses)", defaultValue: 3, description: "Meses de gastos fijos a cubrir con liquidez." }),
   Object.freeze({ type: "number", id: "available_credit", label: "Crédito disponible", defaultValue: 15000, format: "currency", description: "Importe en pólizas de crédito no dispuesto." }),
 
-  // --- ARRASTRES Y REMANENTES FISCALES ---
+// --- ARRASTRES Y REMANENTES FISCALES ---
   Object.freeze({ type: "header", id: "tax_carryovers", label: "REMANENTES Y ARRASTRES FISCALES" }),
   Object.freeze({ type: "number", id: "pending_iva", label: "IVA pendiente de compensar", defaultValue: 0, format: "currency", description: "Importe a favor de periodos anteriores." }),
   Object.freeze({ type: "number", id: "pending_corporate_tax_base", label: "Bases imponibles negativas", defaultValue: 0, format: "currency", description: "Pérdidas acumuladas pendientes de aplicar." }),
-  Object.freeze({ type: "number", id: "pending_tax_deductions", label: "Deducciones pendientes", defaultValue: 0, format: "currency", description: "Deducciones fiscales a favor no aplicadas." })
+  Object.freeze({ type: "number", id: "pending_tax_deductions", label: "Deducciones pendientes", defaultValue: 0, format: "currency", description: "Deducciones fiscales a favor no aplicadas." }),
+
+  // --- SINCRONIZACIÓN Y RENDIMIENTO ---
+  Object.freeze({ type: "header", id: "sync_settings", label: "SINCRONIZACIÓN Y RENDIMIENTO" }),
+  Object.freeze({ type: "number", id: "sync_history_months", label: "Histórico a descargar (meses)", defaultValue: 24, description: "Límite de tiempo hacia atrás para la descarga de facturas y recibos." })
 ]);

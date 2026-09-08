@@ -9,11 +9,20 @@
  * @throws {Error} Repropaga el error original o informa de rollback fallido.
  */
 function executeSyncTransaction(provider, credentials) {
-  const prepared = provider.fetchData(credentials);
+  // 1. Leer parámetros de negocio desde la configuración
+  const syncOptions = {
+    syncHistoryMonths: getSetting("sync_history_months", 24)
+  };
+
+  // 2. Ejecutar la descarga inyectando las opciones
+  const prepared = provider.fetchData(credentials, syncOptions);
+
   validateProviderData_(prepared);
   prepared.totalRecords = countProviderRecords_(prepared);
+
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const snapshot = captureDataSnapshot(spreadsheet);
+
   try {
     replaceData(prepared);
     refreshDashboard();
@@ -23,7 +32,7 @@ function executeSyncTransaction(provider, credentials) {
       restoreDataSnapshot(spreadsheet, snapshot);
       refreshDashboard();
     } catch (rollbackError) {
-      const critical = new Error(`Rollback  incompleto: ${rollbackError.message}`);
+      const critical = new Error(`Rollback incompleto: ${rollbackError.message}`);
       critical.code = "PARTIAL_ROLLBACK";
       critical.originalError = error.message;
       throw critical;

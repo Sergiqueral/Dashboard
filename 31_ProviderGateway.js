@@ -21,10 +21,39 @@ function getProvider() {
   return provider;
 }
 
+/**
+ * Valida estrictamente que un proveedor cumpla con la Plantilla Estándar (El Contrato).
+ * @param {Object} provider Adaptador registrado.
+ * @throws {Error} Si falta alguna propiedad estática o método obligatorio.
+ */
 function validateProviderAdapter_(provider) {
-  if (!provider || typeof provider.testConnection !== "function" || typeof provider.fetchData !== "function") {
-    throw new Error(`El proveedor ${provider && provider.id ? provider.id : "desconocido"} no cumple el contrato del adaptador.`);
+  if (!provider || typeof provider !== "object") {
+    throw new Error("El adaptador del proveedor es nulo o inválido.");
   }
+
+  // 1. Validación de propiedades estáticas (Necesarias para UI y Almacenamiento Seguro)
+  if (typeof provider.id !== "string" || provider.id.trim() === "") {
+    throw new Error("Contrato de Proveedor roto: Falta la propiedad obligatoria 'id'.");
+  }
+  if (typeof provider.label !== "string" || provider.label.trim() === "") {
+    throw new Error(`Contrato de Proveedor roto [${provider.id}]: Falta la propiedad obligatoria 'label'.`);
+  }
+  if (typeof provider.apiKeyProperty !== "string" || provider.apiKeyProperty.trim() === "") {
+    throw new Error(`Contrato de Proveedor roto [${provider.label}]: Falta la propiedad obligatoria 'apiKeyProperty'.`);
+  }
+  if (typeof provider.baseUrlProperty !== "string" || provider.baseUrlProperty.trim() === "") {
+    throw new Error(`Contrato de Proveedor roto [${provider.label}]: Falta la propiedad obligatoria 'baseUrlProperty'.`);
+  }
+
+  // 2. Validación de métodos de la Capa Anticorrupción
+  if (typeof provider.testConnection !== "function") {
+    throw new Error(`Contrato de Proveedor roto [${provider.label}]: No implementa la función 'testConnection()'.`);
+  }
+  if (typeof provider.fetchData !== "function") {
+    throw new Error(`Contrato de Proveedor roto [${provider.label}]: No implementa la función 'fetchData()'.`);
+  }
+
+  return true;
 }
 
 /**
