@@ -43,8 +43,10 @@ function refreshDashboard() {
   } });
   requests.push({ repeatCell: {
     range: { sheetId, startRowIndex: 0, endRowIndex: maxRows, startColumnIndex: 0, endColumnIndex: maxCols },
-    cell: { userEnteredFormat: { backgroundColor: hexToColor_(STYLES.canvas.background) } },
-    fields: "userEnteredValue,userEnteredFormat,dataValidation"
+    // Añadimos note: "" para forzar el borrado de comentarios antiguos
+    cell: { note: "", userEnteredFormat: { backgroundColor: hexToColor_(STYLES.canvas.background) } },
+    // Añadimos ,note a la máscara de campos
+    fields: "userEnteredValue,userEnteredFormat,dataValidation,note"
   } });
 
   // 2. Orquestar Pintores
@@ -54,6 +56,8 @@ function refreshDashboard() {
     else if (widget.type === "SECTION_TITLE") appendSectionTitleRequests_(requests, sheetId, widget);
     else if (widget.type === "KPI_CARD") appendKpiCardRequests_(requests, sheetId, widget, dashboard, conditionalRules);
     else if (widget.type === "DATA_LIST") appendDataListRequests_(requests, sheetId, widget, getDashboardDataListRows_(ss, widget));
+    // TODO: [POST-MVP] Añadir aquí: else if (widget.type === WIDGET_TYPES.CUSTOM_KPI_CARD) appendCustomKpiCardRequests_(...)
+    // Este nuevo pintor leerá el valor y el texto directamente de la coordenada del usuario en "Mis KPIs", sin pasar por ENGINE_METRICS.
   });
 
   // 3. Inyección Atómica
@@ -174,10 +178,13 @@ function appendKpiCardRequests_(requests, sheetId, widget, dashboardSheet, condi
   requests.push({ updateCells: {
     start: { sheetId, rowIndex: r0, columnIndex: c0 },
     rows: [{ values: [{
-      userEnteredValue: { formulaValue: `='${engineName}'!B${engineRow}` },
+      userEnteredValue: { stringValue: ENGINE_METRICS[engineIndex].label },
+      // Inyectamos la nota del catálogo (si no tiene, cadena vacía)
+      note: widget.note || "",
       userEnteredFormat: { textFormat: { bold: true, foregroundColor: hexToColor_("#666666"), fontSize: 9 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
     }] }],
-    fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment)"
+    // Avisamos a la API de que también vamos a actualizar el campo 'note'
+    fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment),note"
   } });
   requests.push({ mergeCells: {
     range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },

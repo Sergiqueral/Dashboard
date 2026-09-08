@@ -47,6 +47,10 @@ const SHEET_CATALOG = Object.freeze([
   Object.freeze({ key: "balance_adjustments", name: "Ajustes de Saldo", order: 12, profile: "balance_adjustments", tabColorKey: "dashboard", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false }),
   Object.freeze({ key: "inventory", name: "Inventario", order: 13, profile: "inventory", tabColorKey: "dashboard", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false }),
   Object.freeze({ key: "engine", name: "Cálculos", order: 14, profile: SHEET_PROFILES.ENGINE, tabColorKey: "log", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.ENGINE, visible: false, protected: false })
+  // TODO: [POST-MVP] Extensibilidad de Usuario
+  // Añadir aquí: Object.freeze({ key: "custom_kpis", name: "Mis KPIs", ... })
+  // Esquema previsto: ["Activo", "Nombre del KPI", "Fórmula (Cálculo nativo)", "Formato", "Notas"]
+  // IMPORTANTE: Separar siempre esta hoja del usuario de la hoja "engine" del sistema para evitar sobreescrituras en las reparaciones.
 ]);
 
 // 3. API de Consulta (Repositorio/Registry)

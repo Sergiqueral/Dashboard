@@ -3,74 +3,120 @@
  * Catálogo de Widgets y Motor de Reflujo (Flow Engine)
  */
 
+/**
+ * 1. ENUMS: Prevención de errores tipográficos en los contratos
+ */
+const WIDGET_TYPES = Object.freeze({
+  LAST_SYNC: "LAST_SYNC",
+  SECTION_TITLE: "SECTION_TITLE",
+  KPI_CARD: "KPI_CARD",
+  DATA_LIST: "DATA_LIST"
+});
+
+/**
+ * 52_DashboardLayout.js
+ * Catálogo de Widgets y Motor de Reflujo (Flow Engine)
+ */
+
 const DASHBOARD_WIDGETS = Object.freeze([
-  Object.freeze({ type: "LAST_SYNC", width: 24, height: 1, fixedRow: 1 }),
-  Object.freeze({ type: "SECTION_TITLE", title: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)", width: 24, height: 1 }),
-  Object.freeze({ type: "KPI_CARD", metricId: "CAJA_TEORICA", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "min_cash", note: "Dinero que debería haber en el banco según el saldo inicial y todos los cobros y pagos realizados, IVA incluido." }),
-  Object.freeze({ type: "KPI_CARD", metricId: "CAJA_DISPONIBLE", width: 5, height: 3, dangerThresholdKey: "min_cash_protected", thresholdKey: "min_cash", note: "Liquidez después de reservar el IVA estimado pendiente." }),
-  Object.freeze({ type: "KPI_CARD", metricId: "RUNWAY_MESES", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "security_reserve_months", note: "Meses de gastos que la caja disponible puede cubrir." }),
-  Object.freeze({ type: "KPI_CARD", metricId: "POSICION_NETA", width: 5, height: 3, thresholdValue: 0, invertColorLogic: true, note: "Saldo neto de cobros y pagos pendientes. El dashboard considera favorables los valores negativos y deja el cero neutral." }),
-  Object.freeze({ type: "SECTION_TITLE", title: "SALUD DEL NEGOCIO Y RENTABILIDAD", width: 24, height: 1 }),
-  Object.freeze({ type: "KPI_CARD", metricId: "VENTAS_NETAS", width: 5, height: 3, thresholdValue: 0, note: "Ingresos netos acumulados de ventas y abonos." }),
-  Object.freeze({ type: "KPI_CARD", metricId: "RESULTADO_OPERATIVO", width: 5, height: 3, thresholdValue: 0, note: "Resultado acumulado antes de financiación e impuestos." }),
-  Object.freeze({ type: "KPI_CARD", metricId: "MARGEN_OPERATIVO", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "margin_target", note: "Rentabilidad operativa frente al objetivo definido en Ajustes." }),
-  Object.freeze({ type: "KPI_CARD", metricId: "FLUJO_CAJA", width: 5, height: 3, thresholdValue: 0, note: "Flujo neto de operaciones ya cobradas o pagadas." }),
-  Object.freeze({ type: "SECTION_TITLE", title: "ACCIÓN INMEDIATA", width: 24, height: 1 }),
-  Object.freeze({ type: "DATA_LIST", title: "Top 5 Clientes Morosos", sourceSheetKey: "sales", mode: "overdue", width: 11, height: 7, columns: [2, 3, 3, 3], rightDivider: true }),
-  Object.freeze({ type: "DATA_LIST", title: "Top 5 Próximos Pagos", sourceSheetKey: "purchases", mode: "upcoming", width: 12, height: 7 })
+  // ==========================================================================
+  // CABECERA DEL DASHBOARD
+  // ==========================================================================
+  Object.freeze({ type: WIDGET_TYPES.LAST_SYNC, width: 24, height: 1, fixedRow: 1 }),
+
+  // ==========================================================================
+  // SECCIÓN 1: LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)
+  // Ancho total: 4 + 5 + 5 + 5 + 5 = 24 columnas
+  // ==========================================================================
+  Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)", width: 24, height: 1 }),
+  Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "DESCUADRE_CAJA", width: 4, height: 3, thresholdValue: 0, note: "Diferencia entre el banco real y nuestra caja teórica."}),
+  Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "CAJA_TEORICA", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "min_cash", note: "Dinero que debería haber en el banco según el saldo inicial y todos los cobros y pagos realizados." }),
+  Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "CAJA_DISPONIBLE", width: 5, height: 3, dangerThresholdKey: "min_cash_protected", thresholdKey: "min_cash", note: "Liquidez después de reservar el IVA estimado pendiente." }),
+  Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "RUNWAY_MESES", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "security_reserve_months", note: "Meses de gastos que la caja disponible puede cubrir." }),
+  Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "POSICION_NETA", width: 5, height: 3, thresholdValue: 0, invertColorLogic: true, note: "Saldo neto de cobros y pagos pendientes. Negativo = a nuestro favor." }),
+
+  // ==========================================================================
+  // SECCIÓN 2: SALUD DEL NEGOCIO Y RENTABILIDAD
+  // Ancho total: 6 + 6 + 6 + 6 = 24 columnas (Ajustado para simetría)
+  // ==========================================================================
+  Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "SALUD DEL NEGOCIO Y RENTABILIDAD", width: 24, height: 1 }),
+  Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "VENTAS_NETAS", width: 6, height: 3, thresholdValue: 0, note: "Ingresos netos acumulados de ventas y abonos." }),
+  Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "RESULTADO_OPERATIVO", width: 6, height: 3, thresholdValue: 0, note: "EBITDA: Resultado acumulado antes de financiación e impuestos." }),
+  Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "MARGEN_OPERATIVO", width: 6, height: 3, dangerThresholdValue: 0, thresholdKey: "margin_target", note: "Rentabilidad operativa frente al objetivo definido en Ajustes." }),
+  Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FLUJO_CAJA", width: 6, height: 3, thresholdValue: 0, note: "Flujo neto de operaciones ya cobradas o pagadas." }),
+
+  // ==========================================================================
+  // SECCIÓN 3: CAPITAL CIRCULANTE (DEUDAS Y COMPROMISOS)
+  // Ancho total: 6 + 6 + 6 + 6 = 24 columnas
+  // ==========================================================================
+  Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "DEUDAS Y COMPROMISOS (CAPITAL CIRCULANTE)", width: 24, height: 1 }),
+  Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "PENDIENTE_COBRO", width: 6, height: 3, thresholdValue: 0, note: "Dinero total que los clientes nos deben (esté vencido o no)." }),
+  Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "MOROSIDAD_CLIENTES", width: 6, height: 3, dangerThresholdValue: 1, thresholdValue: 0, invertColorLogic: true, note: "Facturas de clientes cuya fecha de vencimiento ya ha pasado." }),
+  Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "RATIO_MOROSIDAD", width: 6, height: 3, dangerThresholdValue: 0.15, thresholdValue: 0.05, invertColorLogic: true, note: "Porcentaje de la deuda que ya está vencida (>15% requiere acción)." }),
+  Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "PENDIENTE_PAGO", width: 6, height: 3, thresholdValue: 0, note: "Obligaciones pendientes con proveedores y acreedores." }),
+
+  // ==========================================================================
+  // SECCIÓN 4: ACCIÓN INMEDIATA (LISTAS DE DATOS)
+  // Ancho total: 12 + 12 = 24 columnas (Ajustado para simetría)
+  // ==========================================================================
+  Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "ACCIÓN INMEDIATA", width: 24, height: 1 }),
+  Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Clientes Morosos", sourceSheetKey: "sales", mode: "overdue", width: 12, height: 7, columns: [2, 3, 3, 4], rightDivider: true }),
+  Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Próximos Pagos", sourceSheetKey: "purchases", mode: "upcoming", width: 12, height: 7, columns: [2, 3, 3, 4] })
+  // TODO: [POST-MVP] Widgets Dinámicos
+  // En lugar de exportar solo DASHBOARD_WIDGETS, la función calculateLayout()
+  // deberá leer la hoja "Mis KPIs", generar objetos { type: WIDGET_TYPES.CUSTOM_KPI_CARD ... } al vuelo,
+  // y concatenarlos a este array estático antes de calcular las coordenadas.
 ]);
+
+const DEFAULT_LAYOUT_CONFIG = Object.freeze({
+  startRow: 2,       // Empezamos en la fila 2 (margen superior visual)
+  startCol: 2,       // Empezamos en la Columna B (margen izquierdo)
+  maxGridWidth: 24,  // Ancho útil de 24 columnas
+  gapX: 1,           // 1 columna de separación horizontal (pasillo)
+  gapY: 1            // 1 fila de separación vertical
+});
 
 /**
  * Calcula las coordenadas absolutas (row, col) para cada widget activo.
  * Implementa un sistema de reflujo (retorno de carro) basado en 24 columnas.
- * Usa índices base 1 (A=1, B=2, Fila 1=1) para poder mapear a celdas fácilmente.
+ * Recibe configuración externa y aplica salvaguardas (reduce en lugar de push).
  */
-function calculateLayout(widgets) {
-  const config = {
-    startRow: 2,       // Empezamos en la fila 2 (margen superior visual)
-    startCol: 2,       // Empezamos en la Columna B (margen izquierdo)
-    maxGridWidth: 24,  // Ancho útil de 24 columnas
-    gapX: 1,           // 1 columna de separación horizontal (pasillo)
-    gapY: 1            // 1 fila de separación vertical
-  };
-
+function calculateLayout(widgets, config = DEFAULT_LAYOUT_CONFIG) {
   let currentRow = config.startRow;
   let currentCol = config.startCol;
   let currentRowHeight = 0;
 
-  const layout = [];
+  return widgets.reduce((layout, widget) => {
+    // 1. Filtrar widgets inactivos
+    if (typeof widget.condition === "function" && !widget.condition()) return layout;
 
-  widgets.forEach(widget => {
-    // 1. Filtrar widgets inactivos (por ejemplo, alertas apagadas)
-    if (typeof widget.condition === "function" && !widget.condition()) return;
+    // 2. Salvaguardas dimensionales (evitan NaN si el catálogo está mal configurado)
+    const width = widget.width || 1;
+    const height = widget.height || 1;
+    const gapAfter = widget.gapAfter !== undefined ? widget.gapAfter : config.gapX;
 
     if (widget.fixedRow) {
       layout.push(Object.assign({}, widget, { row: widget.fixedRow, col: config.startCol }));
-      return;
+      return layout;
     }
 
-    // 2. Comprobar si cabe en la fila actual (Retorno de carro)
-    const spaceNeeded = widget.width;
+    // 3. Comprobar si cabe en la fila actual (Retorno de carro)
     const availableSpace = (config.startCol + config.maxGridWidth) - currentCol;
-
-    if (spaceNeeded > availableSpace) {
+    if (width > availableSpace) {
       currentRow += currentRowHeight + config.gapY;
       currentCol = config.startCol;
       currentRowHeight = 0;
     }
 
-    // 3. Clonar y asignar coordenadas absolutas
-    layout.push(Object.assign({}, widget, {
-      row: currentRow,
-      col: currentCol
-    }));
+    // 4. Clonar y asignar coordenadas absolutas
+    layout.push(Object.assign({}, widget, { row: currentRow, col: currentCol }));
 
-    // 4. Actualizar el estado del cursor
-    currentCol += widget.width + (widget.gapAfter === undefined ? config.gapX : widget.gapAfter);
-    if (widget.height > currentRowHeight) {
-      currentRowHeight = widget.height;
+    // 5. Actualizar el estado del cursor
+    currentCol += width + gapAfter;
+    if (height > currentRowHeight) {
+      currentRowHeight = height;
     }
-  });
 
-  return layout;
+    return layout;
+  }, []);
 }
