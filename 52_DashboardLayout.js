@@ -1,6 +1,8 @@
 /**
+ * ============================================================================
  * 52_DashboardLayout.js
  * Catálogo de Widgets y Motor de Reflujo (Flow Engine)
+ * ============================================================================
  */
 
 /**
@@ -10,14 +12,14 @@ const WIDGET_TYPES = Object.freeze({
   LAST_SYNC: "LAST_SYNC",
   SECTION_TITLE: "SECTION_TITLE",
   KPI_CARD: "KPI_CARD",
-  DATA_LIST: "DATA_LIST"
+  DATA_LIST: "DATA_LIST",
+  MATRIX_GRID: "MATRIX_GRID"
 });
 
 /**
- * 52_DashboardLayout.js
- * Catálogo de Widgets y Motor de Reflujo (Flow Engine)
+ * 2. CATÁLOGO VISUAL: Estructura inmutable del Dashboard.
+ * El motor de reflujo agrupará las tarjetas basándose en su 'width' (máx 24).
  */
-
 const DASHBOARD_WIDGETS = Object.freeze([
   // ==========================================================================
   // CABECERA DEL DASHBOARD
@@ -37,7 +39,7 @@ const DASHBOARD_WIDGETS = Object.freeze([
 
   // ==========================================================================
   // SECCIÓN 2: SALUD DEL NEGOCIO Y RENTABILIDAD
-  // Ancho total: 6 + 6 + 6 + 6 = 24 columnas (Ajustado para simetría)
+  // Ancho total: 6 + 6 + 6 + 6 = 24 columnas
   // ==========================================================================
   Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "SALUD DEL NEGOCIO Y RENTABILIDAD", width: 24, height: 1 }),
   Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "VENTAS_NETAS", width: 6, height: 3, thresholdValue: 0, note: "Ingresos netos acumulados de ventas y abonos." }),
@@ -57,17 +59,42 @@ const DASHBOARD_WIDGETS = Object.freeze([
 
   // ==========================================================================
   // SECCIÓN 4: ACCIÓN INMEDIATA (LISTAS DE DATOS)
-  // Ancho total: 12 + 12 = 24 columnas (Ajustado para simetría)
+  // Ancho total: 12 + 12 = 24 columnas
   // ==========================================================================
   Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "ACCIÓN INMEDIATA", width: 24, height: 1 }),
   Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Clientes Morosos", sourceSheetKey: "sales", mode: "overdue", width: 12, height: 7, columns: [2, 3, 3, 4], rightDivider: true }),
-  Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Próximos Pagos", sourceSheetKey: "purchases", mode: "upcoming", width: 12, height: 7, columns: [2, 3, 3, 4] })
-  // TODO: [POST-MVP] Widgets Dinámicos
+  Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Próximos Pagos", sourceSheetKey: "purchases", mode: "upcoming", width: 12, height: 7, columns: [2, 3, 3, 4] }),
+
+  // ==========================================================================
+  // SECCIÓN 5: PROYECCIÓN Y TESORERÍA (CASHFLOW MATRICIAL)
+  // Ancho total: 24 columnas. Altura total: 7 filas (1 Título + 1 Cabecera + 5 Filas)
+  // ==========================================================================
+  Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "PROYECCIÓN Y TESORERÍA (CASHFLOW)", width: 24, height: 1 }),
+  Object.freeze({
+    type: WIDGET_TYPES.MATRIX_GRID,
+    title: "HISTÓRICO Y PROYECCIÓN (5 meses atrás + actual + 4 meses adelante)",
+    width: 24,
+    height: 7,
+    labelWidth: 4, // 4 columnas para los títulos de la izquierda
+    timeAxis: { pastMonths: 5, futureMonths: 4 }, // 10 meses en total * 2 columnas c/u = 20 columnas
+    rows: [
+      { label: "(+) Cobros/Ventas del Mes", sourceId: "MATRIX_COBROS", divider: false },
+      { label: "(-) Pagos (Compras + Gastos)", sourceId: "MATRIX_PAGOS", divider: true },
+      { label: "(=) Flujo Neto del Mes", isSum: true, sumRange: [-2, -1], divider: false },
+      { label: "(🏦) Saldo Acumulado Estimado", sourceId: "MATRIX_SALDO", divider: true },
+      { label: "(=) Beneficio del Mes (Devengo)", sourceId: "MATRIX_BENEFICIO", divider: false }
+    ]
+  })
+
+  // TODO: [POST-MVP] Widgets Dinámicos (Extensibilidad)
   // En lugar de exportar solo DASHBOARD_WIDGETS, la función calculateLayout()
   // deberá leer la hoja "Mis KPIs", generar objetos { type: WIDGET_TYPES.CUSTOM_KPI_CARD ... } al vuelo,
   // y concatenarlos a este array estático antes de calcular las coordenadas.
 ]);
 
+/**
+ * 3. CONFIGURACIÓN DEL MOTOR DE REFLUJO
+ */
 const DEFAULT_LAYOUT_CONFIG = Object.freeze({
   startRow: 2,       // Empezamos en la fila 2 (margen superior visual)
   startCol: 2,       // Empezamos en la Columna B (margen izquierdo)
@@ -79,7 +106,11 @@ const DEFAULT_LAYOUT_CONFIG = Object.freeze({
 /**
  * Calcula las coordenadas absolutas (row, col) para cada widget activo.
  * Implementa un sistema de reflujo (retorno de carro) basado en 24 columnas.
- * Recibe configuración externa y aplica salvaguardas (reduce en lugar de push).
+ * Recibe configuración externa y aplica salvaguardas mediante programación pura (reduce).
+ *
+ * @param {Array} widgets - Array de objetos widget definidos en el catálogo.
+ * @param {Object} config - Parámetros de la cuadrícula.
+ * @return {Array} Array de widgets con las propiedades 'row' y 'col' asignadas.
  */
 function calculateLayout(widgets, config = DEFAULT_LAYOUT_CONFIG) {
   let currentRow = config.startRow;
@@ -87,7 +118,7 @@ function calculateLayout(widgets, config = DEFAULT_LAYOUT_CONFIG) {
   let currentRowHeight = 0;
 
   return widgets.reduce((layout, widget) => {
-    // 1. Filtrar widgets inactivos
+    // 1. Filtrar widgets inactivos (condicionales)
     if (typeof widget.condition === "function" && !widget.condition()) return layout;
 
     // 2. Salvaguardas dimensionales (evitan NaN si el catálogo está mal configurado)
@@ -95,6 +126,7 @@ function calculateLayout(widgets, config = DEFAULT_LAYOUT_CONFIG) {
     const height = widget.height || 1;
     const gapAfter = widget.gapAfter !== undefined ? widget.gapAfter : config.gapX;
 
+    // Vía de excepción: Anclaje fijo absoluto
     if (widget.fixedRow) {
       layout.push(Object.assign({}, widget, { row: widget.fixedRow, col: config.startCol }));
       return layout;

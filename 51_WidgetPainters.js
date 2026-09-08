@@ -1,0 +1,351 @@
+/**
+ * ============================================================================
+ * 51_WidgetPainters.js
+ * Pinceles y Lógica de Renderizado de Componentes
+ * ============================================================================
+ *
+ * Contiene todas las funciones encargadas de generar las peticiones (requests)
+ * para la API de Google Sheets y construir los elementos visuales del Dashboard.
+ */
+
+// ============================================================================
+// HELPER FUNCTIONS (Utilidades Auxiliares de Sincronización)
+// ============================================================================
+
+function getLastSuccessfulSync_(ss) {
+  const logSheet = ss.getSheetByName(getSystemSheetByKey("log").name);
+  if (!logSheet || logSheet.getLastRow() < 2) return null;
+  const rows = logSheet.getRange(2, 1, logSheet.getLastRow() - 1, 6).getValues();
+  return selectLastSuccessfulSync_(rows);
+}
+
+function selectLastSuccessfulSync_(rows) {
+  for (let index = rows.length - 1; index >= 0; index--) {
+    const [timestamp, result, action, , , details] = rows[index];
+    if (result !== "OK" || typeof action !== "string" || !action.startsWith("Sincronización")) continue;
+    const userMatch = String(details || "").match(/\|\s*User:\s*([^|\]\r\n]+)/);
+    return { row: index + 2, timestamp, user: userMatch ? userMatch[1].trim() : "Desconocido" };
+  }
+  return null;
+}
+
+function buildLastSyncFormula_(lastSync, locale) {
+  if (!lastSync) return '="Sin sincronizaciones exitosas registradas"';
+  const logName = getSystemSheetByKey("log").name;
+  const formula = `="Última sincronización: "&TEXT('${logName}'!A${lastSync.row}, "dd/MM/yyyy HH:mm")&" · "&IFERROR(REGEXEXTRACT('${logName}'!F${lastSync.row}, "\\|\\s*User:\\s*([^|\\]]+)"), "Desconocido")`;
+  return localizeEngineFormula_(formula, locale);
+}
+
+// ============================================================================
+// WIDGET PAINTERS (Los Pintores)
+// ============================================================================
+
+/** PINTOR: Indicador de Última Sincronización (Cabecera) */
+function appendLastSyncRequests_(requests, sheetId, widget, formula) {
+  const r0 = widget.row - 1;
+  const c0 = widget.col - 1;
+  const c1 = c0 + widget.width;
+  const style = STYLES.dashboard.lastSync;
+
+  requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r0 + widget.height, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+  requests.push({ updateCells: {
+    start: { sheetId, rowIndex: r0, columnIndex: c0 },
+    rows: [{ values: [{
+      userEnteredValue: { formulaValue: formula },
+      userEnteredFormat: { textFormat: { foregroundColor: hexToColor_(style.foreground), fontSize: style.size }, horizontalAlignment: "RIGHT", verticalAlignment: "MIDDLE" }
+    }] }],
+    fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment)"
+  } });
+}
+
+/** PINTOR: Título de Sección */
+function appendSectionTitleRequests_(requests, sheetId, widget) {
+  const r0 = widget.row - 1;
+  const c0 = widget.col - 1;
+  const r1 = r0 + widget.height;
+  const c1 = c0 + widget.width;
+
+  requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+  requests.push({ updateCells: {
+    start: { sheetId, rowIndex: r0, columnIndex: c0 },
+    rows: [{ values: [{
+      userEnteredValue: { stringValue: widget.title },
+      userEnteredFormat: { textFormat: { bold: true, foregroundColor: hexToColor_("#444444"), fontSize: 11 }, verticalAlignment: "BOTTOM" }
+    }] }],
+    fields: "userEnteredValue,userEnteredFormat(textFormat,verticalAlignment)"
+  } });
+  requests.push({ updateBorders: {
+    range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },
+    bottom: { style: "SOLID", width: 1, color: hexToColor_("#cccccc") }
+  } });
+}
+
+/** PINTOR: Tarjetas de Métricas (KPI Cards) */
+function appendKpiCardRequests_(requests, sheetId, widget, dashboardSheet, conditionalRules) {
+  const r0 = widget.row - 1;
+  const c0 = widget.col - 1;
+  const r1 = r0 + widget.height;
+  const c1 = c0 + widget.width;
+  const engineIndex = ENGINE_METRICS.findIndex(m => m.id === widget.metricId);
+
+  if (engineIndex === -1) return;
+
+  requests.push({ repeatCell: { range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, cell: { userEnteredFormat: { backgroundColor: hexToColor_("#ffffff") } }, fields: "userEnteredFormat.backgroundColor" } });
+  requests.push({ updateBorders: {
+    range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },
+    top: { style: "SOLID", width: 1, color: hexToColor_("#e0e0e0") }, bottom: { style: "SOLID", width: 1, color: hexToColor_("#e0e0e0") },
+    left: { style: "SOLID", width: 1, color: hexToColor_("#e0e0e0") }, right: { style: "SOLID", width: 1, color: hexToColor_("#e0e0e0") }
+  } });
+
+  // Título y Nota
+  requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r0 + 1, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+  requests.push({ updateCells: {
+    start: { sheetId, rowIndex: r0, columnIndex: c0 },
+    rows: [{ values: [{
+      userEnteredValue: { stringValue: ENGINE_METRICS[engineIndex].label },
+      note: widget.note || "",
+      userEnteredFormat: { textFormat: { bold: true, foregroundColor: hexToColor_("#666666"), fontSize: 9 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
+    }] }],
+    fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment),note"
+  } });
+
+  // Valor de la Métrica
+  requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+  const metricFormat = ENGINE_METRICS[engineIndex].format;
+  requests.push({ updateCells: {
+    start: { sheetId, rowIndex: r0 + 1, columnIndex: c0 },
+    rows: [{ values: [{
+      userEnteredValue: { formulaValue: `=${widget.metricId}` },
+      userEnteredFormat: { numberFormat: getSettingNumberFormat_(metricFormat), textFormat: { bold: true, foregroundColor: hexToColor_("#1f4e78"), fontSize: 20 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
+    }] }],
+    fields: "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
+  } });
+
+  // Semáforos Visuales
+  const dangerThreshold = resolveKpiThreshold_(widget, "dangerThreshold");
+  const threshold = resolveKpiThreshold_(widget, "threshold");
+  if (threshold === undefined || !dashboardSheet || !conditionalRules) return;
+
+  const range = dashboardSheet.getRange(r0 + 2, c0 + 1, widget.height - 1, widget.width);
+  const trafficLight = STYLES.dashboard.trafficLight;
+  const dangerLimit = dangerThreshold === undefined ? threshold : dangerThreshold;
+
+  conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(dangerLimit).setBackground(trafficLight.danger.background).setFontColor(trafficLight.danger.foreground).setRanges([range]).build());
+
+  if (dangerLimit < threshold) {
+    conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberBetween(dangerLimit, threshold).setBackground(trafficLight.warning.background).setFontColor(trafficLight.warning.foreground).setRanges([range]).build());
+  }
+
+  conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThanOrEqualTo(threshold).setBackground(trafficLight.success.background).setFontColor(trafficLight.success.foreground).setRanges([range]).build());
+}
+
+function resolveKpiThreshold_(widget, prefix) {
+  const key = `${prefix}Key`;
+  const value = `${prefix}Value`;
+  if (widget[key]) return getSetting(widget[key]);
+  return widget[value];
+}
+
+/** PINTOR: Listas de Datos (Data Lists) */
+function getDashboardDataListRows_(ss, widget) {
+  const sourceDefinition = getSystemSheetByKey(widget.sourceSheetKey);
+  const sourceSheet = ss.getSheetByName(sourceDefinition.name);
+  if (!sourceSheet || sourceSheet.getLastRow() < 3) return [];
+
+  const rows = sourceSheet.getRange(3, 1, sourceSheet.getLastRow() - 2, 14).getValues();
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  return selectDashboardDataListRows_(rows, widget.mode, today);
+}
+
+function selectDashboardDataListRows_(rows, mode, today) {
+  return rows
+    .filter(row => row[9] === "NO" && row[8] instanceof Date)
+    .filter(row => mode !== "overdue" || row[8] < today)
+    .sort((left, right) => left[8].getTime() - right[8].getTime())
+    .slice(0, 5)
+    .map(row => [row[1], row[10], row[8], row[6]]);
+}
+
+function appendDataListRequests_(requests, sheetId, widget, rows) {
+  const r0 = widget.row - 1;
+  const c0 = widget.col - 1;
+  const r1 = r0 + widget.height;
+  const c1 = c0 + widget.width;
+  const columns = widget.columns || [2, 4, 3, 3];
+  const headers = ["Referencia", "Tercero", "Vencimiento", "Importe Total"];
+  const headerStyle = STYLES.headers.data;
+  const cellStyle = STYLES.cells.label;
+  let columnStart = c0;
+
+  if (widget.rightDivider) {
+    requests.push({ updateBorders: { range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, right: { style: "SOLID", width: 1, color: hexToColor_(STYLES.dashboard.dataList.divider) } } });
+  }
+
+  // Título
+  requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r0 + 1, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+  requests.push({ updateCells: {
+    start: { sheetId, rowIndex: r0, columnIndex: c0 },
+    rows: [{ values: [{ userEnteredValue: { stringValue: widget.title }, userEnteredFormat: { backgroundColor: hexToColor_(headerStyle.background), textFormat: { foregroundColor: hexToColor_(headerStyle.foreground), bold: headerStyle.weight === "bold" }, horizontalAlignment: "LEFT", verticalAlignment: "MIDDLE" } }] }],
+    fields: "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)"
+  } });
+
+  // Cabeceras de Columnas
+  columns.forEach((width, index) => {
+    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r0 + 2, startColumnIndex: columnStart, endColumnIndex: columnStart + width }, mergeType: "MERGE_ALL" } });
+    requests.push({ updateCells: {
+      start: { sheetId, rowIndex: r0 + 1, columnIndex: columnStart },
+      rows: [{ values: [{ userEnteredValue: { stringValue: headers[index] }, userEnteredFormat: { backgroundColor: hexToColor_(headerStyle.background), textFormat: { foregroundColor: hexToColor_(headerStyle.foreground), bold: headerStyle.weight === "bold" }, horizontalAlignment: index === 3 ? "RIGHT" : "LEFT" } }] }],
+      fields: "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)"
+    } });
+    columnStart += width;
+  });
+
+  // Datos
+  for (let rowOffset = 0; rowOffset < 5; rowOffset++) {
+    const row = rows[rowOffset] || ["", "", "", ""];
+    columnStart = c0;
+    columns.forEach((width, index) => {
+      const value = row[index];
+      const userEnteredValue = index === 3 && typeof value === "number"
+        ? { numberValue: value }
+        : { stringValue: index === 2 && value instanceof Date ? Utilities.formatDate(value, Session.getScriptTimeZone(), "dd/MM/yyyy") : String(value || "") };
+
+      requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 2 + rowOffset, endRowIndex: r0 + 3 + rowOffset, startColumnIndex: columnStart, endColumnIndex: columnStart + width }, mergeType: "MERGE_ALL" } });
+      requests.push({ updateCells: {
+        start: { sheetId, rowIndex: r0 + 2 + rowOffset, columnIndex: columnStart },
+        rows: [{ values: [{
+          userEnteredValue,
+          userEnteredFormat: {
+            backgroundColor: hexToColor_(cellStyle.background),
+            textFormat: { foregroundColor: hexToColor_(cellStyle.foreground), bold: cellStyle.weight === "bold", italic: cellStyle.italic === true },
+            horizontalAlignment: index === 3 ? "RIGHT" : "LEFT",
+            numberFormat: index === 3 ? getSettingNumberFormat_("currency") : undefined
+          }
+        }] }],
+        fields: index === 3 ? "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,numberFormat)" : "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)"
+      } });
+      columnStart += width;
+    });
+  }
+}
+
+/**
+ * PINTOR: Matriz de Cashflow (Grid de Meses).
+ * Conecta visualmente con la hoja "Matriz_Cashflow" si existe.
+ */
+function appendMatrixGridRequests_(requests, sheetId, widget, ss) {
+  const r0 = widget.row - 1;
+  const c0 = widget.col - 1;
+  const totalMonths = widget.timeAxis.pastMonths + 1 + widget.timeAxis.futureMonths;
+  const labelWidth = widget.labelWidth || 4;
+  const colWidth = Math.floor((widget.width - labelWidth) / totalMonths);
+
+  // 1. EXTRAER DATOS DEL MOTOR SECUNDARIO (Si existe para la V1.1)
+  let matrizDatos = [];
+  const matrizSheet = ss.getSheetByName("Matriz_Cashflow");
+  if (matrizSheet) {
+    // Leemos todo el bloque de datos de golpe por rendimiento
+    matrizDatos = matrizSheet.getDataRange().getValues();
+  }
+
+  // 2. PINTAR EL TÍTULO DEL WIDGET (Fila 1)
+  requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r0 + 1, startColumnIndex: c0, endColumnIndex: c0 + widget.width }, mergeType: "MERGE_ALL" } });
+  requests.push({ updateCells: {
+    start: { sheetId, rowIndex: r0, columnIndex: c0 },
+    rows: [{ values: [{
+      userEnteredValue: { stringValue: widget.title },
+      userEnteredFormat: { backgroundColor: hexToColor_("#444444"), textFormat: { foregroundColor: hexToColor_("#ffffff"), bold: true, fontSize: 10 }, verticalAlignment: "MIDDLE", padding: { left: 10 } }
+    }] }],
+    fields: "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,verticalAlignment,padding)"
+  } });
+
+  // 3. PINTAR LA FILA DE MESES (Eje X - Fila 2)
+  let currentCursor = c0 + labelWidth;
+  const baseDate = new Date();
+  baseDate.setDate(1);
+  baseDate.setMonth(baseDate.getMonth() - widget.timeAxis.pastMonths);
+
+  const SPANISH_MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+
+  for (let i = 0; i < totalMonths; i++) {
+    const isCurrentMonth = (i === widget.timeAxis.pastMonths);
+    const monthLabel = SPANISH_MONTHS[baseDate.getMonth()];
+
+    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r0 + 2, startColumnIndex: currentCursor, endColumnIndex: currentCursor + colWidth }, mergeType: "MERGE_ALL" } });
+    requests.push({ updateCells: {
+      start: { sheetId, rowIndex: r0 + 1, columnIndex: currentCursor },
+      rows: [{ values: [{
+        userEnteredValue: { stringValue: monthLabel.toUpperCase() },
+        userEnteredFormat: { backgroundColor: hexToColor_(isCurrentMonth ? "#fff2cc" : "#f1f3f4"), textFormat: { bold: true, fontSize: 9 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
+      }] }],
+      fields: "userEnteredValue,userEnteredFormat"
+    } });
+
+    if (isCurrentMonth) {
+      requests.push({ updateBorders: {
+        range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r0 + 2 + widget.rows.length, startColumnIndex: currentCursor, endColumnIndex: currentCursor + colWidth },
+        left: { style: "SOLID_MEDIUM", color: hexToColor_("#000000") },
+        right: { style: "SOLID_MEDIUM", color: hexToColor_("#000000") }
+      } });
+    }
+
+    baseDate.setMonth(baseDate.getMonth() + 1);
+    currentCursor += colWidth;
+  }
+
+  // 4. PINTAR LAS FILAS Y SUS DATOS (Eje Y - Filas 3+)
+  widget.rows.forEach((rowDef, index) => {
+    const rowIdx = r0 + 2 + index;
+
+    // Etiqueta izquierda
+    requests.push({ mergeCells: { range: { sheetId, startRowIndex: rowIdx, endRowIndex: rowIdx + 1, startColumnIndex: c0, endColumnIndex: c0 + labelWidth }, mergeType: "MERGE_ALL" } });
+    requests.push({ updateCells: {
+      start: { sheetId, rowIndex: rowIdx, columnIndex: c0 },
+      rows: [{ values: [{
+        userEnteredValue: { stringValue: rowDef.label },
+        userEnteredFormat: { textFormat: { bold: rowDef.isSum === true, fontSize: 9 }, horizontalAlignment: "LEFT", verticalAlignment: "MIDDLE", padding: { left: 10 } }
+      }] }],
+      fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment,padding)"
+    } });
+
+    // Inyectar los datos mes a mes leyendo del motor secundario
+    let filaDatos = [];
+    if (matrizDatos.length > 0 && rowDef.sourceId) {
+      // Busca la fila en el array donde la columna A coincida con el sourceId
+      const foundRow = matrizDatos.find(r => r[0] === rowDef.sourceId);
+      if (foundRow) filaDatos = foundRow.slice(1); // Coge desde la columna B en adelante
+    }
+
+    currentCursor = c0 + labelWidth;
+    for (let i = 0; i < totalMonths; i++) {
+      const valorMes = filaDatos[i] || ""; // Si no hay dato, queda en blanco
+
+      requests.push({ mergeCells: { range: { sheetId, startRowIndex: rowIdx, endRowIndex: rowIdx + 1, startColumnIndex: currentCursor, endColumnIndex: currentCursor + colWidth }, mergeType: "MERGE_ALL" } });
+      requests.push({ updateCells: {
+        start: { sheetId, rowIndex: rowIdx, columnIndex: currentCursor },
+        rows: [{ values: [{
+          // Si es número lo tratamos como moneda, si no, texto vacío
+          userEnteredValue: typeof valorMes === "number" ? { numberValue: valorMes } : { stringValue: String(valorMes) },
+          userEnteredFormat: {
+            numberFormat: typeof valorMes === "number" ? getSettingNumberFormat_("currency") : undefined,
+            textFormat: { bold: rowDef.isSum === true, fontSize: 9 },
+            horizontalAlignment: "RIGHT",
+            verticalAlignment: "MIDDLE"
+          }
+        }] }],
+        fields: "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
+      } });
+      currentCursor += colWidth;
+    }
+
+    // Separador horizontal
+    if (rowDef.divider) {
+      requests.push({ updateBorders: {
+        range: { sheetId, startRowIndex: rowIdx, endRowIndex: rowIdx + 1, startColumnIndex: c0, endColumnIndex: c0 + widget.width },
+        bottom: { style: "SOLID", color: hexToColor_("#cccccc") }
+      } });
+    }
+  });
+}
