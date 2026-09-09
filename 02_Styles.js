@@ -58,6 +58,21 @@ const STYLES = Object.freeze({
       danger: Object.freeze({ background: "#f4cccc", foreground: "#990000" }),
       warning: Object.freeze({ background: "#fce5cd", foreground: "#b45f06" }),
       success: Object.freeze({ background: "#d9ead3", foreground: "#274e13" })
+    }),
+    kpiCard: Object.freeze({
+      background: "#ffffff",
+      border: "#e0e0e0",
+      titleText: "#666666",
+      valueText: "#1f4e78"
+    }),
+    // ---> NUEVO: Tokens visuales centralizados para la Matriz
+    matrixGrid: Object.freeze({
+      headerBg: "#444444",
+      headerText: "#ffffff",
+      currentMonthBg: "#fff2cc",
+      defaultMonthBg: "#f1f3f4",
+      highlightBorder: "#000000",
+      rowDivider: "#cccccc"
     })
   })
 });
