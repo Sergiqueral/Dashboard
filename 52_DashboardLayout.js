@@ -33,7 +33,7 @@ const DashboardLayout = (function() {
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "DESCUADRE_CAJA", width: 4, height: 3, thresholdValue: 0, note: "Diferencia entre el banco real y nuestra caja teórica."}),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "CAJA_TEORICA", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "min_cash", note: "Dinero que debería haber en el banco según el saldo inicial y todos los cobros y pagos." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "CAJA_DISPONIBLE", width: 5, height: 3, dangerThresholdKey: "min_cash_protected", thresholdKey: "min_cash", note: "Liquidez después de reservar el IVA estimado pendiente." }),
-    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "RUNWAY_MESES", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "security_reserve_months", note: "Meses de gastos que la caja disponible puede cubrir." }),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "RUNWAY_MESES", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "security_reserve_months", note: "Meses que la caja disponible cubre al ritmo de gasto real: promedio de Compras/Gastos pagados en los últimos 90 días + Gastos Fijos + Nóminas." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "POSICION_NETA", width: 5, height: 3, thresholdValue: 0, invertColorLogic: true, note: "Saldo neto de cobros y pagos pendientes. Negativo = a nuestro favor." }),
 
     // ==========================================================================
@@ -44,6 +44,7 @@ const DashboardLayout = (function() {
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "RESULTADO_OPERATIVO", width: 6, height: 3, thresholdValue: 0, note: "EBITDA: Resultado acumulado antes de financiación e impuestos." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "MARGEN_OPERATIVO", width: 6, height: 3, dangerThresholdValue: 0, thresholdKey: "margin_target", note: "Rentabilidad operativa frente al objetivo definido en Ajustes." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FLUJO_CAJA", width: 6, height: 3, thresholdValue: 0, note: "Flujo neto de operaciones ya cobradas o pagadas." }),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "IMPUESTOS_PENDIENTES", width: 6, height: 3, invertColorLogic: true, thresholdKey: "alert_iva_threshold", note: "IVA a ingresar (neto de remanentes) + retenciones IRPF del trimestre (Modelo 111) + provisión de Impuesto de Sociedades. Resérvalo aparte: no es caja libre." }),
 
     // ==========================================================================
     // SECCIÓN 3: CAPITAL CIRCULANTE (DEUDAS Y COMPROMISOS)
@@ -53,6 +54,15 @@ const DashboardLayout = (function() {
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "MOROSIDAD_CLIENTES", width: 6, height: 3, dangerThresholdValue: 1, thresholdValue: 0, invertColorLogic: true, note: "Facturas de clientes cuya fecha de vencimiento ya ha pasado." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "RATIO_MOROSIDAD", width: 6, height: 3, dangerThresholdValue: 0.15, thresholdValue: 0.05, invertColorLogic: true, note: "Porcentaje de la deuda que ya está vencida (>15% requiere acción)." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "PENDIENTE_PAGO", width: 6, height: 3, thresholdValue: 0, note: "Obligaciones pendientes con proveedores y acreedores." }),
+
+    // ==========================================================================
+    // SECCIÓN 3B: FLUJO DE CAJA POR ACTIVIDAD (FCO / FCI / FCF / FCL)
+    // ==========================================================================
+    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "FLUJO DE CAJA POR ACTIVIDAD (FCO · FCI · FCF · FCL)", width: 24, height: 1 }),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FCO", width: 6, height: 3, thresholdValue: 0, note: "Flujo de Caja Operativo: liquidez generada por ventas y abonos cobrados, menos compras y gastos pagados, gastos fijos operativos y nóminas. Positivo = el negocio genera caja con su actividad principal." }),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FCI", width: 6, height: 3, note: "Flujo de Caja de Inversión: movimientos de gastos/ingresos fijos y ajustes de saldo clasificados como 'Inversión'. Negativo = se está invirtiendo (normal en fases de crecimiento); positivo = desinversión." }),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FCF", width: 6, height: 3, note: "Flujo de Caja de Financiación: préstamos, aportaciones de capital o devoluciones clasificados como 'Financiación' en Gastos Fijos, Ingresos Fijos y Ajustes de Saldo." }),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FCL", width: 6, height: 3, thresholdValue: 0, note: "Flujo de Caja Libre (FCO + FCI): importe disponible libremente para repartir dividendos, reducir deuda o reinvertir en crecimiento." }),
 
     // ==========================================================================
     // SECCIÓN 4: ACCIÓN INMEDIATA (LISTAS DE DATOS)
@@ -69,7 +79,7 @@ const DashboardLayout = (function() {
       type: WIDGET_TYPES.MATRIX_GRID,
       title: "HISTÓRICO Y PROYECCIÓN (5 meses atrás + actual + 4 meses adelante)",
       width: 24,
-      height: 7,
+      height: 11,
       labelWidth: 4, // 4 columnas para los títulos de la izquierda
       timeAxis: { pastMonths: 5, futureMonths: 4 }, // 10 meses en total * 2 columnas c/u = 20 columnas
       rows: [
@@ -77,7 +87,11 @@ const DashboardLayout = (function() {
         { label: "(-) Pagos (Compras + Gastos)", sourceId: "MATRIX_PAGOS", divider: true },
         { label: "(=) Flujo Neto del Mes", sourceId: "MATRIX_FLUJO_NETO", isSum: true, divider: false },
         { label: "(+) Saldo Acumulado Estimado", sourceId: "MATRIX_SALDO", divider: true },
-        { label: "(=) Beneficio del Mes (Devengo)", sourceId: "MATRIX_BENEFICIO", divider: false }
+        { label: "(=) Beneficio del Mes (Devengo)", sourceId: "MATRIX_BENEFICIO", divider: true },
+        { label: "FCO · Flujo de Caja Operativo", sourceId: "MATRIX_FCO", divider: false },
+        { label: "FCI · Flujo de Caja de Inversión", sourceId: "MATRIX_FCI", divider: false },
+        { label: "FCF · Flujo de Caja de Financiación", sourceId: "MATRIX_FCF", divider: true },
+        { label: "FCL · Flujo de Caja Libre (FCO+FCI)", sourceId: "MATRIX_FCL", isSum: true, divider: false }
       ]
     })
   ]);

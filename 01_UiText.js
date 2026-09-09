@@ -16,6 +16,7 @@ const UiText = (function() {
       reconfigure: "Cambiar proveedor",
       sync: "Sincronizar proveedor activo",
       dashboard: "Actualizar Dashboard",
+      classifyFlowTypes: "Clasificar Tipo de Flujo (Gastos/Ingresos Fijos)",
       superadmin: "Superadmin",
       reset: "Limpiar datos",
       uninstall: "Desinstalar sistema"
@@ -73,7 +74,12 @@ const UiText = (function() {
 
       // Prevención de errores
       alreadyInstalledTitle: "El sistema ya está activo",
-      alreadyInstalledMessage: "Utiliza «Reparar hojas» o «Cambiar proveedor»."
+      alreadyInstalledMessage: "Utiliza «Reparar hojas» o «Cambiar proveedor».",
+
+      // Clasificación de Tipo de Flujo
+      classifyFlowTypesTitle: "Clasificación de Flujo de Caja",
+      classifyFlowTypesNothingToDo: "Todas las partidas de Gastos Fijos e Ingresos Fijos ya tienen un Tipo de Flujo asignado. Ábrelas y usa el desplegable si quieres reclasificar alguna manualmente.",
+      classifyFlowTypesDone: "Se han clasificado {count} partidas automáticamente según su Concepto/Categoría:\n\n{details}\n\nRevisa la columna \"Tipo de Flujo\" en Gastos Fijos e Ingresos Fijos y corrígela con el desplegable si alguna no es correcta."
     }),
 
     /** Mensajes de excepciones para capturar errores de ejecución. */

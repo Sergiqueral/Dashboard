@@ -46,6 +46,12 @@ const MenuBuilder = (function() {
       handler: "refreshDashboard", // Se enlazará al wrapper global o nativo
       condition: () => isInstalled()
     }),
+    Object.freeze({
+      type: "item",
+      textKey: "classifyFlowTypes",
+      handler: "uiClassifyFlowTypes",
+      condition: () => isInstalled()
+    }),
 
     // ========================================================================
     // SUBMENÚ PROTEGIDO DE INFRAESTRUCTURA

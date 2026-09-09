@@ -49,7 +49,7 @@ const SystemCatalog = (function () {
     Object.freeze({ key: "balance_adjustments", name: "Ajustes de Saldo", order: 12, profile: "balance_adjustments", tabColorKey: "dashboard", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false }),
     Object.freeze({ key: "inventory", name: "Inventario", order: 13, profile: "inventory", tabColorKey: "dashboard", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false }),
     Object.freeze({ key: "engine", name: "Cálculos", order: 14, profile: SHEET_PROFILES.ENGINE, tabColorKey: "log", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.ENGINE, visible: false, protected: false }),
-    Object.freeze({ key: "cashflow_engine", name: "Matriz_Cashflow", order: 15, profile: SHEET_PROFILES.ENGINE, tabColorKey: "log", headerTemplate: HEADER_TEMPLATES.NONE, bodyTemplate: BODY_TEMPLATES.DERIVED, visible: false, protected: false })
+    Object.freeze({ key: "cashflow_engine", name: "Matriz_Cashflow", order: 15, profile: "cashflow_engine", tabColorKey: "log", headerTemplate: HEADER_TEMPLATES.NONE, bodyTemplate: BODY_TEMPLATES.DERIVED, visible: false, protected: false })
     // TODO: [POST-MVP] Extensibilidad de Usuario
     // Añadir aquí: Object.freeze({ key: "custom_kpis", name: "Mis KPIs", ... })
     // Esquema previsto: ["Activo", "Nombre del KPI", "Fórmula (Cálculo nativo)", "Formato", "Notas"]

@@ -166,6 +166,17 @@ const Core = (function() {
             ss.setNamedRange(metric.id, targetCell);
           });
         }
+
+        // Rangos con nombre para los ajustes fiscales que consumen fórmulas del Engine directamente.
+        const configDef = getSysSheet("config");
+        const configSheet = ss.getSheetByName(configDef.name);
+        if (configSheet) {
+          ["tax_corporate", "pending_iva", "pending_corporate_tax_base"].forEach(settingId => {
+            const rowIndex = SettingsLayout.findIndex(setting => setting.id === settingId);
+            if (rowIndex === -1) return;
+            ss.setNamedRange(`CFG_${settingId.toUpperCase()}`, configSheet.getRange(rowIndex + 2, 2));
+          });
+        }
       }
 
       // Limpieza en línea segura de salvavidas vacíos

@@ -341,6 +341,27 @@ const VisualCompiler = (function() {
     dateColumns.forEach(columnIndex => appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "date"));
     currencyColumns.forEach(columnIndex => appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "currency"));
     percentageColumns.forEach(columnIndex => appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "percentage"));
+
+    // Integridad de datos: columnas cuyo texto exacto alimenta fórmulas SUMIFS/SUMPRODUCT del Engine
+    // (Activo, Periodicidad, Mes 1er Cargo, Tipo de Flujo). Un error de tecleo aquí anularía en silencio
+    // esa fila en FCO/FCI/FCF/RUNWAY/Matriz_Cashflow, así que se restringen con desplegable en cualquier
+    // hoja que declare esa cabecera.
+    const RESTRICTED_COLUMN_OPTIONS = Object.freeze({
+      "Activo": ["SÍ", "NO"],
+      "Periodicidad": ["Mensual", "Trimestral", "Anual"],
+      "Mes 1er Cargo": ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
+      "Tipo de Flujo": ["Operativo", "Inversión", "Financiación"]
+    });
+
+    Object.keys(RESTRICTED_COLUMN_OPTIONS).forEach(headerName => {
+      const columnIndex = definition.headers.indexOf(headerName);
+      if (columnIndex === -1) return;
+      requests.push({ repeatCell: {
+        range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: columnIndex, endColumnIndex: columnIndex + 1 },
+        cell: { dataValidation: { condition: { type: "ONE_OF_LIST", values: RESTRICTED_COLUMN_OPTIONS[headerName].map(option => ({ userEnteredValue: option })) }, strict: true, showCustomUi: true } },
+        fields: "dataValidation"
+      } });
+    });
   }
 
   function appendSeededFormatRequest_(requests, sheetId, startRowIndex, endRowIndex, columnIndex, format) {

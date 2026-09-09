@@ -243,6 +243,26 @@ const UiActions = (function() {
     });
   }
 
+  /** Rellena por palabras clave el Tipo de Flujo de las filas en blanco de Gastos/Ingresos Fijos. */
+  function classifyFlowTypes() {
+    if (!Core.isSystemInstalled()) {
+      showInfo(UiText.dialogs.nothingToResetTitle, UiText.dialogs.nothingToResetMessage);
+      return false;
+    }
+
+    const result = CashflowMatrix.classifyFlowTypes(SpreadsheetApp.getActiveSpreadsheet());
+    const details = result.gastos.details.concat(result.ingresos.details);
+
+    if (details.length === 0) {
+      showInfo(UiText.dialogs.classifyFlowTypesTitle, UiText.dialogs.classifyFlowTypesNothingToDo);
+      return true;
+    }
+
+    showInfo(UiText.dialogs.classifyFlowTypesTitle, UiText.format(UiText.dialogs.classifyFlowTypesDone, { count: details.length, details: details.join("\n") }));
+    DashboardCore.refreshDashboard();
+    return true;
+  }
+
   // Revelamos la API pública de UiActions
   return Object.freeze({
     installSystem,
@@ -251,6 +271,7 @@ const UiActions = (function() {
     syncProvider,
     resetData,
     uninstallSystem,
+    classifyFlowTypes,
     confirm,
     showInfo,
     selectProvider
@@ -276,6 +297,7 @@ function uiReconfigureSystem() { return UiActions.reconfigureSystem(); }
 function uiSyncProvider() { return UiActions.syncProvider(); }
 function uiResetData() { return UiActions.resetData(); }
 function uiUninstallSystem() { return UiActions.uninstallSystem(); }
+function uiClassifyFlowTypes() { return UiActions.classifyFlowTypes(); }
 
 // Delegados para uso cruzado en 51_Installation.js (Compatibilidad)
 function uiConfirm(title, prompt) { return UiActions.confirm(title, prompt); }

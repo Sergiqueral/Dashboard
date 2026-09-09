@@ -30,11 +30,11 @@ const SystemDefinitions = (function() {
       ["", "", "", "TOTALES VISIBLES:", "=SUBTOTAL(109;E3:E)", "=SUBTOTAL(109;F3:F)", "=SUBTOTAL(109;G3:G)", "", "", "", "", "", "", ""],
       ["ID registro", "Referencia", "Fecha documento", "Concepto", "Base", "IVA", "Total", "Fecha pago", "Vencimiento", "Pagado", "Tercero", "Categoria", "Estado", "Proveedor"]
     ]),
-    fixed_expenses: Object.freeze(["Activo", "Concepto", "Categoría", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Pago", "Descripción", "Notas Internas"]),
-    recurring_income: Object.freeze(["Activo", "Concepto", "Categoría", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Cobro", "Descripción", "Notas Internas"]),
+    fixed_expenses: Object.freeze(["Activo", "Concepto", "Categoría", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Pago", "Descripción", "Notas Internas", "Tipo de Flujo"]),
+    recurring_income: Object.freeze(["Activo", "Concepto", "Categoría", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Cobro", "Descripción", "Notas Internas", "Tipo de Flujo"]),
     banks: Object.freeze(["Nombre", "IBAN", "Saldo Inicial", "Uso", "Notas"]),
     team: Object.freeze(["Nombre", "Fecha Alta", "Bruto Mensual", "% SS Empresa", "Coste Mensual", "Provisión Despido", "Notas"]),
-    balance_adjustments: Object.freeze(["Fecha", "Concepto", "Importe", "Categoría", "Notas"]),
+    balance_adjustments: Object.freeze(["Fecha", "Concepto", "Importe", "Categoría", "Notas", "Tipo de Flujo"]),
     inventory: Object.freeze(["Fecha Cierre", "Valor Contable", "Ajuste", "Método", "Notas"]),
     engine: Object.freeze(["ID Métrica", "Descripción", "Valor Calculado"]),
     dashboard: Object.freeze([]),
@@ -43,11 +43,11 @@ const SystemDefinitions = (function() {
 
   const SYSTEM_COLUMN_WIDTHS = Object.freeze({
     config: Object.freeze({ "Parámetro": 220, "Valor": 250, "Descripción": 400 }),
-    fixed_expenses: Object.freeze({ Activo: 70, Concepto: 200, "Categoría": 160, Tercero: 180, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 100, "Importe Base": 110, "% IVA": 80, "% Ret. IRPF": 100, "Importe Total": 120, "Forma de Pago": 150, "Descripción": 250, "Notas Internas": 250 }),
-    recurring_income: Object.freeze({ Activo: 70, Concepto: 200, "Categoría": 160, Tercero: 180, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 100, "Importe Base": 110, "% IVA": 80, "% Ret. IRPF": 100, "Importe Total": 120, "Forma de Cobro": 150, "Descripción": 250, "Notas Internas": 250 }),
+    fixed_expenses: Object.freeze({ Activo: 70, Concepto: 200, "Categoría": 160, Tercero: 180, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 100, "Importe Base": 110, "% IVA": 80, "% Ret. IRPF": 100, "Importe Total": 120, "Forma de Pago": 150, "Descripción": 250, "Notas Internas": 250, "Tipo de Flujo": 130 }),
+    recurring_income: Object.freeze({ Activo: 70, Concepto: 200, "Categoría": 160, Tercero: 180, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 100, "Importe Base": 110, "% IVA": 80, "% Ret. IRPF": 100, "Importe Total": 120, "Forma de Cobro": 150, "Descripción": 250, "Notas Internas": 250, "Tipo de Flujo": 130 }),
     banks: Object.freeze({ Nombre: 200, IBAN: 220, "Saldo Inicial": 120, Uso: 200, Notas: 300 }),
     team: Object.freeze({ Nombre: 200, "Fecha Alta": 110, "Bruto Mensual": 120, "% SS Empresa": 100, "Coste Mensual": 120, "Provisión Despido": 140, Notas: 300 }),
-    balance_adjustments: Object.freeze({ Fecha: 110, Concepto: 200, Importe: 120, "Categoría": 160, Notas: 300 }),
+    balance_adjustments: Object.freeze({ Fecha: 110, Concepto: 200, Importe: 120, "Categoría": 160, Notas: 300, "Tipo de Flujo": 130 }),
     inventory: Object.freeze({ "Fecha Cierre": 110, "Valor Contable": 120, Ajuste: 120, Método: 140, Notas: 300 }),
     engine: Object.freeze({ "ID Métrica": 200, "Descripción": 300, "Valor Calculado": 150 }),
     data: Object.freeze({ "ID registro": 110, Referencia: 120, "Fecha documento": 110, Concepto: 220, Base: 100, IVA: 100, Total: 100, "Fecha pago": 110, Vencimiento: 110, Pagado: 90, Tercero: 180, Categoria: 140, Estado: 110, Proveedor: 160 }),
@@ -72,6 +72,8 @@ const SystemDefinitions = (function() {
     balance_adjustments: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.balance_adjustments, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.balance_adjustments.length }),
     inventory: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.inventory, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.inventory.length }),
     engine: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.engine, format: "config", gridlines: true, formats: [], rows: 50, columns: 3 }),
+    // Matriz mensual (1 columna de etiqueta + 5 meses atrás + actual + 4 futuros = 11 columnas)
+    cashflow_engine: Object.freeze({ headers: Object.freeze([]), format: "config", gridlines: true, formats: [], rows: 20, columns: 11 }),
     log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [], rows: 10, columns: SYSTEM_HEADER_SCHEMAS.log.length })
   });
 

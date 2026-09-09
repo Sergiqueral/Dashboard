@@ -46,6 +46,7 @@ const DashboardCore = (function() {
     if (!dashboard) throw new Error(`No se pudo resolver la hoja ${CONFIG.sheets.dashboard}.`);
 
     invCache();
+    CashflowMatrix.build(ss);
 
     const sheetId = dashboard.getSheetId();
     const maxRows = dashboard.getMaxRows();
@@ -247,11 +248,20 @@ const DashboardCore = (function() {
     const trafficLight = Styles.dashboard.trafficLight;
     const dangerLimit = dangerThreshold === undefined ? threshold : dangerThreshold;
 
-    conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(dangerLimit).setBackground(trafficLight.danger.background).setFontColor(trafficLight.danger.foreground).setRanges([range]).build());
-    if (dangerLimit < threshold) {
-      conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberBetween(dangerLimit, threshold).setBackground(trafficLight.warning.background).setFontColor(trafficLight.warning.foreground).setRanges([range]).build());
+    if (widget.invertColorLogic) {
+      // Semántica invertida: valores más BAJOS son mejores (ej. morosidad, deuda vencida).
+      conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThan(dangerLimit).setBackground(trafficLight.danger.background).setFontColor(trafficLight.danger.foreground).setRanges([range]).build());
+      if (threshold < dangerLimit) {
+        conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberBetween(threshold, dangerLimit).setBackground(trafficLight.warning.background).setFontColor(trafficLight.warning.foreground).setRanges([range]).build());
+      }
+      conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberLessThanOrEqualTo(threshold).setBackground(trafficLight.success.background).setFontColor(trafficLight.success.foreground).setRanges([range]).build());
+    } else {
+      conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(dangerLimit).setBackground(trafficLight.danger.background).setFontColor(trafficLight.danger.foreground).setRanges([range]).build());
+      if (dangerLimit < threshold) {
+        conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberBetween(dangerLimit, threshold).setBackground(trafficLight.warning.background).setFontColor(trafficLight.warning.foreground).setRanges([range]).build());
+      }
+      conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThanOrEqualTo(threshold).setBackground(trafficLight.success.background).setFontColor(trafficLight.success.foreground).setRanges([range]).build());
     }
-    conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThanOrEqualTo(threshold).setBackground(trafficLight.success.background).setFontColor(trafficLight.success.foreground).setRanges([range]).build());
   }
 
   function getDashboardDataListRows_(ss, widget, getSysSheetFn) {
@@ -442,3 +452,6 @@ const DashboardCore = (function() {
     refreshDashboard
   });
 })();
+
+/** Puente global: Google Sheets requiere que los handlers de menú vivan en el ámbito global. */
+function refreshDashboard() { return DashboardCore.refreshDashboard(); }
