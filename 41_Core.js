@@ -174,7 +174,14 @@ const Core = (function() {
 
           engineMetrics.forEach((metric, index) => {
             const localizedFormula = localizeEngineFormula_(metric.formula, locale);
-            engineSheet.getRange(index + 2, 3).setFormula(localizedFormula);
+            const targetCell = engineSheet.getRange(index + 2, 3);
+
+            // Inyectamos la fórmula
+            targetCell.setFormula(localizedFormula);
+
+            // SOLUCIÓN DEFINITIVA: Asignación nativa de Rangos con Nombre
+            // setNamedRange hace Upsert automático (Crea o Actualiza) sin fallar
+            ss.setNamedRange(metric.id, targetCell);
           });
         }
       }
