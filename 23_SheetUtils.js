@@ -31,11 +31,7 @@ const SheetUtils = (function() {
    * @throws {Error} Si la plantilla solicitada no existe.
    */
   function getHeaderTemplate(key) {
-    const templates = typeof SystemDefinitions !== "undefined" && SystemDefinitions.headerTemplates
-      ? SystemDefinitions.headerTemplates
-      : (typeof SYSTEM_HEADER_TEMPLATES !== "undefined" ? SYSTEM_HEADER_TEMPLATES : {});
-
-    const template = templates[key || "none"];
+    const template = SystemDefinitions.headerTemplates[key || "none"];
     if (!template) throw new Error(`Plantilla de cabecera no declarada: ${key}.`);
 
     return template;
@@ -60,85 +56,6 @@ const SheetUtils = (function() {
     // Obtenemos los valores visuales (DisplayValues) para asegurar una comparación de texto exacta
     const current = sheet.getRange(1, 1, template.headerRows, expected[0].length).getDisplayValues();
     return JSON.stringify(current) === JSON.stringify(expected);
-  }
-
-  /**
-   * Recorta (elimina) las filas y columnas sobrantes de una hoja para ajustarla a las dimensiones exactas definidas.
-   * Se ejecuta mediante SpreadsheetApp clásico.
-   *
-   * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet - La hoja a recortar.
-   * @param {Object} definition - La definición de la hoja con sus dimensiones (rows, columns).
-   */
-  function trimSheetToSize(sheet, definition) {
-    const targetColumns = Math.max(definition.columns, sheet.getLastColumn());
-    const currentMaxColumns = sheet.getMaxColumns();
-
-    if (currentMaxColumns > targetColumns) {
-      sheet.deleteColumns(targetColumns + 1, currentMaxColumns - targetColumns);
-    }
-
-    if ((definition.formats || []).length === 0) {
-      const targetRows = Math.max(definition.rows, sheet.getLastRow());
-      const currentMaxRows = sheet.getMaxRows();
-      if (currentMaxRows > targetRows) {
-        sheet.deleteRows(targetRows + 1, currentMaxRows - targetRows);
-      }
-    }
-  }
-
-  /**
-   * Mueve físicamente una pestaña a la posición (índice) que especifica su definición.
-   *
-   * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet - La hoja a mover.
-   * @param {Object} definition - La definición de la hoja con su propiedad `order`.
-   * @return {GoogleAppsScript.Spreadsheet.Sheet} La hoja reordenada (permite encadenamiento).
-   */
-  function applyConfiguredPosition(sheet, definition) {
-    if (!definition.order || typeof sheet.getParent !== "function") return sheet;
-
-    const currentIndex = sheet.getIndex();
-    if (currentIndex === definition.order) return sheet;
-
-    const spreadsheet = sheet.getParent();
-    const activeSheet = spreadsheet.getActiveSheet();
-
-    spreadsheet.setActiveSheet(sheet);
-    spreadsheet.moveActiveSheet(definition.order);
-
-    // Restauramos el foco a la hoja original si no era la actual
-    if (activeSheet && activeSheet.getSheetId() !== sheet.getSheetId()) {
-      spreadsheet.setActiveSheet(activeSheet);
-    }
-
-    return sheet;
-  }
-
-  /**
-   * Aplica los formatos numéricos y de fecha a las columnas definidas.
-   *
-   * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet - La hoja a formatear.
-   * @param {Object} definition - La definición con los formatos.
-   * @return {GoogleAppsScript.Spreadsheet.Sheet} La hoja modificada.
-   */
-  function applyConfiguredFormats(sheet, definition) {
-    const template = getHeaderTemplate(definition.headerTemplate);
-    if (!definition.headers || definition.headers.length === 0) return sheet;
-
-    const headers = Array.isArray(definition.headers[0]) ? definition.headers[definition.headers.length - 1] : definition.headers;
-    const rowCount = Math.max(sheet.getMaxRows() - template.dataStartRow + 1, 1);
-
-    (definition.formats || []).forEach(format => {
-      const ranges = format.headers
-        .map(header => headers.indexOf(header) + 1)
-        .filter(column => column > 0)
-        .map(column => sheet.getRange(template.dataStartRow, column, rowCount, 1).getA1Notation());
-
-      if (ranges.length > 0) {
-        sheet.getRangeList(ranges).setNumberFormat(format.pattern);
-      }
-    });
-
-    return sheet;
   }
 
   /**
@@ -168,54 +85,46 @@ const SheetUtils = (function() {
       range.setValues(expected);
     }
 
-    // Resolución segura de la función de estilos
-    const styleApplier = typeof Styles !== "undefined" && Styles.applyHeaderStyle
-      ? Styles.applyHeaderStyle
-      : (typeof applyHeaderStyle !== "undefined" ? applyHeaderStyle : () => {});
-
-    styleApplier(range, definition.format, template.colorFromTab ? definition.tabColor : undefined);
+    Styles.applyHeaderStyle(range, definition.format, template.colorFromTab ? definition.tabColor : undefined);
 
     sheet.setFrozenRows(template.frozenRows);
     return sheet;
   }
 
   /**
-   * Ajusta el ancho de cada columna basándose en el catálogo de anchos por defecto de la aplicación.
-   *
-   * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet - La hoja de trabajo.
-   * @param {Object} definition - La definición que indica el perfil (profile) de la hoja.
-   * @return {GoogleAppsScript.Spreadsheet.Sheet} La hoja modificada.
+   * Traduce un identificador de formato declarativo (ej. "currency") al objeto numberFormat de Sheets API.
+   * Centralizado aquí porque tanto el compilador visual como el dashboard lo necesitan.
+   * @param {string} format - Identificador declarativo del formato.
+   * @return {Object} Objeto { type, pattern } compatible con userEnteredFormat.numberFormat.
    */
-  function applyConfiguredColumnWidths(sheet, definition) {
-    // Resolutor de dependencias seguro
-    const widthsMap = typeof SystemDefinitions !== "undefined" && SystemDefinitions.columnWidths
-      ? SystemDefinitions.columnWidths
-      : (typeof SYSTEM_COLUMN_WIDTHS !== "undefined" ? SYSTEM_COLUMN_WIDTHS : {});
+  function getSettingNumberFormat(format) {
+    if (format === "date") return { type: "DATE", pattern: "dd/mm/yyyy" };
+    if (format === "percentage") return { type: "PERCENT", pattern: "0.00%" };
+    if (format === "currency") return { type: "CURRENCY", pattern: "#,##0.00 €" };
+    return { type: "NUMBER", pattern: "#,##0.00" };
+  }
 
-    const widths = widthsMap[definition.profile] || {};
-
-    if (!definition.headers || definition.headers.length === 0) return sheet;
-
-    const headers = Array.isArray(definition.headers[0]) ? definition.headers[definition.headers.length - 1] : definition.headers;
-
-    headers.forEach((header, index) => {
-      if (widths[header]) {
-        sheet.setColumnWidth(index + 1, widths[header]);
-      }
-    });
-
-    return sheet;
+  /**
+   * Adapta los separadores de argumentos de una fórmula (coma -> punto y coma) para locales españoles.
+   * @param {string} formula - Fórmula en sintaxis con comas.
+   * @param {string} locale - Locale del libro (ej. "es_ES").
+   * @return {string} Fórmula localizada.
+   */
+  function localizeFormula(formula, locale) {
+    if (!String(locale || "").toLowerCase().startsWith("es")) return formula;
+    return formula.split('"').map((segment, index) => {
+      if (index % 2 === 1) return segment;
+      return segment.replace(/,/g, ";");
+    }).join('"');
   }
 
   // Revelamos únicamente el contrato público del módulo
   return Object.freeze({
     hexToColor,
     isConfiguredSheet,
-    trimSheetToSize,
     getHeaderTemplate,
-    applyConfiguredPosition,
-    applyConfiguredFormats,
     applyConfiguredHeader,
-    applyConfiguredColumnWidths
+    getSettingNumberFormat,
+    localizeFormula
   });
 })();

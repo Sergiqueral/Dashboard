@@ -18,7 +18,7 @@ const ExecutionBudget = (function() {
    */
   function enforce(startedAt, deadlineMs, projectedDelayMs = 0) {
     if (Date.now() - startedAt + projectedDelayMs >= deadlineMs) {
-      throw new Error('Se agotó el presupuesto de tiempo de ejecución del sistema. Por favor, intenta procesar un rango de fechas menor.');
+      throw new SystemError('Se agotó el presupuesto de tiempo de ejecución del sistema. Por favor, intenta procesar un rango de fechas menor.', ErrorCodes.TIMEOUT);
     }
   }
 

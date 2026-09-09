@@ -17,10 +17,7 @@ const Calculators = (function() {
    * @return {Object} Diccionario con { base, tax, total } matemáticamente correctos.
    */
   function calculateCanonicalFinancials(rawTotal, rawTax, kind) {
-    // RESOLUTOR DE DEPENDENCIAS: Usamos el módulo Converters refactorizado si existe.
-    const normalizeNum = typeof Converters !== "undefined" && Converters.normalizeNumber
-      ? Converters.normalizeNumber
-      : normalizeNumber; // Fallback temporal por si el orden de carga falla
+    const normalizeNum = Converters.normalizeNumber;
 
     let total = normalizeNum(rawTotal, 0);
     // Asumimos que los "gastos" (expenses) puros no desgranan IVA en este sistema

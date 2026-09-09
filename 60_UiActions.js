@@ -47,6 +47,20 @@ const UiActions = (function() {
     if (ui) ui.alert(title, message, ui.ButtonSet.OK);
   }
 
+  /** Traduce el código de un SystemError a un título de diálogo comprensible. Sin código, usa un título genérico. */
+  function describeErrorTitle_(error) {
+    const titlesByCode = {
+      [ErrorCodes.AUTH]: "Acceso denegado",
+      [ErrorCodes.RATE_LIMIT]: "Límite de la API alcanzado",
+      [ErrorCodes.SERVER]: "El proveedor no responde",
+      [ErrorCodes.NETWORK]: "Error de conexión",
+      [ErrorCodes.TIMEOUT]: "Tiempo de ejecución agotado",
+      [ErrorCodes.VALIDATION]: "Datos inesperados del proveedor",
+      [ErrorCodes.ROLLBACK_FAILED]: "Error crítico: revisa los datos manualmente"
+    };
+    return titlesByCode[error && error.code] || "Error de sincronización";
+  }
+
   /** Muestra un cuadro de diálogo solicitando texto al usuario. */
   function askText(title, prompt) {
     const ui = getSafeUi();
@@ -91,12 +105,9 @@ const UiActions = (function() {
 
     if (!response || response.getSelectedButton() !== ui.Button.OK) return false;
 
-    const expectedPassword = SystemProperties.get(
-      Security.settings.superadminPasswordProperty,
-      Security.settings.defaultSuperadminPassword
-    );
+    const expectedPassword = SystemProperties.get(Security.settings.superadminPasswordProperty);
 
-    if (response.getResponseText() !== expectedPassword) {
+    if (!expectedPassword || response.getResponseText() !== expectedPassword) {
       showInfo(UiText.dialogs.accessDeniedTitle, UiText.dialogs.accessDeniedMessage);
       return false;
     }
@@ -140,11 +151,31 @@ const UiActions = (function() {
       return false;
     }
 
-    return requireSuperadmin(() => {
-      const isDone = Installation.performInstallation("INSTALL");
-      if (isDone) triggerMenuRebuild();
-      return isDone;
-    });
+    const ui = getSafeUi();
+    if (!ui) return false;
+
+    const response = askText(UiText.dialogs.setPasswordTitle, UiText.dialogs.setPasswordPrompt);
+    if (!response || response.getSelectedButton() !== ui.Button.OK) return false;
+
+    const newPassword = response.getResponseText().trim();
+    if (!newPassword) {
+      showInfo(UiText.dialogs.accessDeniedTitle, UiText.dialogs.setPasswordEmpty);
+      return false;
+    }
+
+    const confirmation = askText(UiText.dialogs.confirmPasswordTitle, UiText.dialogs.confirmPasswordPrompt);
+    if (!confirmation || confirmation.getSelectedButton() !== ui.Button.OK) return false;
+
+    if (confirmation.getResponseText().trim() !== newPassword) {
+      showInfo(UiText.dialogs.accessDeniedTitle, UiText.dialogs.passwordMismatch);
+      return false;
+    }
+
+    SystemProperties.set({ [Security.settings.superadminPasswordProperty]: newPassword });
+
+    const isDone = Installation.performInstallation("INSTALL");
+    if (isDone) triggerMenuRebuild();
+    return isDone;
   }
 
   function repairSystem() {
@@ -174,7 +205,7 @@ const UiActions = (function() {
       return prepared;
 
     } catch (error) {
-      showInfo("Error de sincronización", error.message);
+      showInfo(describeErrorTitle_(error), error.message);
       return false;
     }
   }

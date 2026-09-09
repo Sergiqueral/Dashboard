@@ -41,6 +41,19 @@ const UiText = (function() {
       authorizationPrompt: "{action}",
       accessDeniedTitle: "Acceso denegado",
       accessDeniedMessage: "La contraseña introducida no es correcta.",
+      setPasswordTitle: "🔒 Crear contraseña de superadmin",
+      setPasswordPrompt: "Antes de instalar, define la contraseña que protegerá las acciones administrativas (reparar, reconfigurar, borrar datos, desinstalar).",
+      setPasswordEmpty: "La contraseña no puede estar vacía. Instalación cancelada.",
+      confirmPasswordTitle: "🔒 Confirmar contraseña",
+      confirmPasswordPrompt: "Vuelve a escribir la misma contraseña para confirmarla.",
+      passwordMismatch: "Las dos contraseñas no coinciden. Instalación cancelada.",
+
+      // Sincronización inicial (tras instalar/reparar)
+      initialSyncQuestion: "¿Quieres sincronizar ahora con {provider} para descargar los datos?",
+      initialSyncDoneTitle: "Sincronización completada",
+      initialSyncDoneMessage: "{records} registros importados desde {provider}.",
+      initialSyncFailedTitle: "Sincronización pendiente",
+      initialSyncFailedMessage: "La instalación finalizó correctamente, pero la sincronización falló: {error}. Puedes reintentarla desde el menú.",
 
       // Limpieza de datos
       resetTitle: "⚠️ BORRAR DATOS",

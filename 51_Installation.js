@@ -79,10 +79,8 @@ const Installation = (function() {
       Core.cleanupBlankExternalSheets();
       const t2 = Date.now();
 
-      const t3 = Date.now();
-
       DashboardCore.refreshDashboard();
-      const t4 = Date.now();
+      const t3 = Date.now();
 
       // Aplicar candados al final de todas las escrituras
       applySheetPolicy();
@@ -91,10 +89,24 @@ const Installation = (function() {
       const dashboardSheet = preparedSpreadsheet.getSheetByName(CONFIG.sheets.dashboard);
       if (dashboardSheet) ss.setActiveSheet(dashboardSheet);
 
-      const breakdown = `1. removeProtections: ${t1 - t0}ms | 2. ensureSheets+policy: ${t2 - t1}ms | 3. populate: ${t3 - t2}ms | 4. refreshDashboard: ${t4 - t3}ms`;
-      Storage.log("OK", actionLabel, 0, t4 - machineStartedAt, breakdown);
+      const breakdown = `1. removeProtections: ${t1 - t0}ms | 2. ensureSheets+populate: ${t2 - t1}ms | 3. refreshDashboard: ${t3 - t2}ms`;
+      Storage.log("OK", actionLabel, 0, t3 - machineStartedAt, breakdown);
 
-      showInfo(`${actionLabel} completada`, `Proveedor validado: ${provider.label}. El sistema está listo para sincronizar.`);
+      // La sincronización es una operación aparte: si falla, no debe deshacer la instalación ya completada.
+      const wantsSync = confirm(
+        `${actionLabel} completada`,
+        `Proveedor validado: ${provider.label}.\n\n${UiText.format(UiText.dialogs.initialSyncQuestion, { provider: provider.label })}`
+      );
+
+      if (wantsSync) {
+        try {
+          const prepared = SyncGateway.runSynchronizedSync(provider, credentials);
+          showInfo(UiText.dialogs.initialSyncDoneTitle, UiText.format(UiText.dialogs.initialSyncDoneMessage, { records: prepared.totalRecords, provider: provider.label }));
+        } catch (syncError) {
+          showInfo(UiText.dialogs.initialSyncFailedTitle, UiText.format(UiText.dialogs.initialSyncFailedMessage, { error: syncError.message }));
+        }
+      }
+
       return true;
 
     } catch (error) {

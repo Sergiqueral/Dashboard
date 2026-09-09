@@ -30,7 +30,9 @@ const SettingsReader = (function() {
   function getSettings() {
     if (_settingsCache) return _settingsCache;
 
-    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    // Reabrimos por ID: las hojas creadas vía Advanced Sheets Service (batchUpdate)
+    // no siempre son visibles de inmediato para SpreadsheetApp en la misma ejecución.
+    const spreadsheet = SpreadsheetApp.openById(SpreadsheetApp.getActiveSpreadsheet().getId());
     const sheet = spreadsheet.getSheetByName(CONFIG.sheets.config);
     if (!sheet) throw new Error(`No existe la hoja de configuración ${CONFIG.sheets.config}.`);
 

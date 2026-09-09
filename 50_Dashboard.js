@@ -11,20 +11,19 @@
 const DashboardCore = (function() {
 
 
-  // Dependencias locales para evitar fallos si no están en el entorno global
+  // Nota: la implementación canónica vive en SheetUtils (23_SheetUtils.js) para evitar duplicación.
   function getSettingNumberFormat_(format) {
-    if (format === "date") return { type: "DATE", pattern: "dd/mm/yyyy" };
-    if (format === "percentage") return { type: "PERCENT", pattern: "0.00%" };
-    if (format === "currency") return { type: "CURRENCY", pattern: "#,##0.00 €" };
-    return { type: "NUMBER", pattern: "#,##0.00" };
+    return SheetUtils.getSettingNumberFormat(format);
   }
 
   function localizeFormula_(formula, locale) {
-    if (!String(locale || "").toLowerCase().startsWith("es")) return formula;
-    return formula.split('"').map((segment, index) => {
-      if (index % 2 === 1) return segment;
-      return segment.replace(/,/g, ";");
-    }).join('"');
+    return SheetUtils.localizeFormula(formula, locale);
+  }
+
+  /** Resuelve el valor de un umbral de KPI: o bien un ajuste dinámico (Key) o un literal fijo (Value). */
+  function resolveKpiThreshold_(getSettingFn, widget, prefix) {
+    if (widget[`${prefix}Key`]) return getSettingFn(widget[`${prefix}Key`]);
+    return widget[`${prefix}Value`];
   }
 
 
@@ -33,16 +32,14 @@ const DashboardCore = (function() {
    * Es un proceso "Stateless" (Sin Estado): borra todo y lo vuelve a pintar.
    */
   function refreshDashboard() {
-    // Resolutores de dependencias seguros
-    const ensureShts = typeof Core !== "undefined" ? Core.ensureSheets : ensureSheets;
-    const invCache = typeof SettingsReader !== "undefined" ? SettingsReader.invalidateCache : invalidateSettingsCache;
-    const getSysSheet = typeof SystemDefinitions !== "undefined" ? SystemDefinitions.getSystemSheetByKey : getSystemSheetByKey;
-    const hexColor = typeof SheetUtils !== "undefined" ? SheetUtils.hexToColor : hexToColor_;
-    const getLayout = typeof DashboardLayout !== "undefined" ? DashboardLayout.calculateLayout : calculateLayout;
+    const ensureShts = Core.ensureSheets;
+    const invCache = SettingsReader.invalidateCache;
+    const getSysSheet = SystemDefinitions.getSystemSheetByKey;
+    const hexColor = SheetUtils.hexToColor;
+    const getLayout = DashboardLayout.calculateLayout;
 
-    // Obtención de constantes usando dependencias o fallbacks
-    const widgetsDef = typeof DashboardLayout !== "undefined" ? DashboardLayout.widgets : DASHBOARD_WIDGETS;
-    const widgetTypes = typeof DashboardLayout !== "undefined" ? DashboardLayout.types : WIDGET_TYPES;
+    const widgetsDef = DashboardLayout.widgets;
+    const widgetTypes = DashboardLayout.types;
 
     const ss = ensureShts();
     const dashboard = ss.getSheetByName(CONFIG.sheets.dashboard);
@@ -98,18 +95,24 @@ const DashboardCore = (function() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    layout.forEach(widget => {
-      if (widget.type === widgetTypes.LAST_SYNC) appendLastSyncRequests_(requests, sheetId, widget, lastSyncFormula, hexColor);
-      else if (widget.type === widgetTypes.SECTION_TITLE) appendSectionTitleRequests_(requests, sheetId, widget, hexColor);
-      else if (widget.type === widgetTypes.KPI_CARD) appendKpiCardRequests_(requests, sheetId, widget, dashboard, conditionalRules, hexColor);
-      else if (widget.type === widgetTypes.MATRIX_GRID) appendMatrixGridRequests_(requests, sheetId, widget, ss, hexColor);
-      else if (widget.type === widgetTypes.DATA_LIST) {
+    // Mapa de despacho: añadir un widget nuevo solo requiere una entrada aquí, sin tocar el resto.
+    const widgetHandlers = {
+      [widgetTypes.LAST_SYNC]: widget => appendLastSyncRequests_(requests, sheetId, widget, lastSyncFormula, hexColor),
+      [widgetTypes.SECTION_TITLE]: widget => appendSectionTitleRequests_(requests, sheetId, widget, hexColor),
+      [widgetTypes.KPI_CARD]: widget => appendKpiCardRequests_(requests, sheetId, widget, dashboard, conditionalRules, hexColor),
+      [widgetTypes.MATRIX_GRID]: widget => appendMatrixGridRequests_(requests, sheetId, widget, ss, hexColor),
+      [widgetTypes.DATA_LIST]: widget => {
         if (!memoryCache[widget.sourceSheetKey]) {
           memoryCache[widget.sourceSheetKey] = getDashboardDataListRows_(ss, widget, getSysSheet);
         }
         const filteredRows = selectDashboardDataListRows_(memoryCache[widget.sourceSheetKey], widget.mode, today);
         appendDataListRequests_(requests, sheetId, widget, filteredRows, hexColor);
       }
+    };
+
+    layout.forEach(widget => {
+      const handler = widgetHandlers[widget.type];
+      if (handler) handler(widget);
     });
 
     // --------------------------------------------------------------------------
@@ -124,17 +127,23 @@ const DashboardCore = (function() {
 
   function getLastSuccessfulSync_(ss, getSysSheetFn) {
     const logSheet = ss.getSheetByName(getSysSheetFn("log").name);
-    if (!logSheet || logSheet.getLastRow() < 2) return null;
-    const rows = logSheet.getRange(2, 1, logSheet.getLastRow() - 1, 6).getValues();
-    return selectLastSuccessfulSync_(rows);
+    const lastRow = logSheet ? logSheet.getLastRow() : 0;
+    if (lastRow < 2) return null;
+
+    // No hace falta releer todo el histórico: solo buscamos la sincronización exitosa más reciente.
+    const MAX_LOOKBACK_ROWS = 200;
+    const rowCount = Math.min(lastRow - 1, MAX_LOOKBACK_ROWS);
+    const startRow = lastRow - rowCount + 1;
+    const rows = logSheet.getRange(startRow, 1, rowCount, 6).getValues();
+    return selectLastSuccessfulSync_(rows, startRow);
   }
 
-  function selectLastSuccessfulSync_(rows) {
+  function selectLastSuccessfulSync_(rows, startRow = 2) {
     for (let index = rows.length - 1; index >= 0; index--) {
       const [timestamp, result, action, , , details] = rows[index];
       if (result !== "OK" || typeof action !== "string" || !action.startsWith("Sincronización")) continue;
       const userMatch = String(details || "").match(/\|\s*User:\s*([^|\]\r\n]+)/);
-      return { row: index + 2, timestamp, user: userMatch ? userMatch[1].trim() : "Desconocido" };
+      return { row: startRow + index, timestamp, user: userMatch ? userMatch[1].trim() : "Desconocido" };
     }
     return null;
   }
@@ -195,7 +204,7 @@ const DashboardCore = (function() {
     const r1 = r0 + widget.height;
     const c1 = c0 + widget.width;
 
-    const engineMetrics = typeof Engine !== "undefined" ? Engine.metrics : ENGINE_METRICS;
+    const engineMetrics = Engine.metrics;
     const engineIndex = engineMetrics.findIndex(m => m.id === widget.metricId);
 
     if (engineIndex === -1) return;
@@ -229,14 +238,9 @@ const DashboardCore = (function() {
       fields: "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
     } });
 
-    const getSettingFn = typeof SettingsReader !== "undefined" ? SettingsReader.get : getSetting;
-    const resolveKpiThreshold_ = (wdgt, prefix) => {
-      if (wdgt[`${prefix}Key`]) return getSettingFn(wdgt[`${prefix}Key`]);
-      return wdgt[`${prefix}Value`];
-    };
-
-    const dangerThreshold = resolveKpiThreshold_(widget, "dangerThreshold");
-    const threshold = resolveKpiThreshold_(widget, "threshold");
+    const getSettingFn = SettingsReader.get;
+    const dangerThreshold = resolveKpiThreshold_(getSettingFn, widget, "dangerThreshold");
+    const threshold = resolveKpiThreshold_(getSettingFn, widget, "threshold");
     if (threshold === undefined || !dashboardSheet || !conditionalRules) return;
 
     const range = dashboardSheet.getRange(r0 + 2, c0 + 1, widget.height - 1, widget.width);

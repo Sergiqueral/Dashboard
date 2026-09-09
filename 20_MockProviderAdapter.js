@@ -14,10 +14,10 @@ const MockProvider = (function() {
   function fetchMockData_(credentials) {
     // --- SIMULADOR DE ERRORES ---
     if (credentials.apiKey === "error401") {
-      throw new Error("La petición HTTP respondió con estado 401. Unauthorized. API Key inválida o caducada.");
+      throw new SystemError("La petición HTTP respondió con estado 401. Unauthorized. API Key inválida o caducada.", ErrorCodes.AUTH, { status: 401 });
     }
     if (credentials.apiKey === "timeout") {
-      throw new Error("Se agotó el presupuesto de ejecución HTTP. El servidor del ERP no responde.");
+      throw new SystemError("Se agotó el presupuesto de ejecución HTTP. El servidor del ERP no responde.", ErrorCodes.TIMEOUT);
     }
 
     return {
@@ -45,10 +45,7 @@ const MockProvider = (function() {
    * PRIVADA: Traduce el payload del Mock al esquema canónico del sistema.
    */
   function translateMockRecord_(record, kind) {
-    // RESOLUTOR DE DEPENDENCIAS: Conectamos de forma segura con la Capa Anticorrupción
-    const buildRecord = typeof Converters !== "undefined" && Converters.buildCanonicalRecord
-      ? Converters.buildCanonicalRecord
-      : buildCanonicalRecord; // Fallback temporal por si el orden de carga falla
+    const buildRecord = Converters.buildCanonicalRecord;
 
     return buildRecord({
       id: record.id,

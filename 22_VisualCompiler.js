@@ -46,17 +46,14 @@ const VisualCompiler = (function() {
       };
 
     // Resolutor de dependencias: Llama a utilidades externas (23_SheetUtils)
-    const checkConfigured = typeof SheetUtils !== "undefined" ? SheetUtils.isConfiguredSheet : isConfiguredSheet;
+    const checkConfigured = SheetUtils.isConfiguredSheet;
 
     if (!created && !buildOptions.forceReconcile && checkConfigured(sheet, definition)) {
       ensureConfiguredSheetPolicy_(spreadsheet.getId(), sheet, definition, metadata, buildOptions.batchContext);
       return sheet;
     }
 
-    // Si el definition.builder es nulo (por orden de carga), usamos nuestra propia función
-    const builderFn = definition.builder || buildConfiguredSheet;
-
-    const requests = builderFn(sheet, definition, {
+    const requests = buildConfiguredSheet(sheet, definition, {
       created,
       forceReconcile: buildOptions.forceReconcile === true,
       seedConfig: buildOptions.seedConfig === true,
@@ -77,9 +74,8 @@ const VisualCompiler = (function() {
   function buildConfiguredSheet(sheet, definition) {
     const options = arguments[2] || {};
 
-    // Resolutor de dependencias (23_SheetUtils)
-    const getTemplate = typeof SheetUtils !== "undefined" ? SheetUtils.getHeaderTemplate : getHeaderTemplate;
-    const hexColor = typeof SheetUtils !== "undefined" ? SheetUtils.hexToColor : hexToColor_;
+    const getTemplate = SheetUtils.getHeaderTemplate;
+    const hexColor = SheetUtils.hexToColor;
 
     const template = getTemplate(definition.headerTemplate);
     const metadata = options.metadata || {};
@@ -155,8 +151,8 @@ const VisualCompiler = (function() {
 
   function ensureConfiguredSheetPolicy_(spreadsheetId, sheet, definition, metadata, batchContext) {
     const requests = [];
-    const hexColor = typeof SheetUtils !== "undefined" ? SheetUtils.hexToColor : hexToColor_;
-    const getTemplate = typeof SheetUtils !== "undefined" ? SheetUtils.getHeaderTemplate : getHeaderTemplate;
+    const hexColor = SheetUtils.hexToColor;
+    const getTemplate = SheetUtils.getHeaderTemplate;
 
     appendSheetPropertiesRequest_(requests, metadata.sheetId, definition, metadata.index, false, hexColor);
     appendSheetPolicyRequests_(requests, metadata.sheetId, definition, metadata, getTemplate(definition.headerTemplate));
@@ -192,9 +188,7 @@ const VisualCompiler = (function() {
   }
 
   function appendSheetPropertiesRequest_(requests, sheetId, definition, currentIndex, created, hexColor) {
-    // Resolutor seguro para frozenRows
-    const getTemplate = typeof SheetUtils !== "undefined" ? SheetUtils.getHeaderTemplate : getHeaderTemplate;
-    const frozenRows = getTemplate(definition.headerTemplate).frozenRows;
+    const frozenRows = SheetUtils.getHeaderTemplate(definition.headerTemplate).frozenRows;
 
     const properties = {
       index: Math.max(definition.order - 1, 0),
@@ -242,8 +236,7 @@ const VisualCompiler = (function() {
     if ((!created && !options.seedConfig && !options.forceReconcile) || definition.bodyTemplate !== "configuration") return;
 
     const startRowIndex = 1;
-    // Dependencia de SETTINGS_LAYOUT (se refactorizará después, lo asumimos disponible)
-    const layout = typeof SettingsLayout !== "undefined" ? SettingsLayout : SETTINGS_LAYOUT;
+    const layout = SettingsLayout;
     const endRowIndex = startRowIndex + layout.length;
     const wipeEndRow = Math.max(endRowIndex, definition.rows);
 
@@ -299,18 +292,7 @@ const VisualCompiler = (function() {
 
   function appendSeededTableRequests_(requests, sheetId, definition, created, options, hexColor) {
     if (!created || definition.bodyTemplate !== "seededTable") return;
-    let seeds = [];
-
-    // Dependencias globales de semillas que se refactorizarán luego
-    switch (definition.key) {
-      case "fixed_expenses": seeds = FIXED_EXPENSES_SEEDS; break;
-      case "recurring_income": seeds = RECURRING_INCOME_SEEDS; break;
-      case "banks": seeds = BANKS_SEEDS; break;
-      case "team": seeds = TEAM_SEEDS; break;
-      case "balance_adjustments": seeds = BALANCE_ADJUSTMENTS_SEEDS; break;
-      case "inventory": seeds = INVENTORY_SEEDS; break;
-      default: seeds = [];
-    }
+    const seeds = MasterSeeds[definition.key] || [];
 
     if (seeds.length === 0) return;
     const maxRows = Math.max((options && options.metadata && options.metadata.maxRows) || definition.rows, definition.rows);
@@ -371,7 +353,7 @@ const VisualCompiler = (function() {
   function appendEngineRequests_(requests, sheetId, definition, created, options, hexColor) {
     if ((!created && (!options || !options.forceReconcile)) || definition.bodyTemplate !== "engine") return;
 
-    const metrics = typeof Engine !== "undefined" ? Engine.metrics : ENGINE_METRICS;
+    const metrics = Engine.metrics;
 
     requests.push({ updateCells: {
       rows: metrics.map(metric => ({ values: [{ userEnteredValue: { stringValue: metric.id } }, { userEnteredValue: { stringValue: metric.label } }, { userEnteredValue: { stringValue: "" } }] })),
@@ -413,30 +395,44 @@ const VisualCompiler = (function() {
     ];
   }
 
+  // Nota: la implementación canónica vive en SheetUtils (23_SheetUtils.js) para evitar duplicación.
   function getSettingNumberFormat_(format) {
-    if (format === "date") return { type: "DATE", pattern: "dd/mm/yyyy" };
-    if (format === "percentage") return { type: "PERCENT", pattern: "0.00%" };
-    if (format === "currency") return { type: "CURRENCY", pattern: "#,##0.00 €" };
-    return { type: "NUMBER", pattern: "#,##0.00" };
+    return SheetUtils.getSettingNumberFormat(format);
   }
 
-  function appendFormatRequests_(requests, sheetId, definition, template, maxRows) {
+  /**
+   * BUILDER (regla de negocio: "qué" formatear): resuelve, para cada columna con datos,
+   * qué formato numérico le corresponde según el catálogo declarativo de la hoja.
+   * No conoce la Sheets API: solo devuelve intenciones { column, numberFormat }.
+   */
+  function resolveDataColumnFormats_(definition) {
     const headers = Array.isArray(definition.headers[0]) ? definition.headers[definition.headers.length - 1] : definition.headers;
-    (definition.formats || []).forEach(format => format.headers.forEach(header => {
-      const column = headers.indexOf(header);
-      if (column < 0) return;
+
+    return (definition.formats || []).reduce((resolved, format) => {
+      format.headers.forEach(header => {
+        const column = headers.indexOf(header);
+        if (column < 0) return;
+        resolved.push({ column, numberFormat: { type: format.type || "NUMBER", pattern: format.pattern } });
+      });
+      return resolved;
+    }, []);
+  }
+
+  /** PAINTER (presentación: "cómo" aplicarlo): traduce las intenciones resueltas a requests de Sheets API. */
+  function appendFormatRequests_(requests, sheetId, definition, template, maxRows) {
+    resolveDataColumnFormats_(definition).forEach(({ column, numberFormat }) => {
       requests.push({ repeatCell: {
         range: { sheetId, startRowIndex: template.dataStartRow - 1, endRowIndex: maxRows, startColumnIndex: column, endColumnIndex: column + 1 },
-        cell: { userEnteredFormat: { numberFormat: { type: format.pattern === Styles.format.date ? "DATE" : "NUMBER", pattern: format.pattern } } },
+        cell: { userEnteredFormat: { numberFormat } },
         fields: "userEnteredFormat.numberFormat"
       } });
-    }));
+    });
   }
 
   function appendColumnWidthRequests_(requests, sheetId, definition, template) {
     if (!definition.headers || definition.headers.length === 0) return;
 
-    const widths = typeof SystemDefinitions !== "undefined" ? SystemDefinitions.columnWidths[definition.profile] : (SYSTEM_COLUMN_WIDTHS[definition.profile] || {});
+    const widths = SystemDefinitions.columnWidths[definition.profile] || {};
     const headers = Array.isArray(definition.headers[0]) ? definition.headers[definition.headers.length - 1] : definition.headers;
     const filterPaddingPx = template.filter ? 32 : 0;
 

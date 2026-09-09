@@ -46,9 +46,7 @@ const SyncGateway = (function() {
         restoreDataSnapshot_(spreadsheet, snapshot);
         refreshDashboardFn();
       } catch (rollbackError) {
-        const critical = new Error(`Rollback incompleto: ${rollbackError.message}`);
-        critical.code = "PARTIAL_ROLLBACK";
-        critical.originalError = error.message;
+        const critical = new SystemError(`Rollback incompleto: ${rollbackError.message}`, ErrorCodes.ROLLBACK_FAILED, { originalError: error.message });
         throw critical;
       }
       throw error;
@@ -149,9 +147,9 @@ const SyncGateway = (function() {
       const logger = typeof Storage !== "undefined" ? Storage.log : log;
 
       // Funciones de core que aún no están refactorizadas
-      const removeProts = typeof Core !== "undefined" && Core.removeProtections ? Core.removeProtections : (typeof removeProtections !== "undefined" ? removeProtections : () => {});
+      const removeProts = typeof Installation !== "undefined" && Installation.removeProtections ? Installation.removeProtections : (typeof removeProtections !== "undefined" ? removeProtections : () => {});
       const ensureShts = typeof Core !== "undefined" && Core.ensureSheets ? Core.ensureSheets : (typeof ensureSheets !== "undefined" ? ensureSheets : () => {});
-      const applyPolicy = typeof Core !== "undefined" && Core.applySheetPolicy ? Core.applySheetPolicy : (typeof applySheetPolicy !== "undefined" ? applySheetPolicy : () => {});
+      const applyPolicy = typeof Installation !== "undefined" && Installation.applySheetPolicy ? Installation.applySheetPolicy : (typeof applySheetPolicy !== "undefined" ? applySheetPolicy : () => {});
 
       // Envolvemos todo en nuestro soldado de concurrencia
       return withLock(1000, () => {

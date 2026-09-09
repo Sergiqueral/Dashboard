@@ -19,12 +19,7 @@ const DocumentLock = (function() {
     const lock = LockService.getDocumentLock();
 
     if (!lock.tryLock(timeoutMs)) {
-      // RESOLUTOR DE DEPENDENCIAS: Usamos el módulo UiText que refactorizamos en 01_UiText.js
-      const message = typeof UiText !== "undefined" && UiText.errors && UiText.errors.syncInProgress
-        ? UiText.errors.syncInProgress
-        : "El sistema está ocupado. Inténtalo de nuevo en unos segundos.";
-
-      throw new Error(message);
+      throw new Error(UiText.errors.syncInProgress);
     }
 
     try {

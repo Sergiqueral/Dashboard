@@ -7,26 +7,12 @@
 
 const Storage = (function() {
 
-  // Dependencias dinámicas (Lazy Loading) resueltas de forma segura
-  const resolveDefinition = (key) => typeof SystemDefinitions !== "undefined"
-    ? SystemDefinitions.getSystemSheetByKey(key)
-    : getSystemSheetByKey(key);
-
-  const resolveHeaders = () => typeof SystemDefinitions !== "undefined"
-    ? SystemDefinitions.getSystemDataHeaders()
-    : getSystemDataHeaders();
-
-  const resolveTemplate = (templateKey) => typeof SheetUtils !== "undefined"
-    ? SheetUtils.getHeaderTemplate(templateKey)
-    : getHeaderTemplate(templateKey);
-
-  const resolveLogMappings = () => typeof SystemDefinitions !== "undefined"
-    ? SystemDefinitions.mappings.log
-    : LOG_FIELD_MAPPINGS;
-
-  const resolveSysProperty = (key, fallback) => typeof SystemProperties !== "undefined"
-    ? SystemProperties.get(key, fallback)
-    : getSysProperty(key, fallback);
+  // Accesos directos a los módulos de los que depende (siempre cargados en Apps Script)
+  const resolveDefinition = (key) => SystemDefinitions.getSystemSheetByKey(key);
+  const resolveHeaders = () => SystemDefinitions.getSystemDataHeaders();
+  const resolveTemplate = (templateKey) => SheetUtils.getHeaderTemplate(templateKey);
+  const resolveLogMappings = () => SystemDefinitions.mappings.log;
+  const resolveSysProperty = (key, fallback) => SystemProperties.get(key, fallback);
 
   /**
    * Reemplaza las filas de datos de las colecciones financieras de forma segura, sin tocar las cabeceras.
@@ -88,7 +74,7 @@ const Storage = (function() {
       }
 
       if (sheet.getLastRow() === 0) {
-        const headerEnsurer = typeof ensureDataHeader !== "undefined" ? ensureDataHeader : () => {}; // Fallback seguro
+        const headerEnsurer = typeof Core !== "undefined" && Core.ensureDataHeader ? Core.ensureDataHeader : () => {};
         headerEnsurer(sheet, definition);
       }
 

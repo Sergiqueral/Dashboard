@@ -11,8 +11,7 @@ const Security = (function() {
    * Configuración general de seguridad (nombres de propiedades y valores por defecto).
    */
   const SETTINGS = Object.freeze({
-    superadminPasswordProperty: "SUPERADMIN_PASSWORD",
-    defaultSuperadminPassword: "0000"
+    superadminPasswordProperty: "SUPERADMIN_PASSWORD"
   });
 
   /**

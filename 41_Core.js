@@ -12,17 +12,10 @@ const Core = (function() {
 
   /**
    * PRIVADA: Localiza las fórmulas del motor según el idioma del libro.
+   * Nota: la implementación canónica vive en SheetUtils (23_SheetUtils.js) para evitar duplicación.
    */
   function localizeEngineFormula_(formula, locale) {
-    if (!String(locale || "").toLowerCase().startsWith("es")) return formula;
-
-    return formula
-      .split('"')
-      .map((segment, index) => {
-        if (index % 2 === 1) return segment;
-        return segment.replace(/,/g, ";");
-      })
-      .join('"');
+    return SheetUtils.localizeFormula(formula, locale);
   }
 
   /**
@@ -56,18 +49,7 @@ const Core = (function() {
      * @return {boolean} True si el sistema está instalado y listo para operar.
      */
     isSystemInstalled: function() {
-      // Resolución de dependencia segura hacia SystemProperties
-      const hasProp = typeof SystemProperties !== "undefined" ? SystemProperties.has : hasSysProperty;
-      return hasProp(CONFIG.activeProviderProperty);
-    },
-
-    /**
-     * Comprueba si existen restos de hojas o un estado de instalación incompleto.
-     * @return {boolean} True si hay hojas gestionadas en el libro.
-     */
-    hasSystemSheets: function() {
-      const managedNames = Object.values(CONFIG.sheets).filter(name => name !== CONFIG.sheets.log);
-      return SpreadsheetApp.getActiveSpreadsheet().getSheets().some(sheet => managedNames.includes(sheet.getName()));
+      return SystemProperties.has(CONFIG.activeProviderProperty);
     },
 
     /**
@@ -142,12 +124,12 @@ const Core = (function() {
       if (_sheetsEnsuredThisRun && !forceReconcile) return SpreadsheetApp.openById(ss.getId());
 
       // Resolutores de dependencias
-      const validateCat = typeof SystemDefinitions !== "undefined" ? SystemDefinitions.validate : validateSystemCatalog;
-      const getDefs = typeof SystemDefinitions !== "undefined" ? SystemDefinitions.getSystemSheetDefinitions : getSystemSheetDefinitions;
-      const ensureSysSheet = typeof VisualCompiler !== "undefined" ? VisualCompiler.ensureSystemSheet : ensureSystemSheet;
-      const getSysSheet = typeof SystemDefinitions !== "undefined" ? SystemDefinitions.getSystemSheetByKey : getSystemSheetByKey;
-      const engineMetrics = typeof Engine !== "undefined" ? Engine.metrics : ENGINE_METRICS;
-      const populateFn = typeof Installation !== "undefined" && Installation.populateSystem ? Installation.populateSystem : (typeof populateSystem !== "undefined" ? populateSystem : () => {});
+      const validateCat = SystemDefinitions.validate;
+      const getDefs = SystemDefinitions.getSystemSheetDefinitions;
+      const ensureSysSheet = VisualCompiler.ensureSystemSheet;
+      const getSysSheet = SystemDefinitions.getSystemSheetByKey;
+      const engineMetrics = Engine.metrics;
+      const populateFn = Installation.populateSystem;
 
       validateCat();
 
@@ -222,8 +204,8 @@ const Core = (function() {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       const names = Array.isArray(sheetNames) ? sheetNames : [sheetNames];
 
-      const sysSheets = typeof SystemDefinitions !== "undefined" ? SystemDefinitions.sheets : SYSTEM_SHEETS;
-      const getTpl = typeof SheetUtils !== "undefined" ? SheetUtils.getHeaderTemplate : getHeaderTemplate;
+      const sysSheets = SystemDefinitions.sheets;
+      const getTpl = SheetUtils.getHeaderTemplate;
 
       names.forEach(name => {
         const sheet = ss.getSheetByName(name);
@@ -241,10 +223,10 @@ const Core = (function() {
     clearManagedData: function(options) {
       const settings = options || {};
 
-      const getDefs = typeof SystemDefinitions !== "undefined" ? SystemDefinitions.getSystemSheetDefinitions : getSystemSheetDefinitions;
-      const rmProts = typeof Installation !== "undefined" && Installation.removeProtections ? Installation.removeProtections : (typeof removeProtections !== "undefined" ? removeProtections : () => {});
-      const applyPol = typeof Installation !== "undefined" && Installation.applySheetPolicy ? Installation.applySheetPolicy : (typeof applySheetPolicy !== "undefined" ? applySheetPolicy : () => {});
-      const withLock = typeof DocumentLock !== "undefined" ? DocumentLock.withLock : withDocumentLock;
+      const getDefs = SystemDefinitions.getSystemSheetDefinitions;
+      const rmProts = Installation.removeProtections;
+      const applyPol = Installation.applySheetPolicy;
+      const withLock = DocumentLock.withLock;
 
       // El profile "data" determina las hojas que importan la realidad financiera
       const names = getDefs()
@@ -268,9 +250,9 @@ const Core = (function() {
      * @param {Object=} definition Definicion declarativa; se resuelve por nombre si falta.
      */
     ensureDataHeader: function(sheet, definition) {
-      const sysSheets = typeof SystemDefinitions !== "undefined" ? SystemDefinitions.sheets : SYSTEM_SHEETS;
-      const getTpl = typeof SheetUtils !== "undefined" ? SheetUtils.getHeaderTemplate : getHeaderTemplate;
-      const applyHdr = typeof SheetUtils !== "undefined" ? SheetUtils.applyConfiguredHeader : applyConfiguredHeader;
+      const sysSheets = SystemDefinitions.sheets;
+      const getTpl = SheetUtils.getHeaderTemplate;
+      const applyHdr = SheetUtils.applyConfiguredHeader;
 
       const resolved = definition || sysSheets.find(item => item.name === sheet.getName());
       if (!resolved) throw new Error(`No existe definición declarativa para ${sheet.getName()}.`);

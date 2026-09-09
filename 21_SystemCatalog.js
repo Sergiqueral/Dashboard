@@ -8,12 +8,12 @@
 const SystemDefinitions = (function() {
 
   // Resolutor de dependencias para los estilos (Conecta con 02_Styles.js)
-  const formatTokens = typeof Styles !== "undefined" ? Styles.format : STYLES.format;
-  const tabColorsTokens = typeof Styles !== "undefined" ? Styles.tabColors : STYLES.tabColors;
+  const formatTokens = Styles.format;
+  const tabColorsTokens = Styles.tabColors;
 
   const DATA_SHEET_FORMATS = Object.freeze([
-    Object.freeze({ headers: ["Fecha documento", "Fecha pago", "Vencimiento"], pattern: formatTokens.date }),
-    Object.freeze({ headers: ["Base", "IVA", "Total"], pattern: formatTokens.number })
+    Object.freeze({ headers: ["Fecha documento", "Fecha pago", "Vencimiento"], type: "DATE", pattern: formatTokens.date }),
+    Object.freeze({ headers: ["Base", "IVA", "Total"], type: "NUMBER", pattern: formatTokens.number })
   ]);
 
   const SYSTEM_HEADER_TEMPLATES = Object.freeze({
@@ -75,14 +75,12 @@ const SystemDefinitions = (function() {
     log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [], rows: 10, columns: SYSTEM_HEADER_SCHEMAS.log.length })
   });
 
-  // Obtenemos el catálogo base del módulo SystemCatalog ya refactorizado
-  const catalogBase = typeof SystemCatalog !== "undefined" ? SystemCatalog.getAll() : SHEET_CATALOG;
+  // Obtenemos el catálogo base del módulo SystemCatalog
+  const catalogBase = SystemCatalog.getAll();
 
   const SYSTEM_SHEETS = Object.freeze(catalogBase.map(definition =>
     Object.freeze(Object.assign({}, definition, SYSTEM_SHEET_PROFILES[definition.profile], {
-      tabColor: tabColorsTokens[definition.tabColorKey],
-      // Evaluamos el builder perezosamente o dependemos del hoisting de Apps Script
-      builder: typeof buildConfiguredSheet !== "undefined" ? buildConfiguredSheet : null
+      tabColor: tabColorsTokens[definition.tabColorKey]
     }))
   ));
 

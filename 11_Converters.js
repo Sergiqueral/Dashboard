@@ -38,23 +38,15 @@ const Converters = (function() {
    * @return {Array} Fila de datos normalizada lista para ser insertada en Sheets.
    */
   function buildCanonicalRecord(extractedData, kind, providerId) {
-    // 1. Motor Financiero (Nota: calculateCanonicalFinancials pasará al Namespace Calculators)
-    const financials = typeof Calculators !== "undefined" && Calculators.calculateCanonicalFinancials
-      ? Calculators.calculateCanonicalFinancials(extractedData.rawTotal, extractedData.rawTax, kind)
-      : calculateCanonicalFinancials(extractedData.rawTotal, extractedData.rawTax, kind); // Fallback temporal
+    // 1. Motor Financiero
+    const financials = Calculators.calculateCanonicalFinancials(extractedData.rawTotal, extractedData.rawTax, kind);
 
     // 2. Unimos todos los datos limpios en un único diccionario temporal
     const payload = Object.assign({}, extractedData, financials, { providerId });
 
     // 3. CONSTRUCCIÓN DINÁMICA: El catálogo decide el orden y la cantidad
-    // Nota: Depende de SystemCatalog / 21_SystemCatalog.js (getSystemDataHeaders y DATA_FIELD_MAPPINGS)
-    const headers = typeof SystemCatalog !== "undefined" && SystemCatalog.getSystemDataHeaders
-      ? SystemCatalog.getSystemDataHeaders()
-      : getSystemDataHeaders(); // Fallback temporal
-
-    const mappings = typeof SystemCatalog !== "undefined" && SystemCatalog.mappings
-      ? SystemCatalog.mappings.data
-      : DATA_FIELD_MAPPINGS; // Fallback temporal
+    const headers = SystemDefinitions.getSystemDataHeaders();
+    const mappings = SystemDefinitions.mappings.data;
 
     return headers.map(header => {
       const key = mappings[header];

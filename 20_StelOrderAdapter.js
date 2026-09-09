@@ -40,7 +40,7 @@ const StelOrderProvider = (function() {
     const payload = fetchStelApiWithTranslation_(endpoint, credentials, Date.now());
 
     if (!Array.isArray(payload)) {
-      throw new Error("Stel Order devolvió una estructura irreconocible durante la prueba de conexión.");
+      throw new SystemError("Stel Order devolvió una estructura irreconocible durante la prueba de conexión.", ErrorCodes.VALIDATION);
     }
     return true;
   }
@@ -74,8 +74,8 @@ const StelOrderProvider = (function() {
     const purchases = fetchAndCrossReceipts_(endpoints.purchasesReceipts, "purchases", fiscalMap, credentials, startedAt, receiptQuery);
     const refunds = fetchAndCrossReceipts_(endpoints.refundsReceipts, "refunds", fiscalMap, credentials, startedAt, receiptQuery);
 
-    const rawExpenses = fetchStelPaginated_(endpoints.expenses, credentials, startedAt, documentQuery);
-    const expenses = rawExpenses.map(expense => translateBasicRecord_(expense, "expenses"));
+    const expenses = fetchStelPaginated_(endpoints.expenses, credentials, startedAt, documentQuery,
+      page => page.map(expense => translateBasicRecord_(expense, "expenses")));
 
     return {
       sales: sales,
@@ -87,43 +87,44 @@ const StelOrderProvider = (function() {
 
   /**
    * Descarga las cabeceras de todas las facturas y construye un diccionario O(1).
+   * Indexa cada lote (página) al vuelo: nunca retiene en memoria el conjunto completo de facturas en crudo.
    */
   function buildFiscalMap_(credentials, startedAt, queryString) {
     const endpoints = SETTINGS.endpoints;
+    const normalizeNum = Converters.normalizeNumber;
 
-    // RESOLUTOR DE DEPENDENCIAS: Conectamos con Converters para usar normalizeNumber
-    const normalizeNum = typeof Converters !== "undefined" && Converters.normalizeNumber
-      ? Converters.normalizeNumber
-      : normalizeNumber;
+    const map = {};
+    const indexInvoicePage_ = (page) => {
+      page.forEach(inv => {
+        if (inv.id) {
+          map[inv.id] = {
+            total: normalizeNum(inv.total || inv.amount || inv["total-amount"], 0),
+            tax: normalizeNum(inv.tax || inv["tax-amount"] || inv["tax-total-amount"], 0),
+            date: inv.date || inv["invoice-date"]
+          };
+        }
+      });
+      return []; // El lote ya está indexado: no hace falta acumular los registros crudos.
+    };
 
-    const allInvoices = [
-      ...fetchStelPaginated_(endpoints.salesInvoices, credentials, startedAt, queryString),
-      ...fetchStelPaginated_(endpoints.purchasesInvoices, credentials, startedAt, queryString),
-      ...fetchStelPaginated_(endpoints.refundsInvoices, credentials, startedAt, queryString)
-    ];
+    fetchStelPaginated_(endpoints.salesInvoices, credentials, startedAt, queryString, indexInvoicePage_);
+    fetchStelPaginated_(endpoints.purchasesInvoices, credentials, startedAt, queryString, indexInvoicePage_);
+    fetchStelPaginated_(endpoints.refundsInvoices, credentials, startedAt, queryString, indexInvoicePage_);
 
-    return allInvoices.reduce((map, inv) => {
-      if (inv.id) {
-        map[inv.id] = {
-          total: normalizeNum(inv.total || inv.amount || inv["total-amount"], 0),
-          tax: normalizeNum(inv.tax || inv["tax-amount"] || inv["tax-total-amount"], 0),
-          date: inv.date || inv["invoice-date"]
-        };
-      }
-      return map;
-    }, {});
+    return map;
   }
 
   function fetchAndCrossReceipts_(endpoint, kind, fiscalMap, credentials, startedAt, queryString) {
-    const receipts = fetchStelPaginated_(endpoint, credentials, startedAt, queryString);
-    return receipts.map(receipt => translateReceiptWithTax_(receipt, kind, fiscalMap));
+    // Traducimos cada página según llega en vez de acumular todo el crudo y mapear al final.
+    return fetchStelPaginated_(endpoint, credentials, startedAt, queryString,
+      page => page.map(receipt => translateReceiptWithTax_(receipt, kind, fiscalMap)));
   }
 
   function translateReceiptWithTax_(receipt, kind, fiscalMap) {
     const source = receipt || {};
 
-    const normalizeNum = typeof Converters !== "undefined" && Converters.normalizeNumber ? Converters.normalizeNumber : normalizeNumber;
-    const buildRecord = typeof Converters !== "undefined" && Converters.buildCanonicalRecord ? Converters.buildCanonicalRecord : buildCanonicalRecord;
+    const normalizeNum = Converters.normalizeNumber;
+    const buildRecord = Converters.buildCanonicalRecord;
 
     const thirdParty = source.customer || source.supplier || source["customer-name"] || source["supplier-name"] || "Desconocido";
     const parentId = source["original-element-id"];
@@ -159,8 +160,8 @@ const StelOrderProvider = (function() {
   function translateBasicRecord_(record, kind) {
     const source = record || {};
 
-    const normalizeNum = typeof Converters !== "undefined" && Converters.normalizeNumber ? Converters.normalizeNumber : normalizeNumber;
-    const buildRecord = typeof Converters !== "undefined" && Converters.buildCanonicalRecord ? Converters.buildCanonicalRecord : buildCanonicalRecord;
+    const normalizeNum = Converters.normalizeNumber;
+    const buildRecord = Converters.buildCanonicalRecord;
 
     const thirdParty = source.customer || source.supplier || source["customer-name"] || source["supplier-name"] || "Desconocido";
     const rawTotal = normalizeNum(source.total || source.amount || source["total-amount"], 0);
@@ -182,7 +183,12 @@ const StelOrderProvider = (function() {
     }, kind, PROVIDER_ID);
   }
 
-  function fetchStelPaginated_(endpoint, credentials, startedAt, queryString = "") {
+  /**
+   * Descarga por páginas y procesa cada lote al vuelo (chunks) mediante `transformPage`,
+   * evitando retener el payload crudo completo del endpoint en memoria a la vez.
+   * @param {Function=} transformPage Recibe el lote crudo de una página y devuelve el array a acumular.
+   */
+  function fetchStelPaginated_(endpoint, credentials, startedAt, queryString = "", transformPage) {
     const records = [];
     const pageSize = SETTINGS.pageSize;
     const maxPages = SETTINGS.maxPages;
@@ -195,43 +201,41 @@ const StelOrderProvider = (function() {
       const payload = fetchStelApiWithTranslation_(url, credentials, startedAt);
 
       if (!Array.isArray(payload)) {
-        throw new Error(`Stel Order devolvió una respuesta no tabular al consultar: ${endpoint}.`);
+        throw new SystemError(`Stel Order devolvió una respuesta no tabular al consultar: ${endpoint}.`, ErrorCodes.VALIDATION);
       }
 
-      records.push(...payload);
+      records.push(...(transformPage ? transformPage(payload) : payload));
 
       if (payload.length < pageSize) {
         return records;
       }
     }
 
-    throw new Error(`Se superó el límite de seguridad de ${maxPages} páginas al consultar ${endpoint}. Sincroniza un rango de fechas menor.`);
+    throw new SystemError(`Se superó el límite de seguridad de ${maxPages} páginas al consultar ${endpoint}. Sincroniza un rango de fechas menor.`, ErrorCodes.VALIDATION);
   }
 
   function fetchStelApiWithTranslation_(url, credentials, startedAt) {
     try {
-      // RESOLUTOR DE DEPENDENCIAS: Conectamos con el motor Http (10_Http.js)
-      const fetchFunction = typeof Http !== "undefined" && Http.fetchJson ? Http.fetchJson : fetchJson;
-
-      return fetchFunction(url, {
+      return Http.fetchJson(url, {
         headers: { APIKEY: credentials.apiKey, Accept: "application/json" },
         startedAt: startedAt
       });
 
     } catch (originalError) {
-      const errorMsg = originalError.message || "";
+      // Clasificamos por código estandarizado (SystemError) en vez de comparar texto del mensaje.
+      const code = originalError.code;
 
-      if (errorMsg.includes("401") || errorMsg.includes("403")) {
-        throw new Error("Acceso denegado: Comprueba que tu API KEY de Stel Order sea correcta y tenga permisos.");
+      if (code === ErrorCodes.AUTH) {
+        throw new SystemError("Acceso denegado: Comprueba que tu API KEY de Stel Order sea correcta y tenga permisos.", ErrorCodes.AUTH, originalError.context);
       }
-      if (errorMsg.includes("429") || errorMsg.includes("limit exceeded") || errorMsg.includes("Too Many Requests")) {
-        throw new Error("Límite de la API alcanzado: Stel Order ha pausado las descargas por seguridad. Por favor, espera un par de minutos antes de volver a sincronizar.");
+      if (code === ErrorCodes.RATE_LIMIT) {
+        throw new SystemError("Límite de la API alcanzado: Stel Order ha pausado las descargas por seguridad. Por favor, espera un par de minutos antes de volver a sincronizar.", ErrorCodes.RATE_LIMIT, originalError.context);
       }
-      if (errorMsg.includes("500") || errorMsg.includes("503") || errorMsg.includes("504")) {
-        throw new Error("Los servidores de Stel Order están experimentando problemas o no responden. Inténtalo más tarde.");
+      if (code === ErrorCodes.SERVER) {
+        throw new SystemError("Los servidores de Stel Order están experimentando problemas o no responden. Inténtalo más tarde.", ErrorCodes.SERVER, originalError.context);
       }
 
-      throw new Error(`Error al conectar con Stel Order: ${errorMsg}`);
+      throw new SystemError(`Error al conectar con Stel Order: ${originalError.message}`, code || ErrorCodes.NETWORK);
     }
   }
 

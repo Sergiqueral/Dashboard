@@ -14,7 +14,7 @@ const Http = (function() {
     try {
       return JSON.parse(response.getContentText());
     } catch (error) {
-      throw new Error("La respuesta HTTP no contiene JSON válido.");
+      throw new SystemError("La respuesta HTTP no contiene JSON válido.", ErrorCodes.VALIDATION);
     }
   }
 
@@ -47,6 +47,16 @@ const Http = (function() {
     const retryAfterMs = getRetryAfterMs_(response);
     const exponentialMs = CONFIG.retryBaseMs * Math.pow(2, attempt - 1);
     return Math.min(retryAfterMs || exponentialMs, CONFIG.retryMaxMs);
+  }
+
+  /**
+   * PRIVADA: Clasifica un código de estado HTTP en un ErrorCodes.* estandarizado.
+   */
+  function classifyHttpStatus_(status) {
+    if (status === 401 || status === 403) return ErrorCodes.AUTH;
+    if (status === 429) return ErrorCodes.RATE_LIMIT;
+    if (status >= 500) return ErrorCodes.SERVER;
+    return ErrorCodes.UNKNOWN;
   }
 
   // Exponemos únicamente la función principal orquestadora
@@ -94,10 +104,10 @@ const Http = (function() {
           continue;
         }
 
-        throw new Error(`La petición HTTP respondió con estado ${status}.`);
+        throw new SystemError(`La petición HTTP respondió con estado ${status}.`, classifyHttpStatus_(status), { status });
       }
 
-      throw new Error("La petición HTTP agotó sus reintentos.");
+      throw new SystemError("La petición HTTP agotó sus reintentos.", ErrorCodes.NETWORK);
     }
   });
 })();
