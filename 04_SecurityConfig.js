@@ -3,32 +3,48 @@
  * Nivel: Configuración / Seguridad
  * Responsabilidad: Definir políticas declarativas de seguridad y control de acceso.
  * NO almacena contraseñas reales, solo define dónde buscarlas y qué acciones proteger.
+ * Patrón: Namespace (IIFE) para evitar la contaminación del ámbito global.
  */
 
-/**
- * Configuración general de seguridad (nombres de propiedades y valores por defecto).
- */
-const SECURITY_CONFIG = Object.freeze({
-  superadminPasswordProperty: "SUPERADMIN_PASSWORD",
-  defaultSuperadminPassword: "0000"
-});
+const Security = (function() {
+  /**
+   * Configuración general de seguridad (nombres de propiedades y valores por defecto).
+   */
+  const SETTINGS = Object.freeze({
+    superadminPasswordProperty: "SUPERADMIN_PASSWORD",
+    defaultSuperadminPassword: "0000"
+  });
 
-/**
- * Catálogo de acciones protegidas.
- * Si una acción aparece aquí, el middleware `withSuperadmin` exigirá la contraseña.
- * Usamos Object.freeze en cada sub-objeto para evitar mutaciones maliciosas.
- */
-const PROTECTED_ACTIONS = Object.freeze({
-  RESET_DATA: Object.freeze({
-    label: "Limpiar datos",
-    destructive: true
-  }),
-  INSTALL: Object.freeze({
-    label: "Instalar sistema",
-    destructive: true
-  }),
-  UNINSTALL: Object.freeze({
-    label: "Desinstalar sistema",
-    destructive: true
-  })
-});
+  /**
+   * Catálogo de acciones protegidas.
+   * Si una acción aparece aquí, el middleware `withSuperadmin` exigirá la contraseña.
+   * Usamos Object.freeze en cada sub-objeto para evitar mutaciones maliciosas.
+   */
+  const POLICIES = Object.freeze({
+    RESET_DATA: Object.freeze({
+      label: "Limpiar datos",
+      destructive: true
+    }),
+    INSTALL: Object.freeze({
+      label: "Instalar sistema",
+      destructive: true
+    }),
+    UNINSTALL: Object.freeze({
+      label: "Desinstalar sistema",
+      destructive: true
+    })
+  });
+
+  // Exponemos la API protegida del módulo de seguridad
+  return Object.freeze({
+    settings: SETTINGS,
+    actions: POLICIES,
+
+    /**
+     * Busca la definición de una política por su clave (ej. "INSTALL")
+     * @param {string} actionKey - El identificador de la acción protegida
+     * @return {Object|undefined} La política de seguridad o undefined
+     */
+    getAction: (actionKey) => POLICIES[actionKey]
+  });
+})();

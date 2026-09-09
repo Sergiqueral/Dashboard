@@ -1,45 +1,63 @@
 /**
  * 32_SettingsLayout.js
- * Catálogo declarativo e inmutable de la hoja Ajustes.
+ * Nivel: Configuración (UI / Presentación / Dominio)
+ * Responsabilidad: Catálogo declarativo e inmutable de la hoja Ajustes.
  * Contiene únicamente parámetros escalares de configuración del sistema.
+ * Patrón: Namespace (IIFE) para aislar la configuración del ámbito global.
  */
-const SETTINGS_LAYOUT = Object.freeze([
-  // --- DATOS DE LA EMPRESA ---
-  Object.freeze({ type: "header", id: "company_data", label: "DATOS DE LA EMPRESA" }),
-  Object.freeze({ type: "input", id: "company_name", label: "Razón Social / Nombre", defaultValue: "Brújula Digital S.L.", description: "Nombre legal que aparecerá en los informes." }),
-  Object.freeze({ type: "input", id: "company_nif", label: "NIF / CIF", defaultValue: "B00000000", description: "Identificador fiscal." }),
-  Object.freeze({ type: "input", id: "company_creation_date", label: "Fecha de constitución", defaultValue: "15/03/2021", description: "Fecha de inicio de operaciones (DD/MM/AAAA)." }),
-  Object.freeze({ type: "dropdown", id: "fiscal_month_start", label: "Mes inicio año fiscal", defaultValue: "Enero", options: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"], description: "Mes en el que comienza el ejercicio contable." }),
-  Object.freeze({ type: "dropdown", id: "company_type", label: "Tipo Empresa", defaultValue: "S.L.", options: ["S.L.", "S.A.", "Autónomo", "C.B."], description: "Forma jurídica de la empresa." }),
 
-  // --- CONFIGURACIÓN FISCAL Y OBJETIVOS ---
-  Object.freeze({ type: "header", id: "tax_and_targets", label: "CONFIGURACIÓN FISCAL Y OBJETIVOS" }),
-  Object.freeze({ type: "number", id: "tax_irpf", label: "IRPF Predeterminado", defaultValue: 0.15, format: "percentage", description: "Porcentaje de IRPF aplicado por defecto." }),
-  Object.freeze({ type: "dropdown", id: "tax_irpf_period", label: "Liquidación IRPF", defaultValue: "Trimestral", options: ["Mensual", "Trimestral", "Anual"], description: "Frecuencia de liquidación del impuesto." }),
-  Object.freeze({ type: "number", id: "tax_iva", label: "IVA Predeterminado", defaultValue: 0.21, format: "percentage", description: "Porcentaje de IVA general aplicado por defecto." }),
-  Object.freeze({ type: "dropdown", id: "tax_iva_period", label: "Liquidación IVA", defaultValue: "Trimestral", options: ["Mensual", "Trimestral", "Anual"], description: "Frecuencia de liquidación del impuesto." }),
-  Object.freeze({ type: "dropdown", id: "tax_iva_regime", label: "Régimen de IVA", defaultValue: "General", options: ["General", "Simplificado", "Criterio de Caja", "Exento"], description: "Tratamiento fiscal aplicable a las facturas." }),
-  Object.freeze({ type: "number", id: "tax_iva_prorata", label: "Prorrata de IVA deducible", defaultValue: 1.00, format: "percentage", description: "Porcentaje deducible si no todo el IVA lo es (100% por defecto)." }),
-  Object.freeze({ type: "number", id: "tax_corporate", label: "Tipo efectivo de Sociedades", defaultValue: 0.25, format: "percentage", description: "Estimación para la provisión del impuesto de sociedades." }),
+const SettingsLayout = (function() {
 
-  // --- PARÁMETROS DE TESORERÍA ---
-  Object.freeze({ type: "header", id: "cash_forecast", label: "PREVISIÓN Y TESORERÍA" }),
-  Object.freeze({ type: "number", id: "margin_target", label: "Margen de Ganancia Objetivo", defaultValue: 0.25, format: "percentage", description: "Margen mínimo objetivo para las operaciones." }),
-  Object.freeze({ type: "number", id: "min_cash", label: "Saldo colchón mínimo", defaultValue: 12000, format: "currency", description: "Caja de seguridad recomendada." }),
-  Object.freeze({ type: "number", id: "min_cash_protected", label: "Umbral caja protegida", defaultValue: 0, format: "currency", description: "Umbral mínimo intocable bajo ninguna circunstancia." }),
-  Object.freeze({ type: "number", id: "alert_iva_threshold", label: "Umbral alerta IVA", defaultValue: 5000, format: "currency", description: "Notificar si la reserva de IVA trimestral supera este importe." }),
-  Object.freeze({ type: "number", id: "payroll_day", label: "Día habitual de nóminas", defaultValue: 28, description: "Día del mes previsto para el pago de salarios." }),
-  Object.freeze({ type: "number", id: "forecast_horizon", label: "Horizonte de previsión (días)", defaultValue: 90, description: "Número de días a futuro incluidos en el flujo de caja." }),
-  Object.freeze({ type: "number", id: "security_reserve_months", label: "Reserva de seguridad (meses)", defaultValue: 3, description: "Meses de gastos fijos a cubrir con liquidez." }),
-  Object.freeze({ type: "number", id: "available_credit", label: "Crédito disponible", defaultValue: 15000, format: "currency", description: "Importe en pólizas de crédito no dispuesto." }),
+  const LAYOUT_ARRAY = [
+    // --- DATOS DE LA EMPRESA ---
+    Object.freeze({ type: "header", id: "company_data", label: "DATOS DE LA EMPRESA" }),
+    Object.freeze({ type: "input", id: "company_name", label: "Razón Social / Nombre", defaultValue: "Brújula Digital S.L.", description: "Nombre legal que aparecerá en los informes." }),
+    Object.freeze({ type: "input", id: "company_nif", label: "NIF / CIF", defaultValue: "B00000000", description: "Identificador fiscal." }),
+    Object.freeze({ type: "input", id: "company_creation_date", label: "Fecha de constitución", defaultValue: "15/03/2021", description: "Fecha de inicio de operaciones (DD/MM/AAAA)." }),
+    Object.freeze({ type: "dropdown", id: "fiscal_month_start", label: "Mes inicio año fiscal", defaultValue: "Enero", options: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"], description: "Mes en el que comienza el ejercicio contable." }),
+    Object.freeze({ type: "dropdown", id: "company_type", label: "Tipo Empresa", defaultValue: "S.L.", options: ["S.L.", "S.A.", "Autónomo", "C.B."], description: "Forma jurídica de la empresa." }),
 
-// --- ARRASTRES Y REMANENTES FISCALES ---
-  Object.freeze({ type: "header", id: "tax_carryovers", label: "REMANENTES Y ARRASTRES FISCALES" }),
-  Object.freeze({ type: "number", id: "pending_iva", label: "IVA pendiente de compensar", defaultValue: 0, format: "currency", description: "Importe a favor de periodos anteriores." }),
-  Object.freeze({ type: "number", id: "pending_corporate_tax_base", label: "Bases imponibles negativas", defaultValue: 0, format: "currency", description: "Pérdidas acumuladas pendientes de aplicar." }),
-  Object.freeze({ type: "number", id: "pending_tax_deductions", label: "Deducciones pendientes", defaultValue: 0, format: "currency", description: "Deducciones fiscales a favor no aplicadas." }),
+    // --- CONFIGURACIÓN FISCAL Y OBJETIVOS ---
+    Object.freeze({ type: "header", id: "tax_and_targets", label: "CONFIGURACIÓN FISCAL Y OBJETIVOS" }),
+    Object.freeze({ type: "number", id: "tax_irpf", label: "IRPF Predeterminado", defaultValue: 0.15, format: "percentage", description: "Porcentaje de IRPF aplicado por defecto." }),
+    Object.freeze({ type: "dropdown", id: "tax_irpf_period", label: "Liquidación IRPF", defaultValue: "Trimestral", options: ["Mensual", "Trimestral", "Anual"], description: "Frecuencia de liquidación del impuesto." }),
+    Object.freeze({ type: "number", id: "tax_iva", label: "IVA Predeterminado", defaultValue: 0.21, format: "percentage", description: "Porcentaje de IVA general aplicado por defecto." }),
+    Object.freeze({ type: "dropdown", id: "tax_iva_period", label: "Liquidación IVA", defaultValue: "Trimestral", options: ["Mensual", "Trimestral", "Anual"], description: "Frecuencia de liquidación del impuesto." }),
+    Object.freeze({ type: "dropdown", id: "tax_iva_regime", label: "Régimen de IVA", defaultValue: "General", options: ["General", "Simplificado", "Criterio de Caja", "Exento"], description: "Tratamiento fiscal aplicable a las facturas." }),
+    Object.freeze({ type: "number", id: "tax_iva_prorata", label: "Prorrata de IVA deducible", defaultValue: 1.00, format: "percentage", description: "Porcentaje deducible si no todo el IVA lo es (100% por defecto)." }),
+    Object.freeze({ type: "number", id: "tax_corporate", label: "Tipo efectivo de Sociedades", defaultValue: 0.25, format: "percentage", description: "Estimación para la provisión del impuesto de sociedades." }),
 
-  // --- SINCRONIZACIÓN Y RENDIMIENTO ---
-  Object.freeze({ type: "header", id: "sync_settings", label: "SINCRONIZACIÓN Y RENDIMIENTO" }),
-  Object.freeze({ type: "number", id: "sync_history_months", label: "Histórico a descargar (meses)", defaultValue: 24, description: "Límite de tiempo hacia atrás para la descarga de facturas y recibos." })
-]);
+    // --- PARÁMETROS DE TESORERÍA ---
+    Object.freeze({ type: "header", id: "cash_forecast", label: "PREVISIÓN Y TESORERÍA" }),
+    Object.freeze({ type: "number", id: "margin_target", label: "Margen de Ganancia Objetivo", defaultValue: 0.25, format: "percentage", description: "Margen mínimo objetivo para las operaciones." }),
+    Object.freeze({ type: "number", id: "min_cash", label: "Saldo colchón mínimo", defaultValue: 12000, format: "currency", description: "Caja de seguridad recomendada." }),
+    Object.freeze({ type: "number", id: "min_cash_protected", label: "Umbral caja protegida", defaultValue: 0, format: "currency", description: "Umbral mínimo intocable bajo ninguna circunstancia." }),
+    Object.freeze({ type: "number", id: "alert_iva_threshold", label: "Umbral alerta IVA", defaultValue: 5000, format: "currency", description: "Notificar si la reserva de IVA trimestral supera este importe." }),
+    Object.freeze({ type: "number", id: "payroll_day", label: "Día habitual de nóminas", defaultValue: 28, description: "Día del mes previsto para el pago de salarios." }),
+    Object.freeze({ type: "number", id: "forecast_horizon", label: "Horizonte de previsión (días)", defaultValue: 90, description: "Número de días a futuro incluidos en el flujo de caja." }),
+    Object.freeze({ type: "number", id: "security_reserve_months", label: "Reserva de seguridad (meses)", defaultValue: 3, description: "Meses de gastos fijos a cubrir con liquidez." }),
+    Object.freeze({ type: "number", id: "available_credit", label: "Crédito disponible", defaultValue: 15000, format: "currency", description: "Importe en pólizas de crédito no dispuesto." }),
+
+    // --- ARRASTRES Y REMANENTES FISCALES ---
+    Object.freeze({ type: "header", id: "tax_carryovers", label: "REMANENTES Y ARRASTRES FISCALES" }),
+    Object.freeze({ type: "number", id: "pending_iva", label: "IVA pendiente de compensar", defaultValue: 0, format: "currency", description: "Importe a favor de periodos anteriores." }),
+    Object.freeze({ type: "number", id: "pending_corporate_tax_base", label: "Bases imponibles negativas", defaultValue: 0, format: "currency", description: "Pérdidas acumuladas pendientes de aplicar." }),
+    Object.freeze({ type: "number", id: "pending_tax_deductions", label: "Deducciones pendientes", defaultValue: 0, format: "currency", description: "Deducciones fiscales a favor no aplicadas." }),
+
+    // --- SINCRONIZACIÓN Y RENDIMIENTO ---
+    Object.freeze({ type: "header", id: "sync_settings", label: "SINCRONIZACIÓN Y RENDIMIENTO" }),
+    Object.freeze({ type: "number", id: "sync_history_months", label: "Histórico a descargar (meses)", defaultValue: 24, description: "Límite de tiempo hacia atrás para la descarga de facturas y recibos." })
+  ];
+
+  /**
+   * Busca la definición de un parámetro por su ID.
+   * @param {string} id - Identificador del ajuste.
+   * @return {Object|undefined} La definición del ajuste o undefined.
+   */
+  LAYOUT_ARRAY.getById = function(id) {
+    return this.find(setting => setting.id === id);
+  };
+
+  // Congelamos el Array contenedor general para evitar que se añadan o quiten elementos
+  return Object.freeze(LAYOUT_ARRAY);
+})();

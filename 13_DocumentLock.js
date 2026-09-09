@@ -1,22 +1,41 @@
 /**
- * Executes a callback while holding a document lock to avoid concurrent edits.
- *
- * @param {number} timeoutMs Maximum time (ms) to wait for the lock.
- * @param {Function} callback Function to execute while the lock is held.
- * @return {*} Returns whatever the callback returns.
- * @throws {Error} If the lock cannot be obtained within the timeout.
+ * 13_DocumentLock.js
+ * Nivel: Infraestructura (Servicios de Concurrencia)
+ * Responsabilidad: Prevenir condiciones de carrera (race conditions) mediante el bloqueo del documento.
+ * Patrón: Namespace (IIFE) para evitar la contaminación del ámbito global.
  */
-function withDocumentLock(timeoutMs, callback) {
-  const lock = LockService.getDocumentLock();
-  if (!lock.tryLock(timeoutMs)) {
-    const message = typeof UI_TEXT !== "undefined" && UI_TEXT.errors && UI_TEXT.errors.syncInProgress
-      ? UI_TEXT.errors.syncInProgress
-      : "El sistema está ocupado. Inténtalo de nuevo en unos segundos.";
-    throw new Error(message);
+
+const DocumentLock = (function() {
+
+  /**
+   * Ejecuta un callback manteniendo un candado (lock) sobre el documento para evitar ediciones concurrentes.
+   *
+   * @param {number} timeoutMs Tiempo máximo (ms) a esperar para obtener el candado.
+   * @param {Function} callback Función a ejecutar mientras se mantiene el candado.
+   * @return {*} Retorna el valor devuelto por el callback.
+   * @throws {Error} Si no se puede obtener el candado en el tiempo especificado.
+   */
+  function withLock(timeoutMs, callback) {
+    const lock = LockService.getDocumentLock();
+
+    if (!lock.tryLock(timeoutMs)) {
+      // RESOLUTOR DE DEPENDENCIAS: Usamos el módulo UiText que refactorizamos en 01_UiText.js
+      const message = typeof UiText !== "undefined" && UiText.errors && UiText.errors.syncInProgress
+        ? UiText.errors.syncInProgress
+        : "El sistema está ocupado. Inténtalo de nuevo en unos segundos.";
+
+      throw new Error(message);
+    }
+
+    try {
+      return callback();
+    } finally {
+      // Bloque finally: Garantiza que el candado SIEMPRE se libere, incluso si el callback falla o lanza una excepción.
+      lock.releaseLock();
+    }
   }
-  try {
-    return callback();
-  } finally {
-    lock.releaseLock();
-  }
-}
+
+  return Object.freeze({
+    withLock
+  });
+})();

@@ -1,91 +1,133 @@
-/** Gateway común de selección y credenciales de proveedores. */
-
-/** Registro extensible de proveedores registrados en el sistema. */
-const PROVIDER_ADAPTERS = Object.freeze({
-  STEL_ORDER: STEL_ORDER_PROVIDER,
-  MOCK_ERP: MOCK_PROVIDER // Simplemente añades/quitas líneas aquí
-});
-
-const DEFAULT_PROVIDER_ID = "STEL_ORDER";
-
 /**
- * Resuelve el proveedor activo desde Script Properties o la configuración por defecto.
- * @return {Object} Adaptador registrado en PROVIDER_ADAPTERS.
+ * 31_ProviderGateway.js
+ * Nivel: Adaptadores (Infraestructura / Gateway)
+ * Responsabilidad: Gateway común de selección, validación y credenciales de proveedores.
+ * Patrón: Namespace (IIFE) para aislar el registro y evitar la contaminación global.
  */
-function getProvider() {
-  const configuredId = getSysProperty(CONFIG.activeProviderProperty);
-  const providerId = configuredId || DEFAULT_PROVIDER_ID;
-  const provider = PROVIDER_ADAPTERS[providerId];
-  if (!provider) throw new Error(Text(UI_TEXT.errors.unknownProvider, { provider: providerId }));
-  validateProviderAdapter_(provider);
-  return provider;
-}
 
-/**
- * Valida estrictamente que un proveedor cumpla con la Plantilla Estándar (El Contrato).
- * @param {Object} provider Adaptador registrado.
- * @throws {Error} Si falta alguna propiedad estática o método obligatorio.
- */
-function validateProviderAdapter_(provider) {
-  if (!provider || typeof provider !== "object") {
-    throw new Error("El adaptador del proveedor es nulo o inválido.");
-  }
+const ProviderGateway = (function() {
 
-  // 1. Validación de propiedades estáticas (Necesarias para UI y Almacenamiento Seguro)
-  if (typeof provider.id !== "string" || provider.id.trim() === "") {
-    throw new Error("Contrato de Proveedor roto: Falta la propiedad obligatoria 'id'.");
-  }
-  if (typeof provider.label !== "string" || provider.label.trim() === "") {
-    throw new Error(`Contrato de Proveedor roto [${provider.id}]: Falta la propiedad obligatoria 'label'.`);
-  }
-  if (typeof provider.apiKeyProperty !== "string" || provider.apiKeyProperty.trim() === "") {
-    throw new Error(`Contrato de Proveedor roto [${provider.label}]: Falta la propiedad obligatoria 'apiKeyProperty'.`);
-  }
-  if (typeof provider.baseUrlProperty !== "string" || provider.baseUrlProperty.trim() === "") {
-    throw new Error(`Contrato de Proveedor roto [${provider.label}]: Falta la propiedad obligatoria 'baseUrlProperty'.`);
-  }
+  const DEFAULT_PROVIDER_ID = "STEL_ORDER";
 
-  // 2. Validación de métodos de la Capa Anticorrupción
-  if (typeof provider.testConnection !== "function") {
-    throw new Error(`Contrato de Proveedor roto [${provider.label}]: No implementa la función 'testConnection()'.`);
-  }
-  if (typeof provider.fetchData !== "function") {
-    throw new Error(`Contrato de Proveedor roto [${provider.label}]: No implementa la función 'fetchData()'.`);
-  }
+  // Resolutor de dependencias seguro para los adaptadores (Soporta versiones refactorizadas y antiguas)
+  const resolveAdapter = (name) => {
+    if (name === "STEL_ORDER") return typeof StelOrderProvider !== "undefined" ? StelOrderProvider : STEL_ORDER_PROVIDER;
+    if (name === "MOCK_ERP") return typeof MockProvider !== "undefined" ? MockProvider : MOCK_PROVIDER;
+    return null;
+  };
 
-  return true;
-}
-
-/**
- * Obtiene credenciales usando metadatos del adaptador activo.
- * @param {Object} provider Adaptador registrado.
- * @return {{apiKey: string, baseUrl: string}|null} Credenciales normalizadas, o null si el usuario cancela.
- */
-function getProviderCredentials(provider, options) {
-  let apiKey = getSysProperty(provider.apiKeyProperty);
-  let baseUrl = getSysProperty(provider.baseUrlProperty, provider.defaultBaseUrl);
-  if (!apiKey) {
-    const ui = getSafeUi();
-    if (!ui) throw new Error("No hay credenciales configuradas para el proveedor activo.");
-    const response = ui.prompt(
-      `${UI_TEXT.dialogs.apiKeyTitle}: ${provider.label}`,
-      UI_TEXT.dialogs.apiKeyPrompt,
-      ui.ButtonSet.OK_CANCEL
-    );
-    if (response.getSelectedButton() !== ui.Button.OK) return null; // Cancelacion del usuario: no es un error
-    apiKey = response.getResponseText().trim();
-    if (!apiKey) throw new Error(UI_TEXT.errors.apiKeyEmpty);
-  }
-  const credentials = { apiKey, baseUrl: baseUrl.replace(/\/$/, "") };
-  provider.testConnection(credentials);
-  if (!options || options.persist !== false) persistCredentials(provider, credentials);
-  return credentials;
-}
-
-function persistCredentials(provider, credentials) {
-  setSysProperties({
-    [provider.apiKeyProperty]: credentials.apiKey,
-    [provider.baseUrlProperty]: credentials.baseUrl
+  /** Registro extensible de proveedores registrados en el sistema. */
+  // Usamos getters para evaluar perezosamente (lazy load) la dependencia cuando se necesite
+  const PROVIDER_ADAPTERS = Object.freeze({
+    get STEL_ORDER() { return resolveAdapter("STEL_ORDER"); },
+    get MOCK_ERP() { return resolveAdapter("MOCK_ERP"); }
   });
-  return credentials;
-}
+
+  /**
+   * Resuelve el proveedor activo desde Script Properties o la configuración por defecto.
+   * @return {Object} Adaptador registrado en PROVIDER_ADAPTERS.
+   */
+  function getProvider() {
+    // Resolutor seguro hacia 05_SystemProperties.js
+    const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
+
+    const configuredId = propGet(CONFIG.activeProviderProperty);
+    const providerId = configuredId || DEFAULT_PROVIDER_ID;
+    const provider = PROVIDER_ADAPTERS[providerId];
+
+    if (!provider) {
+      // Resolutor seguro hacia 01_UiText.js
+      const errorMsg = typeof UiText !== "undefined"
+        ? UiText.format(UiText.errors.unknownProvider, { provider: providerId })
+        : `Proveedor no registrado: ${providerId}`;
+      throw new Error(errorMsg);
+    }
+
+    validateProviderAdapter_(provider);
+    return provider;
+  }
+
+  /**
+   * Valida estrictamente que un proveedor cumpla con la Plantilla Estándar (El Contrato).
+   * @param {Object} provider Adaptador registrado.
+   * @throws {Error} Si falta alguna propiedad estática o método obligatorio.
+   */
+  function validateProviderAdapter_(provider) {
+    if (!provider || typeof provider !== "object") {
+      throw new Error("El adaptador del proveedor es nulo o inválido.");
+    }
+
+    // 1. Validación de propiedades estáticas (Necesarias para UI y Almacenamiento Seguro)
+    if (typeof provider.id !== "string" || provider.id.trim() === "") throw new Error("Contrato de Proveedor roto: Falta la propiedad obligatoria 'id'.");
+    if (typeof provider.label !== "string" || provider.label.trim() === "") throw new Error(`Contrato de Proveedor roto [${provider.id}]: Falta la propiedad obligatoria 'label'.`);
+    if (typeof provider.apiKeyProperty !== "string" || provider.apiKeyProperty.trim() === "") throw new Error(`Contrato de Proveedor roto [${provider.label}]: Falta la propiedad obligatoria 'apiKeyProperty'.`);
+    if (typeof provider.baseUrlProperty !== "string" || provider.baseUrlProperty.trim() === "") throw new Error(`Contrato de Proveedor roto [${provider.label}]: Falta la propiedad obligatoria 'baseUrlProperty'.`);
+
+    // 2. Validación de métodos de la Capa Anticorrupción
+    if (typeof provider.testConnection !== "function") throw new Error(`Contrato de Proveedor roto [${provider.label}]: No implementa la función 'testConnection()'.`);
+    if (typeof provider.fetchData !== "function") throw new Error(`Contrato de Proveedor roto [${provider.label}]: No implementa la función 'fetchData()'.`);
+
+    return true;
+  }
+
+  /**
+   * Obtiene credenciales usando metadatos del adaptador activo.
+   * @param {Object} provider Adaptador registrado.
+   * @param {Object} options Opciones de persistencia.
+   * @return {{apiKey: string, baseUrl: string}|null} Credenciales normalizadas, o null si el usuario cancela.
+   */
+  function getProviderCredentials(provider, options) {
+    const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
+
+    let apiKey = propGet(provider.apiKeyProperty);
+    let baseUrl = propGet(provider.baseUrlProperty, provider.defaultBaseUrl);
+
+    if (!apiKey) {
+      // Resolutor de la UI (Capa 60_UiActions)
+      const ui = typeof getSafeUi !== "undefined" ? getSafeUi() : null;
+      if (!ui) throw new Error("No hay credenciales configuradas para el proveedor activo.");
+
+      const title = typeof UiText !== "undefined" ? UiText.dialogs.apiKeyTitle : "API KEY";
+      const promptTxt = typeof UiText !== "undefined" ? UiText.dialogs.apiKeyPrompt : "Credenciales";
+
+      const response = ui.prompt(
+        `${title}: ${provider.label}`,
+        promptTxt,
+        ui.ButtonSet.OK_CANCEL
+      );
+
+      if (response.getSelectedButton() !== ui.Button.OK) return null; // Cancelacion del usuario: no es un error
+
+      apiKey = response.getResponseText().trim();
+
+      const emptyError = typeof UiText !== "undefined" ? UiText.errors.apiKeyEmpty : "La API Key no puede estar vacía.";
+      if (!apiKey) throw new Error(emptyError);
+    }
+
+    const credentials = { apiKey, baseUrl: baseUrl.replace(/\/$/, "") };
+    provider.testConnection(credentials);
+
+    if (!options || options.persist !== false) persistCredentials(provider, credentials);
+    return credentials;
+  }
+
+  /**
+   * Persiste de forma segura las credenciales introducidas por el usuario.
+   */
+  function persistCredentials(provider, credentials) {
+    const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
+    propSet({
+      [provider.apiKeyProperty]: credentials.apiKey,
+      [provider.baseUrlProperty]: credentials.baseUrl
+    });
+    return credentials;
+  }
+
+  // Revelamos únicamente el contrato público del Gateway
+  return Object.freeze({
+    adapters: PROVIDER_ADAPTERS,
+    getProvider,
+    getCredentials: getProviderCredentials,
+    persistCredentials
+  });
+})();

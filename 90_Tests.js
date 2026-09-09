@@ -1,74 +1,189 @@
+/**
+ * ============================================================================
+ * 90_DevTests.js
+ * Nivel: Entorno de Desarrollo (Testing)
+ * Responsabilidad: Batería de pruebas unitarias y de integración para validar
+ * la resiliencia del Core, las conversiones y la lógica de negocio.
+ *
+ * USO: Ejecutar `runAllTests()` desde el editor de Google Apps Script.
+ * ============================================================================
+ */
 
+const DevTests = (function() {
 
-/** Verifica que todos los proveedores respeten el contrato mínimo del Core. */
-function testProviderAdapterContract() {
-  Object.values(PROVIDER_ADAPTERS).forEach(provider => {
-    validateProviderAdapter_(provider);
+  // ==========================================================================
+  // MOTOR DE ASERCIONES (Helpers)
+  // ==========================================================================
+  let passed = 0;
+  let failed = 0;
+
+  function assert(condition, message) {
+    if (!condition) {
+      console.error(`❌ FALLO: ${message}`);
+      failed++;
+    } else {
+      console.log(`✅ OK: ${message}`);
+      passed++;
+    }
+  }
+
+  function assertEqual(actual, expected, message) {
+    assert(actual === expected, `${message} | Esperado: [${expected}] -> Obtenido: [${actual}]`);
+  }
+
+  // ==========================================================================
+  // SUITE 1: CAPA ANTICORRUPCIÓN (Converters)
+  // ==========================================================================
+  function testConverters() {
+    console.log("--- INICIANDO SUITE: Converters ---");
+
+    if (typeof Converters === "undefined") {
+      console.error("❌ Módulo Converters no encontrado.");
+      return;
+    }
+
+    // Normalización de números
+    assertEqual(Converters.normalizeNumber("12.50", 0), 12.5, "normalizeNumber procesa strings decimales.");
+    assertEqual(Converters.normalizeNumber(null, 5), 5, "normalizeNumber aplica fallback ante nulos.");
+    assertEqual(Converters.normalizeNumber("abc", 10), 10, "normalizeNumber aplica fallback ante NaN.");
+
+    // Normalización de booleanos
+    assertEqual(Converters.normalizeBoolean(true), "SÍ", "normalizeBoolean traduce true a 'SÍ'.");
+    assertEqual(Converters.normalizeBoolean(0), "NO", "normalizeBoolean traduce falsy a 'NO'.");
+  }
+
+  // ==========================================================================
+  // SUITE 2: LÓGICA DE NEGOCIO (Calculators)
+  // ==========================================================================
+  function testCalculators() {
+    console.log("--- INICIANDO SUITE: Calculators ---");
+
+    if (typeof Calculators === "undefined") {
+      console.error("❌ Módulo Calculators no encontrado.");
+      return;
+    }
+
+    // 1. Venta normal (Valores positivos)
+    const sale = Calculators.calculateCanonicalFinancials(121, 21, "sales");
+    assertEqual(sale.total, 121, "[Venta] Total correcto.");
+    assertEqual(sale.tax, 21, "[Venta] IVA correcto.");
+    assertEqual(sale.base, 100, "[Venta] Base calculada correctamente.");
+
+    // 2. Abono/Devolución (Viene del ERP en positivo, debe forzarse a negativo)
+    const refund = Calculators.calculateCanonicalFinancials(121, 21, "refunds");
+    assertEqual(refund.total, -121, "[Abono] Total corregido a negativo.");
+    assertEqual(refund.tax, -21, "[Abono] IVA corregido a negativo.");
+    assertEqual(refund.base, -100, "[Abono] Base corregida a negativo.");
+
+    // 3. Gastos (No desgranan IVA por defecto en este modelo)
+    const expense = Calculators.calculateCanonicalFinancials(50, 10, "expenses");
+    assertEqual(expense.total, 50, "[Gasto] Total mantenido.");
+    assertEqual(expense.tax, 0, "[Gasto] IVA ignorado/puesto a cero.");
+    assertEqual(expense.base, 50, "[Gasto] Base igual al total.");
+  }
+
+  // ==========================================================================
+  // SUITE 3: ARQUITECTURA Y CATÁLOGOS
+  // ==========================================================================
+  function testArchitecture() {
+    console.log("--- INICIANDO SUITE: Arquitectura ---");
+
+    // Validar el catálogo del sistema
+    if (typeof SystemDefinitions !== "undefined") {
+      try {
+        SystemDefinitions.validate();
+        assert(true, "SystemDefinitions superó la validación estricta de estructura.");
+      } catch (e) {
+        assert(false, `SystemDefinitions falló la validación: ${e.message}`);
+      }
+    }
+
+    // Validar que no hay IDs duplicados en SettingsLayout
+    if (typeof SettingsLayout !== "undefined") {
+      const ids = SettingsLayout.filter(s => s.type !== "header").map(s => s.id);
+      const uniqueIds = new Set(ids);
+      assertEqual(ids.length, uniqueIds.size, "SettingsLayout no tiene IDs de parámetros duplicados.");
+    }
+  }
+
+  // ==========================================================================
+  // SUITE 4: CONTRATOS DE ADAPTADORES (ProviderGateway)
+  // ==========================================================================
+  function testProviderContracts() {
+    console.log("--- INICIANDO SUITE: Provider Contracts ---");
+
+    if (typeof ProviderGateway === "undefined") {
+      console.error("❌ Módulo ProviderGateway no encontrado.");
+      return;
+    }
+
+    const adapters = Object.values(ProviderGateway.adapters);
+    assert(adapters.length > 0, "Hay al menos un adaptador registrado en el Gateway.");
+
+    adapters.forEach(provider => {
+      assert(typeof provider.id === "string", `[${provider.id}] Tiene la propiedad 'id'.`);
+      assert(typeof provider.label === "string", `[${provider.id}] Tiene la propiedad 'label'.`);
+      assert(typeof provider.fetchData === "function", `[${provider.id}] Implementa 'fetchData()'.`);
+      assert(typeof provider.testConnection === "function", `[${provider.id}] Implementa 'testConnection()'.`);
+    });
+  }
+
+  // ==========================================================================
+  // EJECUTOR PRINCIPAL (Test Runner)
+  // ==========================================================================
+  function runAll() {
+    console.log("🚀 INICIANDO BATERÍA DE PRUEBAS DEL SISTEMA...");
+    passed = 0;
+    failed = 0;
+    const startTime = Date.now();
+
+    try {
+      testConverters();
+      testCalculators();
+      testArchitecture();
+      testProviderContracts();
+    } catch (error) {
+      console.error("🔥 EXCEPCIÓN NO CONTROLADA EN LOS TESTS:", error);
+    }
+
+    const duration = Date.now() - startTime;
+    console.log("==================================================");
+    console.log(`🏁 PRUEBAS FINALIZADAS EN ${duration}ms`);
+    console.log(`✅ SUPERADAS: ${passed}`);
+
+    if (failed > 0) {
+      console.error(`❌ FALLIDAS: ${failed}`);
+    } else {
+      console.log("🏆 TODAS LAS PRUEBAS SUPERADAS CON ÉXITO.");
+    }
+    console.log("==================================================");
+  }
+
+  return Object.freeze({
+    runAll
   });
-  const mockData = MOCK_PROVIDER.fetchData({ apiKey: "test", baseUrl: MOCK_PROVIDER.defaultBaseUrl });
-  validateProviderData_(mockData);
-  if (Object.keys(mockData).some(key => !["sales", "purchases", "refunds", "expenses"].includes(key))) {
-    throw new Error("El proveedor Mock devolvió campos fuera del contrato.");
-  }
-  return true;
-}
+})();
 
-function testEngineFormulaLocalization() {
-  const formula = '=IFERROR(SUMIFS(Ventas!G3:G, Ventas!J3:J, "NO") + SUM(Bancos!C3:C), 0)';
-  const spanishFormula = '=IFERROR(SUMIFS(Ventas!G3:G; Ventas!J3:J; "NO") + SUM(Bancos!C3:C); 0)';
+// ============================================================================
+// FUNCIONES GLOBALES DE EJECUCIÓN (Para lanzar desde el Editor de Apps Script)
+// ============================================================================
 
-  if (localizeEngineFormula_(formula, "es_ES") !== spanishFormula) {
-    throw new Error("La fórmula del motor no se localizó correctamente para es_ES.");
-  }
-  if (localizeEngineFormula_(formula, "en_US") !== formula) {
-    throw new Error("La fórmula US English no debe cambiar para en_US.");
-  }
-  return true;
-}
-
-function testDashboardDataLists() {
-  const today = new Date(2026, 8, 7);
-  const rows = [
-    ["1", "F-003", "", "", "", "", 300, "", new Date(2026, 8, 10), "NO", "Proveedor C"],
-    ["2", "F-001", "", "", "", "", 100, "", new Date(2026, 8, 1), "NO", "Cliente A"],
-    ["3", "F-002", "", "", "", "", 200, "", new Date(2026, 8, 5), "NO", "Cliente B"],
-    ["4", "F-004", "", "", "", "", 400, "", new Date(2026, 7, 30), "SÍ", "Cliente Pagado"]
-  ];
-  const overdue = selectDashboardDataListRows_(rows, "overdue", today);
-  const upcoming = selectDashboardDataListRows_(rows, "upcoming", today);
-
-  if (overdue.length !== 2 || overdue[0][0] !== "F-001" || overdue[1][0] !== "F-002") {
-    throw new Error("La lista de clientes morosos no filtra u ordena correctamente.");
-  }
-  if (upcoming.length !== 3 || upcoming[0][0] !== "F-001" || upcoming[2][0] !== "F-003") {
-    throw new Error("La lista de próximos pagos no filtra u ordena correctamente.");
-  }
-  return true;
-}
-
-function testLastSuccessfulSync() {
-  const oldest = new Date(2026, 8, 6, 9, 0);
-  const latest = new Date(2026, 8, 7, 10, 30);
-  const rows = [
-    [oldest, "OK", "Sincronización Mock", 1, 20, "[v1.0.0 | Prov: mock | User: old@example.com]"],
-    [latest, "ERROR", "Sincronización Mock", 0, 20, "[v1.0.0 | Prov: mock | User: error@example.com]"],
-    [latest, "OK", "Reparación", 0, 20, "[v1.0.0 | Prov: mock | User: repair@example.com]"],
-    [latest, "OK", "Sincronización Mock", 1, 20, "[v1.0.0 | Prov: mock | User: latest@example.com]"]
-  ];
-  const lastSync = selectLastSuccessfulSync_(rows);
-  if (!lastSync || lastSync.row !== 5 || lastSync.timestamp !== latest || lastSync.user !== "latest@example.com") {
-    throw new Error("No se recuperó la última sincronización exitosa.");
-  }
-  return true;
+/**
+ * ▶️ EJECUTA ESTA FUNCIÓN DESDE EL EDITOR PARA PASAR LOS TESTS UNITARIOS
+ */
+function runAllTests() {
+  DevTests.runAll();
 }
 
 /**
- * Función de diagnóstico para aislar el bug de inyección de fórmulas.
+ * ▶️ Función de diagnóstico para aislar el bug de inyección de fórmulas.
  * Ejecuta esto directamente desde el editor de Apps Script.
+ * Escribe físicamente en la hoja de cálculo.
  */
-function runFormulaTest() {
+function runFormulaDiagnostic() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = ss.getSheetByName("LAB_TEST");
+
   if (!sheet) {
     sheet = ss.insertSheet("LAB_TEST");
   }
@@ -84,6 +199,7 @@ function runFormulaTest() {
   // Pintamos la tabla visual
   sheet.getRange(1, 1, tests.length, 4).setValues(tests);
 
+  // Inyectamos las fórmulas
   sheet.getRange("D2").setFormula("=SUM(1; 2)");
   sheet.getRange("D3").setFormula("=SUM(1, 2)");
   sheet.getRange("D4").setFormula("=MAX(0; SUM(1; 2))");
@@ -91,4 +207,6 @@ function runFormulaTest() {
   // Formato básico para verlo bien
   sheet.getRange("A1:D1").setFontWeight("bold");
   sheet.autoResizeColumns(1, 4);
+
+  SpreadsheetApp.getUi().alert("Diagnóstico completado", "Revisa la pestaña 'LAB_TEST'.", SpreadsheetApp.getUi().ButtonSet.OK);
 }

@@ -1,65 +1,79 @@
 /**
- * 22_MockProviderAdapter.js
- * Adaptador Mock desacoplado para pruebas locales y cambio de proveedor.
+ * 20_MockProviderAdapter.js
+ * Nivel: Adaptadores (Infraestructura / Aplicación)
+ * Responsabilidad: Adaptador Mock desacoplado para pruebas locales y cambio de proveedor.
+ * Patrón: Namespace (IIFE) para aislar los datos semilla y utilidades de traducción del ámbito global.
  */
 
-const MOCK_PROVIDER = Object.freeze({
-  id: "MOCK_ERP",
-  label: "ERP de Pruebas (Mock Local)",
-  defaultBaseUrl: "https://mock.local/api/v1",
-  apiKeyProperty: "MOCK_API_KEY",
-  baseUrlProperty: "MOCK_BASE_URL",
-  testConnection: () => true,
-  fetchData: fetchMockData
-});
+const MockProvider = (function() {
+  const PROVIDER_ID = "MOCK_ERP";
 
-/** Genera semillas simuladas en memoria para las 4 colecciones financieras. */
-function fetchMockData(credentials) {
+  /**
+   * PRIVADA: Genera semillas simuladas en memoria para las 4 colecciones financieras.
+   */
+  function fetchMockData_(credentials) {
+    // --- SIMULADOR DE ERRORES ---
+    if (credentials.apiKey === "error401") {
+      throw new Error("La petición HTTP respondió con estado 401. Unauthorized. API Key inválida o caducada.");
+    }
+    if (credentials.apiKey === "timeout") {
+      throw new Error("Se agotó el presupuesto de ejecución HTTP. El servidor del ERP no responde.");
+    }
 
-  // --- SIMULADOR DE ERRORES ---
-  if (credentials.apiKey === "error401") {
-    throw new Error("La petición HTTP respondió con estado 401. Unauthorized. API Key inválida o caducada.");
+    return {
+      sales: [
+        { id: "MOCK-V-101", ref: "FAC-2026-001", fecha: "2026-09-01", concepto: "Venta Consultoría Mock", total: 1210.00, imp: 210.00, pagado: true, cliente: "Cliente Alfa S.L." },
+        { id: "MOCK-V-102", ref: "FAC-2026-002", fecha: "2026-09-03", concepto: "Suscripción Software", total: 100.00, imp: 0.00, pagado: false, cliente: "Beta Corp" }
+      ].map(record => translateMockRecord_(record, "sales")),
+
+      purchases: [
+        { id: "MOCK-C-501", ref: "PROV-881", fecha: "2026-09-02", concepto: "Compra Servidores Cloud", total: 500.00, imp: 100.00, pagado: true, cliente: "AWS Cloud" }
+      ].map(record => translateMockRecord_(record, "purchases")),
+
+      refunds: [
+        // Importes en positivo: la capa anticorrupción (Calculators) los convertirá a negativo automáticamente
+        { id: "MOCK-A-001", ref: "ABO-001", fecha: "2026-09-04", concepto: "Abono por servicio no prestado", total: 121.00, imp: 21.00, pagado: true, cliente: "Cliente Alfa S.L." }
+      ].map(record => translateMockRecord_(record, "refunds")),
+
+      expenses: [
+        { id: "MOCK-G-099", ref: "TICKET-44", fecha: "2026-09-05", concepto: "Taxi Reunión Cliente", total: 35.50, imp: 0, pagado: true, cliente: "Taxi Madrid" }
+      ].map(record => translateMockRecord_(record, "expenses")),
+    };
   }
-  if (credentials.apiKey === "timeout") {
-    throw new Error("Se agotó el presupuesto de ejecución HTTP. El servidor del ERP no responde.");
+
+  /**
+   * PRIVADA: Traduce el payload del Mock al esquema canónico del sistema.
+   */
+  function translateMockRecord_(record, kind) {
+    // RESOLUTOR DE DEPENDENCIAS: Conectamos de forma segura con la Capa Anticorrupción
+    const buildRecord = typeof Converters !== "undefined" && Converters.buildCanonicalRecord
+      ? Converters.buildCanonicalRecord
+      : buildCanonicalRecord; // Fallback temporal por si el orden de carga falla
+
+    return buildRecord({
+      id: record.id,
+      reference: record.ref,
+      date: record.fecha,
+      concept: record.concepto,
+      rawTotal: record.total,
+      rawTax: record.imp,
+      paymentDate: record.fecha,
+      dueDate: record.fecha,
+      isPaid: record.pagado,
+      thirdParty: record.cliente,
+      category: kind.toUpperCase(),
+      status: "PROCESADO"
+    }, kind, PROVIDER_ID);
   }
 
-  return {
-    sales: [
-      { id: "MOCK-V-101", ref: "FAC-2026-001", fecha: "2026-09-01", concepto: "Venta Consultoría Mock", total: 1210.00, imp: 210.00, pagado: true, cliente: "Cliente Alfa S.L." },
-      { id: "MOCK-V-102", ref: "FAC-2026-002", fecha: "2026-09-03", concepto: "Suscripción Software", total: 100.00, imp: 0.00, pagado: false, cliente: "Beta Corp" }
-    ].map(record => translateMockRecord(record, "sales")),
-
-    purchases: [
-      { id: "MOCK-C-501", ref: "PROV-881", fecha: "2026-09-02", concepto: "Compra Servidores Cloud", total: 500.00, imp: 100.00, pagado: true, cliente: "AWS Cloud" }
-    ].map(record => translateMockRecord(record, "purchases")),
-
-    refunds: [
-      // Importes en positivo: la capa anticorrupción los convertirá a negativo automáticamente
-      { id: "MOCK-A-001", ref: "ABO-001", fecha: "2026-09-04", concepto: "Abono por servicio no prestado", total: 121.00, imp: 21.00, pagado: true, cliente: "Cliente Alfa S.L." }
-    ].map(record => translateMockRecord(record, "refunds")),
-
-    expenses: [
-      { id: "MOCK-G-099", ref: "TICKET-44", fecha: "2026-09-05", concepto: "Taxi Reunión Cliente", total: 35.50, imp: 0, pagado: true, cliente: "Taxi Madrid" }
-    ].map(record => translateMockRecord(record, "expenses")),
-
-  };
-}
-
-/** Traduce el payload del Mock al esquema canónico del sistema. */
-function translateMockRecord(record, kind) {
-  return buildCanonicalRecord({
-    id: record.id,
-    reference: record.ref,
-    date: record.fecha,
-    concept: record.concepto,
-    rawTotal: record.total,
-    rawTax: record.imp,
-    paymentDate: record.fecha,
-    dueDate: record.fecha,
-    isPaid: record.pagado,
-    thirdParty: record.cliente,
-    category: kind.toUpperCase(),
-    status: "PROCESADO"
-  }, kind, MOCK_PROVIDER.id);
-}
+  // Exponemos ÚNICAMENTE el contrato público que espera el sistema (31_ProviderGateway.js)
+  return Object.freeze({
+    id: PROVIDER_ID,
+    label: "ERP de Pruebas (Mock Local)",
+    defaultBaseUrl: "https://mock.local/api/v1",
+    apiKeyProperty: "MOCK_API_KEY",
+    baseUrlProperty: "MOCK_BASE_URL",
+    testConnection: () => true, // Función anónima directa
+    fetchData: fetchMockData_ // Referencia a nuestra función privada
+  });
+})();
