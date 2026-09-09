@@ -6,7 +6,6 @@
  */
 
 const ProviderGateway = (function() {
-
   const DEFAULT_PROVIDER_ID = "STEL_ORDER";
 
   // Resolutor de dependencias seguro para los adaptadores (Soporta versiones refactorizadas y antiguas)
@@ -30,11 +29,10 @@ const ProviderGateway = (function() {
   function getProvider() {
     // Resolutor seguro hacia 05_SystemProperties.js
     const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
-
     const configuredId = propGet(CONFIG.activeProviderProperty);
     const providerId = configuredId || DEFAULT_PROVIDER_ID;
-    const provider = PROVIDER_ADAPTERS[providerId];
 
+    const provider = PROVIDER_ADAPTERS[providerId];
     if (!provider) {
       // Resolutor seguro hacia 01_UiText.js
       const errorMsg = typeof UiText !== "undefined"
@@ -82,10 +80,18 @@ const ProviderGateway = (function() {
     let apiKey = propGet(provider.apiKeyProperty);
     let baseUrl = propGet(provider.baseUrlProperty, provider.defaultBaseUrl);
 
+    // Si no hay API Key guardada, debemos pedírsela al usuario
     if (!apiKey) {
-      // Resolutor de la UI (Capa 60_UiActions)
-      const ui = typeof getSafeUi !== "undefined" ? getSafeUi() : null;
-      if (!ui) throw new Error("No hay credenciales configuradas para el proveedor activo.");
+
+      // SOLUCIÓN: Intentamos capturar la UI de Google Sheets de forma segura y directa
+      let ui = null;
+      try {
+        ui = SpreadsheetApp.getUi();
+      } catch (error) {
+        // Estamos en un entorno sin interfaz (ej. Trigger de tiempo)
+      }
+
+      if (!ui) throw new Error("No hay credenciales configuradas para el proveedor activo y no hay interfaz para pedirlas.");
 
       const title = typeof UiText !== "undefined" ? UiText.dialogs.apiKeyTitle : "API KEY";
       const promptTxt = typeof UiText !== "undefined" ? UiText.dialogs.apiKeyPrompt : "Credenciales";
@@ -96,7 +102,7 @@ const ProviderGateway = (function() {
         ui.ButtonSet.OK_CANCEL
       );
 
-      if (response.getSelectedButton() !== ui.Button.OK) return null; // Cancelacion del usuario: no es un error
+      if (response.getSelectedButton() !== ui.Button.OK) return null; // Cancelación del usuario: no es un error
 
       apiKey = response.getResponseText().trim();
 
@@ -108,6 +114,7 @@ const ProviderGateway = (function() {
     provider.testConnection(credentials);
 
     if (!options || options.persist !== false) persistCredentials(provider, credentials);
+
     return credentials;
   }
 

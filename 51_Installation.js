@@ -63,37 +63,50 @@ const Installation = (function() {
 
     const machineStartedAt = Date.now();
 
+    // Guardamos las credenciales y el proveedor activo temporalmente.
     SystemProperties.set({ [CONFIG.activeProviderProperty]: provider.id });
     ProviderGateway.persistCredentials(provider, credentials);
 
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    // --- MEJORA: PROTECCIÓN TRANSACCIONAL CON ROLLBACK ---
+    try {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-    const t0 = Date.now();
-    removeProtections();
-    const t1 = Date.now();
+      const t0 = Date.now();
+      removeProtections();
+      const t1 = Date.now();
 
-    const preparedSpreadsheet = Core.ensureSheets({ forceReconcile: true });
-    Core.cleanupBlankExternalSheets();
-    const t2 = Date.now();
+      const preparedSpreadsheet = Core.ensureSheets({ forceReconcile: true });
+      Core.cleanupBlankExternalSheets();
+      const t2 = Date.now();
 
-    // Se omite populateSystem() por redundancia
-    const t3 = Date.now();
+      const t3 = Date.now();
 
-    DashboardCore.refreshDashboard();
-    const t4 = Date.now();
+      DashboardCore.refreshDashboard();
+      const t4 = Date.now();
 
-    // Aplicar candados al final de todas las escrituras
-    applySheetPolicy();
+      // Aplicar candados al final de todas las escrituras
+      applySheetPolicy();
 
-    // Solo al final activamos la hoja principal sin saltos intermedios
-    const dashboardSheet = preparedSpreadsheet.getSheetByName(CONFIG.sheets.dashboard);
-    if (dashboardSheet) ss.setActiveSheet(dashboardSheet);
+      // Solo al final activamos la hoja principal sin saltos intermedios
+      const dashboardSheet = preparedSpreadsheet.getSheetByName(CONFIG.sheets.dashboard);
+      if (dashboardSheet) ss.setActiveSheet(dashboardSheet);
 
-    const breakdown = `1. removeProtections: ${t1 - t0}ms | 2. ensureSheets+policy: ${t2 - t1}ms | 3. populate (omito): ${t3 - t2}ms | 4. refreshDashboard: ${t4 - t3}ms`;
-    Storage.log("OK", actionLabel, 0, t4 - machineStartedAt, breakdown);
+      const breakdown = `1. removeProtections: ${t1 - t0}ms | 2. ensureSheets+policy: ${t2 - t1}ms | 3. populate: ${t3 - t2}ms | 4. refreshDashboard: ${t4 - t3}ms`;
+      Storage.log("OK", actionLabel, 0, t4 - machineStartedAt, breakdown);
 
-    showInfo(`${actionLabel} completada`, `Proveedor validado: ${provider.label}. El sistema está listo para sincronizar.`);
-    return true;
+      showInfo(`${actionLabel} completada`, `Proveedor validado: ${provider.label}. El sistema está listo para sincronizar.`);
+      return true;
+
+    } catch (error) {
+      // ROLLBACK: Si la instalación falla por cualquier motivo, eliminamos la marca de "Instalado"
+      // Así evitamos el estado fantasma y permitimos que el usuario vuelva a darle a "Instalar"
+      if (intent === "INSTALL") {
+        SystemProperties.remove([CONFIG.activeProviderProperty]);
+      }
+
+      Storage.log("ERROR", actionLabel, 0, Date.now() - machineStartedAt, `Fallo en el proceso: ${error.message}`);
+      throw error; // Volvemos a lanzar el error para que Google Sheets lo muestre en rojo.
+    }
   }
 
   function buildInstallationPlan_(provider, surplus, actionLabel = "Instalación") {
@@ -158,7 +171,6 @@ const Installation = (function() {
     if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
   }
 
-  /** Retira solo las protecciones propias del sistema, respetando otras protecciones del usuario. */
   function removeProtections() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     ss.getSheets().forEach(sheet => {
@@ -197,10 +209,6 @@ const Installation = (function() {
     }, {});
   }
 
-  /**
-   * Realiza un cambio de proveedor ultra-rápido en caliente.
-   * Orquesta la UI y delega el vaciado atómico de datos.
-   */
   function performReconfiguration() {
     const selectProvider = typeof uiSelectProvider !== "undefined" ? uiSelectProvider : () => null;
     const confirm = typeof uiConfirm !== "undefined" ? uiConfirm : () => true;
@@ -247,10 +255,6 @@ const Installation = (function() {
     if (template && template.initializer) template.initializer(configSheet);
   }
 
-  /**
-   * GENERAL: Orquesta la eliminación total del sistema.
-   * @return {boolean} True al finalizar el borrado.
-   */
   function uninstallSystem() {
     const startedAt = Date.now();
 
@@ -269,7 +273,6 @@ const Installation = (function() {
     return true;
   }
 
-  // Revelamos únicamente el contrato público del instalador
   return Object.freeze({
     performInstallation,
     performReconfiguration,

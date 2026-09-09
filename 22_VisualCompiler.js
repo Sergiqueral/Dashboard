@@ -4,7 +4,6 @@
  * Responsabilidad: Motor de compilación visual y peticiones (requests) del Advanced Sheets Service.
  * Patrón: Namespace (IIFE) para ocultar todos los constructores de requests del ámbito global.
  */
-
 const VisualCompiler = (function() {
 
   function ensureSystemSheet(definition, spreadsheet, options) {
@@ -53,9 +52,7 @@ const VisualCompiler = (function() {
       return sheet;
     }
 
-    // Si el definition.builder es nulo (por orden de carga), usamos nuestra propia función
     const builderFn = definition.builder || buildConfiguredSheet;
-
     const requests = builderFn(sheet, definition, {
       created,
       forceReconcile: buildOptions.forceReconcile === true,
@@ -76,7 +73,6 @@ const VisualCompiler = (function() {
 
   function buildConfiguredSheet(sheet, definition) {
     const options = arguments[2] || {};
-
     // Resolutor de dependencias (23_SheetUtils)
     const getTemplate = typeof SheetUtils !== "undefined" ? SheetUtils.getHeaderTemplate : getHeaderTemplate;
     const hexColor = typeof SheetUtils !== "undefined" ? SheetUtils.hexToColor : hexToColor_;
@@ -117,7 +113,6 @@ const VisualCompiler = (function() {
   }
 
   function appendCanvasRequests_(requests, sheetId, definition, created, hexColor) {
-    // Usamos el literal "canvas" ya que ocultamos los enums en el refactor de SheetCatalog
     if (!created || definition.bodyTemplate !== "canvas") return;
 
     requests.push({ repeatCell: {
@@ -181,6 +176,7 @@ const VisualCompiler = (function() {
     } else if (maxColumns < targetColumns) {
       requests.push({ appendDimension: { sheetId, dimension: "COLUMNS", length: targetColumns - maxColumns } });
     }
+
     if ((definition.formats || []).length === 0) {
       const targetRows = Math.max(definition.rows, 1);
       if (maxRows > targetRows) {
@@ -192,7 +188,6 @@ const VisualCompiler = (function() {
   }
 
   function appendSheetPropertiesRequest_(requests, sheetId, definition, currentIndex, created, hexColor) {
-    // Resolutor seguro para frozenRows
     const getTemplate = typeof SheetUtils !== "undefined" ? SheetUtils.getHeaderTemplate : getHeaderTemplate;
     const frozenRows = getTemplate(definition.headerTemplate).frozenRows;
 
@@ -205,6 +200,7 @@ const VisualCompiler = (function() {
       },
       tabColor: hexColor(definition.tabColor)
     };
+
     const fields = ["hidden", "gridProperties.frozenRowCount", "gridProperties.hideGridlines", "tabColor"];
     if (created || currentIndex !== properties.index) fields.unshift("index");
     else delete properties.index;
@@ -214,6 +210,7 @@ const VisualCompiler = (function() {
 
   function appendHeaderRequests_(requests, sheetId, definition, template, hexColor) {
     if (template.headerRows === 0 || definition.headers.length === 0) return;
+
     const expected = Array.isArray(definition.headers[0]) ? definition.headers : [definition.headers];
 
     requests.push({ updateCells: {
@@ -230,6 +227,7 @@ const VisualCompiler = (function() {
     } });
 
     const style = Styles.headers[definition.format] || Styles.headers.default;
+
     requests.push({ repeatCell: {
       range: { sheetId, startRowIndex: 0, endRowIndex: template.headerRows, startColumnIndex: 0, endColumnIndex: expected[0].length },
       cell: { userEnteredFormat: { backgroundColor: hexColor(template.colorFromTab ? definition.tabColor : style.background), textFormat: { foregroundColor: hexColor(style.foreground), bold: style.weight === "bold" } } },
@@ -242,7 +240,6 @@ const VisualCompiler = (function() {
     if ((!created && !options.seedConfig && !options.forceReconcile) || definition.bodyTemplate !== "configuration") return;
 
     const startRowIndex = 1;
-    // Dependencia de SETTINGS_LAYOUT (se refactorizará después, lo asumimos disponible)
     const layout = typeof SettingsLayout !== "undefined" ? SettingsLayout : SETTINGS_LAYOUT;
     const endRowIndex = startRowIndex + layout.length;
     const wipeEndRow = Math.max(endRowIndex, definition.rows);
@@ -269,6 +266,7 @@ const VisualCompiler = (function() {
         } });
         return;
       }
+
       const labelStyle = Styles.cells.label;
       requests.push({ repeatCell: {
         range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 1 },
@@ -278,8 +276,8 @@ const VisualCompiler = (function() {
 
       const inputStyle = Styles.cells.input;
       const valueFormat = { backgroundColor: hexColor(inputStyle.background), textFormat: { foregroundColor: hexColor(inputStyle.foreground), bold: inputStyle.weight === "bold", italic: inputStyle.italic === true } };
-      if (setting.format) valueFormat.numberFormat = getSettingNumberFormat_(setting.format);
 
+      if (setting.format) valueFormat.numberFormat = getSettingNumberFormat_(setting.format);
       const valueCell = { userEnteredFormat: valueFormat };
       if (setting.options) valueCell.dataValidation = { condition: { type: "ONE_OF_LIST", values: setting.options.map(option => ({ userEnteredValue: String(option) })) }, strict: true, showCustomUi: true };
 
@@ -299,20 +297,15 @@ const VisualCompiler = (function() {
 
   function appendSeededTableRequests_(requests, sheetId, definition, created, options, hexColor) {
     if (!created || definition.bodyTemplate !== "seededTable") return;
+
     let seeds = [];
 
-    // Dependencias globales de semillas que se refactorizarán luego
-    switch (definition.key) {
-      case "fixed_expenses": seeds = FIXED_EXPENSES_SEEDS; break;
-      case "recurring_income": seeds = RECURRING_INCOME_SEEDS; break;
-      case "banks": seeds = BANKS_SEEDS; break;
-      case "team": seeds = TEAM_SEEDS; break;
-      case "balance_adjustments": seeds = BALANCE_ADJUSTMENTS_SEEDS; break;
-      case "inventory": seeds = INVENTORY_SEEDS; break;
-      default: seeds = [];
+    if (typeof MasterSeeds !== "undefined" && MasterSeeds[definition.key]) {
+      seeds = MasterSeeds[definition.key];
     }
 
     if (seeds.length === 0) return;
+
     const maxRows = Math.max((options && options.metadata && options.metadata.maxRows) || definition.rows, definition.rows);
     const dataStartRowIndex = 1;
     const dataEndRowIndex = maxRows;
@@ -398,13 +391,18 @@ const VisualCompiler = (function() {
     } }));
 
     const engineMetricIds = metrics.map(metric => metric.id);
-    const existingNamedRanges = Sheets.Spreadsheets.get(options.spreadsheetId, {
-      fields: "namedRanges(namedRangeId,name)"
-    }).namedRanges || [];
 
-    existingNamedRanges
-      .filter(namedRange => engineMetricIds.includes(namedRange.name))
-      .forEach(namedRange => requests.push({ deleteNamedRange: { namedRangeId: namedRange.namedRangeId } }));
+    // --- SOLUCIÓN CORRECTA: Limpieza síncrona de Rangos con Nombre ---
+    const ss = SpreadsheetApp.openById(options.spreadsheetId);
+    const allNamedRanges = ss.getNamedRanges(); // Obtenemos el listado completo primero
+
+    allNamedRanges.forEach(namedRange => {
+      // Verificamos si el nombre del rango está en nuestra lista de métricas a crear
+      if (engineMetricIds.includes(namedRange.getName())) {
+        namedRange.remove(); // Lo eliminamos de forma segura
+      }
+    });
+    // ------------------------------------------------------------------
 
     metrics.forEach((metric, index) => requests.push({ addNamedRange: {
       namedRange: {
