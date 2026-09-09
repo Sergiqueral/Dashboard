@@ -6,15 +6,14 @@
  * Patrón: Namespace (IIFE) para aislar la configuración del ámbito global.
  */
 
-const SettingsLayout = (function() {
+const SettingsLayout = (function () {
 
   const LAYOUT_ARRAY = [
     // --- DATOS DE LA EMPRESA ---
     Object.freeze({ type: "header", id: "company_data", label: "DATOS DE LA EMPRESA" }),
     Object.freeze({ type: "input", id: "company_name", label: "Razón Social / Nombre", defaultValue: "Brújula Digital S.L.", description: "Nombre legal que aparecerá en los informes." }),
     Object.freeze({ type: "input", id: "company_nif", label: "NIF / CIF", defaultValue: "B00000000", description: "Identificador fiscal." }),
-    Object.freeze({ type: "input", id: "company_creation_date", label: "Fecha de constitución", defaultValue: "15/03/2021", description: "Fecha de inicio de operaciones (DD/MM/AAAA)." }),
-    Object.freeze({ type: "dropdown", id: "fiscal_month_start", label: "Mes inicio año fiscal", defaultValue: "Enero", options: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"], description: "Mes en el que comienza el ejercicio contable." }),
+    Object.freeze({ type: "input", id: "company_creation_date", label: "Fecha de constitución", defaultValue: 44270, format: "date", description: "Fecha de inicio de operaciones (DD/MM/AAAA)." }), Object.freeze({ type: "dropdown", id: "fiscal_month_start", label: "Mes inicio año fiscal", defaultValue: "Enero", options: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"], description: "Mes en el que comienza el ejercicio contable." }),
     Object.freeze({ type: "dropdown", id: "company_type", label: "Tipo Empresa", defaultValue: "S.L.", options: ["S.L.", "S.A.", "Autónomo", "C.B."], description: "Forma jurídica de la empresa." }),
 
     // --- CONFIGURACIÓN FISCAL Y OBJETIVOS ---
@@ -54,7 +53,7 @@ const SettingsLayout = (function() {
    * @param {string} id - Identificador del ajuste.
    * @return {Object|undefined} La definición del ajuste o undefined.
    */
-  LAYOUT_ARRAY.getById = function(id) {
+  LAYOUT_ARRAY.getById = function (id) {
     return this.find(setting => setting.id === id);
   };
 
