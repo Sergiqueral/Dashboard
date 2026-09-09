@@ -63,15 +63,23 @@ function refreshDashboard() {
   // 2. ORQUESTACIÓN DE PINTORES (El Enrutador)
   // --------------------------------------------------------------------------
   const conditionalRules = [];
-  layout.forEach(widget => {
-    if (widget.type === "LAST_SYNC") appendLastSyncRequests_(requests, sheetId, widget, lastSyncFormula);
-    else if (widget.type === "SECTION_TITLE") appendSectionTitleRequests_(requests, sheetId, widget);
-    else if (widget.type === "KPI_CARD") appendKpiCardRequests_(requests, sheetId, widget, dashboard, conditionalRules);
-    else if (widget.type === "DATA_LIST") appendDataListRequests_(requests, sheetId, widget, getDashboardDataListRows_(ss, widget));
-    // Pasamos 'ss' para que el pintor pueda buscar el Motor Secundario (Matriz_Cashflow)
-    else if (widget.type === WIDGET_TYPES.MATRIX_GRID) appendMatrixGridRequests_(requests, sheetId, widget, ss);
+  const memoryCache = {}; // <-- NUEVO: Diccionario para no repetir descargas de BD
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
-    // TODO: [POST-MVP] Añadir aquí: else if (widget.type === WIDGET_TYPES.CUSTOM_KPI_CARD) appendCustomKpiCardRequests_(...)
+  layout.forEach(widget => {
+    if (widget.type === WIDGET_TYPES.LAST_SYNC) appendLastSyncRequests_(requests, sheetId, widget, lastSyncFormula);
+    else if (widget.type === WIDGET_TYPES.SECTION_TITLE) appendSectionTitleRequests_(requests, sheetId, widget);
+    else if (widget.type === WIDGET_TYPES.KPI_CARD) appendKpiCardRequests_(requests, sheetId, widget, dashboard, conditionalRules);
+    else if (widget.type === WIDGET_TYPES.MATRIX_GRID) appendMatrixGridRequests_(requests, sheetId, widget, ss);
+    else if (widget.type === WIDGET_TYPES.DATA_LIST) {
+      // ---> NUEVO: Lógica de Caché en memoria
+      if (!memoryCache[widget.sourceSheetKey]) {
+        memoryCache[widget.sourceSheetKey] = getDashboardDataListRows_(ss, widget);
+      }
+      const filteredRows = selectDashboardDataListRows_(memoryCache[widget.sourceSheetKey], widget.mode, today);
+      appendDataListRequests_(requests, sheetId, widget, filteredRows);
+    }
   });
 
   // --------------------------------------------------------------------------
