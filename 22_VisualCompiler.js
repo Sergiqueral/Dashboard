@@ -5,7 +5,7 @@
  * Patrón: Namespace (IIFE) para ocultar todos los constructores de requests del ámbito global.
  */
 
-const VisualCompiler = (function() {
+const VisualCompiler = (function () {
 
   function ensureSystemSheet(definition, spreadsheet, options) {
     const buildOptions = options || {};
@@ -83,16 +83,18 @@ const VisualCompiler = (function() {
     const requests = [];
 
     if (options.created) {
-      requests.push({ addSheet: {
-        properties: {
-          sheetId,
-          title: definition.name,
-          index: Math.max(definition.order - 1, 0),
-          gridProperties: { rowCount: definition.rows, columnCount: definition.columns },
-          hidden: !definition.visible,
-          tabColor: hexColor(definition.tabColor)
+      requests.push({
+        addSheet: {
+          properties: {
+            sheetId,
+            title: definition.name,
+            index: Math.max(definition.order - 1, 0),
+            gridProperties: { rowCount: definition.rows, columnCount: definition.columns },
+            hidden: !definition.visible,
+            tabColor: hexColor(definition.tabColor)
+          }
         }
-      } });
+      });
     }
 
     const maxRows = metadata.maxRows || definition.rows;
@@ -116,29 +118,37 @@ const VisualCompiler = (function() {
     // Usamos el literal "canvas" ya que ocultamos los enums en el refactor de SheetCatalog
     if (!created || definition.bodyTemplate !== "canvas") return;
 
-    requests.push({ repeatCell: {
-      range: { sheetId, startRowIndex: 0, endRowIndex: definition.rows, startColumnIndex: 0, endColumnIndex: definition.columns },
-      cell: { userEnteredFormat: { backgroundColor: hexColor(Styles.canvas.background) } },
-      fields: "userEnteredFormat.backgroundColor"
-    } });
+    requests.push({
+      repeatCell: {
+        range: { sheetId, startRowIndex: 0, endRowIndex: definition.rows, startColumnIndex: 0, endColumnIndex: definition.columns },
+        cell: { userEnteredFormat: { backgroundColor: hexColor(Styles.canvas.background) } },
+        fields: "userEnteredFormat.backgroundColor"
+      }
+    });
 
-    requests.push({ updateDimensionProperties: {
-      range: { sheetId, dimension: "COLUMNS", startIndex: 0, endIndex: 1 },
-      properties: { pixelSize: Styles.canvas.marginWidth },
-      fields: "pixelSize"
-    } });
+    requests.push({
+      updateDimensionProperties: {
+        range: { sheetId, dimension: "COLUMNS", startIndex: 0, endIndex: 1 },
+        properties: { pixelSize: Styles.canvas.marginWidth },
+        fields: "pixelSize"
+      }
+    });
 
-    requests.push({ updateDimensionProperties: {
-      range: { sheetId, dimension: "COLUMNS", startIndex: 1, endIndex: 25 },
-      properties: { pixelSize: Styles.canvas.gridWidth },
-      fields: "pixelSize"
-    } });
+    requests.push({
+      updateDimensionProperties: {
+        range: { sheetId, dimension: "COLUMNS", startIndex: 1, endIndex: 25 },
+        properties: { pixelSize: Styles.canvas.gridWidth },
+        fields: "pixelSize"
+      }
+    });
 
-    requests.push({ updateDimensionProperties: {
-      range: { sheetId, dimension: "COLUMNS", startIndex: 25, endIndex: 26 },
-      properties: { pixelSize: Styles.canvas.marginWidth },
-      fields: "pixelSize"
-    } });
+    requests.push({
+      updateDimensionProperties: {
+        range: { sheetId, dimension: "COLUMNS", startIndex: 25, endIndex: 26 },
+        properties: { pixelSize: Styles.canvas.marginWidth },
+        fields: "pixelSize"
+      }
+    });
   }
 
   function allocateBatchSheetId_(batchContext) {
@@ -164,9 +174,13 @@ const VisualCompiler = (function() {
   function appendSheetPolicyRequests_(requests, sheetId, definition, metadata, template) {
     if (template.filter && definition.headers.length > 0 && !metadata.hasFilter) {
       const headers = Array.isArray(definition.headers[0]) ? definition.headers[definition.headers.length - 1] : definition.headers;
-      requests.push({ setBasicFilter: { filter: {
-        range: { sheetId, startRowIndex: template.dataStartRow - 2, endRowIndex: Math.max(metadata.maxRows, definition.rows), startColumnIndex: 0, endColumnIndex: headers.length }
-      } } });
+      requests.push({
+        setBasicFilter: {
+          filter: {
+            range: { sheetId, startRowIndex: template.dataStartRow - 2, endRowIndex: Math.max(metadata.maxRows, definition.rows), startColumnIndex: 0, endColumnIndex: headers.length }
+          }
+        }
+      });
     }
   }
 
@@ -210,25 +224,29 @@ const VisualCompiler = (function() {
     if (template.headerRows === 0 || definition.headers.length === 0) return;
     const expected = Array.isArray(definition.headers[0]) ? definition.headers : [definition.headers];
 
-    requests.push({ updateCells: {
-      rows: expected.map(row => ({
-        values: row.map(value => {
-          const stringValue = String(value);
-          return stringValue.startsWith("=")
-            ? { userEnteredValue: { formulaValue: stringValue } }
-            : { userEnteredValue: { stringValue } };
-        })
-      })),
-      fields: "userEnteredValue",
-      start: { sheetId, rowIndex: 0, columnIndex: 0 }
-    } });
+    requests.push({
+      updateCells: {
+        rows: expected.map(row => ({
+          values: row.map(value => {
+            const stringValue = String(value);
+            return stringValue.startsWith("=")
+              ? { userEnteredValue: { formulaValue: stringValue } }
+              : { userEnteredValue: { stringValue } };
+          })
+        })),
+        fields: "userEnteredValue",
+        start: { sheetId, rowIndex: 0, columnIndex: 0 }
+      }
+    });
 
     const style = Styles.headers[definition.format] || Styles.headers.default;
-    requests.push({ repeatCell: {
-      range: { sheetId, startRowIndex: 0, endRowIndex: template.headerRows, startColumnIndex: 0, endColumnIndex: expected[0].length },
-      cell: { userEnteredFormat: { backgroundColor: hexColor(template.colorFromTab ? definition.tabColor : style.background), textFormat: { foregroundColor: hexColor(style.foreground), bold: style.weight === "bold" } } },
-      fields: "userEnteredFormat(backgroundColor,textFormat)"
-    } });
+    requests.push({
+      repeatCell: {
+        range: { sheetId, startRowIndex: 0, endRowIndex: template.headerRows, startColumnIndex: 0, endColumnIndex: expected[0].length },
+        cell: { userEnteredFormat: { backgroundColor: hexColor(template.colorFromTab ? definition.tabColor : style.background), textFormat: { foregroundColor: hexColor(style.foreground), bold: style.weight === "bold" } } },
+        fields: "userEnteredFormat(backgroundColor,textFormat)"
+      }
+    });
   }
 
   function appendConfigBodyRequests_(requests, sheetId, definition, created, options, hexColor) {
@@ -241,33 +259,41 @@ const VisualCompiler = (function() {
     const wipeEndRow = Math.max(endRowIndex, definition.rows);
 
     requests.push({ unmergeCells: { range: { sheetId, startRowIndex, endRowIndex: wipeEndRow, startColumnIndex: 0, endColumnIndex: 3 } } });
-    requests.push({ repeatCell: {
-      range: { sheetId, startRowIndex, endRowIndex: wipeEndRow, startColumnIndex: 0, endColumnIndex: 3 },
-      cell: {}, fields: "userEnteredValue,userEnteredFormat,dataValidation"
-    } });
+    requests.push({
+      repeatCell: {
+        range: { sheetId, startRowIndex, endRowIndex: wipeEndRow, startColumnIndex: 0, endColumnIndex: 3 },
+        cell: {}, fields: "userEnteredValue,userEnteredFormat,dataValidation"
+      }
+    });
 
-    requests.push({ updateCells: {
-      rows: layout.map(setting => ({ values: buildSettingRowValues_(setting) })),
-      fields: "userEnteredValue", start: { sheetId, rowIndex: startRowIndex, columnIndex: 0 }
-    } });
+    requests.push({
+      updateCells: {
+        rows: layout.map(setting => ({ values: buildSettingRowValues_(setting) })),
+        fields: "userEnteredValue", start: { sheetId, rowIndex: startRowIndex, columnIndex: 0 }
+      }
+    });
 
     layout.forEach((setting, index) => {
       const rowIndex = startRowIndex + index;
       if (setting.type === "header") {
         requests.push({ mergeCells: { range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 3 }, mergeType: "MERGE_ALL" } });
-        requests.push({ repeatCell: {
-          range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 3 },
-          cell: { userEnteredFormat: { backgroundColor: hexColor("#1f4e78"), textFormat: { foregroundColor: hexColor("#ffffff"), bold: true } } },
-          fields: "userEnteredFormat(backgroundColor,textFormat)"
-        } });
+        requests.push({
+          repeatCell: {
+            range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 3 },
+            cell: { userEnteredFormat: { backgroundColor: hexColor("#1f4e78"), textFormat: { foregroundColor: hexColor("#ffffff"), bold: true } } },
+            fields: "userEnteredFormat(backgroundColor,textFormat)"
+          }
+        });
         return;
       }
       const labelStyle = Styles.cells.label;
-      requests.push({ repeatCell: {
-        range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 1 },
-        cell: { userEnteredFormat: { backgroundColor: hexColor(labelStyle.background), textFormat: { foregroundColor: hexColor(labelStyle.foreground), bold: labelStyle.weight === "bold", italic: labelStyle.italic === true }, horizontalAlignment: "RIGHT" } },
-        fields: "userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)"
-      } });
+      requests.push({
+        repeatCell: {
+          range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 1 },
+          cell: { userEnteredFormat: { backgroundColor: hexColor(labelStyle.background), textFormat: { foregroundColor: hexColor(labelStyle.foreground), bold: labelStyle.weight === "bold", italic: labelStyle.italic === true }, horizontalAlignment: "RIGHT" } },
+          fields: "userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)"
+        }
+      });
 
       const inputStyle = Styles.cells.input;
       const valueFormat = { backgroundColor: hexColor(inputStyle.background), textFormat: { foregroundColor: hexColor(inputStyle.foreground), bold: inputStyle.weight === "bold", italic: inputStyle.italic === true } };
@@ -276,17 +302,21 @@ const VisualCompiler = (function() {
       const valueCell = { userEnteredFormat: valueFormat };
       if (setting.options) valueCell.dataValidation = { condition: { type: "ONE_OF_LIST", values: setting.options.map(option => ({ userEnteredValue: String(option) })) }, strict: true, showCustomUi: true };
 
-      requests.push({ repeatCell: {
-        range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 1, endColumnIndex: 2 },
-        cell: valueCell, fields: `userEnteredFormat(backgroundColor,textFormat${setting.format ? ",numberFormat" : ""})${setting.options ? ",dataValidation" : ""}`
-      } });
+      requests.push({
+        repeatCell: {
+          range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 1, endColumnIndex: 2 },
+          cell: valueCell, fields: `userEnteredFormat(backgroundColor,textFormat${setting.format ? ",numberFormat" : ""})${setting.options ? ",dataValidation" : ""}`
+        }
+      });
 
       const descriptionStyle = Styles.cells.description;
-      requests.push({ repeatCell: {
-        range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 2, endColumnIndex: 3 },
-        cell: { userEnteredFormat: { backgroundColor: hexColor(descriptionStyle.background), textFormat: { foregroundColor: hexColor(descriptionStyle.foreground), bold: descriptionStyle.weight === "bold", italic: descriptionStyle.italic === true } } },
-        fields: "userEnteredFormat(backgroundColor,textFormat)"
-      } });
+      requests.push({
+        repeatCell: {
+          range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 2, endColumnIndex: 3 },
+          cell: { userEnteredFormat: { backgroundColor: hexColor(descriptionStyle.background), textFormat: { foregroundColor: hexColor(descriptionStyle.foreground), bold: descriptionStyle.weight === "bold", italic: descriptionStyle.italic === true } } },
+          fields: "userEnteredFormat(backgroundColor,textFormat)"
+        }
+      });
     });
   }
 
@@ -299,33 +329,41 @@ const VisualCompiler = (function() {
     const dataStartRowIndex = 1;
     const dataEndRowIndex = maxRows;
 
-    requests.push({ updateCells: {
-      rows: seeds.map((seed, rowIdx) => ({ values: seed.map(value => {
-        const sheetRow = rowIdx + 3;
-        if (value === "[FORMULA]") return { userEnteredValue: { formulaValue: `=H${sheetRow}*(1+I${sheetRow}-J${sheetRow})` } };
-        if (value === "[FORMULA_COSTE]") return { userEnteredValue: { formulaValue: `=C${sheetRow}*(1+D${sheetRow})` } };
-        if (value === "[FORMULA_PROVISION]") return { userEnteredValue: { formulaValue: `=C${sheetRow}*(33/365)` } };
-        if (typeof value === "number") return { userEnteredValue: { numberValue: value } };
-        return { userEnteredValue: { stringValue: String(value) } };
-      }) })),
-      fields: "userEnteredValue", start: { sheetId, rowIndex: dataStartRowIndex, columnIndex: 0 }
-    } });
+    requests.push({
+      updateCells: {
+        rows: seeds.map((seed, rowIdx) => ({
+          values: seed.map(value => {
+            const sheetRow = rowIdx + 2;
+            if (value === "[FORMULA]") return { userEnteredValue: { formulaValue: `=H${sheetRow}*(1+I${sheetRow}-J${sheetRow})` } };
+            if (value === "[FORMULA_COSTE]") return { userEnteredValue: { formulaValue: `=C${sheetRow}*(1+D${sheetRow})` } };
+            if (value === "[FORMULA_PROVISION]") return { userEnteredValue: { formulaValue: `=C${sheetRow}*(33/365)` } };
+            if (typeof value === "number") return { userEnteredValue: { numberValue: value } };
+            return { userEnteredValue: { stringValue: String(value) } };
+          })
+        })),
+        fields: "userEnteredValue", start: { sheetId, rowIndex: dataStartRowIndex, columnIndex: 0 }
+      }
+    });
 
     const inputStyle = Styles.cells.input;
-    requests.push({ repeatCell: {
-      range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: 0, endColumnIndex: definition.columns },
-      cell: { userEnteredFormat: { backgroundColor: hexColor(inputStyle.background), textFormat: { foregroundColor: hexColor(inputStyle.foreground), bold: inputStyle.weight === "bold", italic: inputStyle.italic === true } } },
-      fields: "userEnteredFormat(backgroundColor,textFormat)"
-    } });
+    requests.push({
+      repeatCell: {
+        range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: 0, endColumnIndex: definition.columns },
+        cell: { userEnteredFormat: { backgroundColor: hexColor(inputStyle.background), textFormat: { foregroundColor: hexColor(inputStyle.foreground), bold: inputStyle.weight === "bold", italic: inputStyle.italic === true } } },
+        fields: "userEnteredFormat(backgroundColor,textFormat)"
+      }
+    });
 
     const lockedColumns = definition.key === "fixed_expenses" || definition.key === "recurring_income" ? [10] : definition.key === "team" ? [4, 5] : [];
     const lockedStyle = Styles.cells.description;
 
-    lockedColumns.forEach(columnIndex => requests.push({ repeatCell: {
-      range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: columnIndex, endColumnIndex: columnIndex + 1 },
-      cell: { userEnteredFormat: { backgroundColor: hexColor(lockedStyle.background), textFormat: { foregroundColor: hexColor(lockedStyle.foreground), bold: lockedStyle.weight === "bold", italic: lockedStyle.italic === true } } },
-      fields: "userEnteredFormat(backgroundColor,textFormat)"
-    } }));
+    lockedColumns.forEach(columnIndex => requests.push({
+      repeatCell: {
+        range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: columnIndex, endColumnIndex: columnIndex + 1 },
+        cell: { userEnteredFormat: { backgroundColor: hexColor(lockedStyle.background), textFormat: { foregroundColor: hexColor(lockedStyle.foreground), bold: lockedStyle.weight === "bold", italic: lockedStyle.italic === true } } },
+        fields: "userEnteredFormat(backgroundColor,textFormat)"
+      }
+    }));
 
     if (definition.key === "fixed_expenses" || definition.key === "recurring_income") {
       [
@@ -356,19 +394,23 @@ const VisualCompiler = (function() {
     Object.keys(RESTRICTED_COLUMN_OPTIONS).forEach(headerName => {
       const columnIndex = definition.headers.indexOf(headerName);
       if (columnIndex === -1) return;
-      requests.push({ repeatCell: {
-        range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: columnIndex, endColumnIndex: columnIndex + 1 },
-        cell: { dataValidation: { condition: { type: "ONE_OF_LIST", values: RESTRICTED_COLUMN_OPTIONS[headerName].map(option => ({ userEnteredValue: option })) }, strict: true, showCustomUi: true } },
-        fields: "dataValidation"
-      } });
+      requests.push({
+        repeatCell: {
+          range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: columnIndex, endColumnIndex: columnIndex + 1 },
+          cell: { dataValidation: { condition: { type: "ONE_OF_LIST", values: RESTRICTED_COLUMN_OPTIONS[headerName].map(option => ({ userEnteredValue: option })) }, strict: true, showCustomUi: true } },
+          fields: "dataValidation"
+        }
+      });
     });
   }
 
   function appendSeededFormatRequest_(requests, sheetId, startRowIndex, endRowIndex, columnIndex, format) {
-    requests.push({ repeatCell: {
-      range: { sheetId, startRowIndex, endRowIndex, startColumnIndex: columnIndex, endColumnIndex: columnIndex + 1 },
-      cell: { userEnteredFormat: { numberFormat: getSettingNumberFormat_(format) } }, fields: "userEnteredFormat.numberFormat"
-    } });
+    requests.push({
+      repeatCell: {
+        range: { sheetId, startRowIndex, endRowIndex, startColumnIndex: columnIndex, endColumnIndex: columnIndex + 1 },
+        cell: { userEnteredFormat: { numberFormat: getSettingNumberFormat_(format) } }, fields: "userEnteredFormat.numberFormat"
+      }
+    });
   }
 
   function appendEngineRequests_(requests, sheetId, definition, created, options, hexColor) {
@@ -376,29 +418,37 @@ const VisualCompiler = (function() {
 
     const metrics = Engine.metrics;
 
-    requests.push({ updateCells: {
-      rows: metrics.map(metric => ({ values: [{ userEnteredValue: { stringValue: metric.id } }, { userEnteredValue: { stringValue: metric.label } }, { userEnteredValue: { stringValue: "" } }] })),
-      fields: "userEnteredValue", start: { sheetId, rowIndex: 1, columnIndex: 0 }
-    } });
+    requests.push({
+      updateCells: {
+        rows: metrics.map(metric => ({ values: [{ userEnteredValue: { stringValue: metric.id } }, { userEnteredValue: { stringValue: metric.label } }, { userEnteredValue: { stringValue: "" } }] })),
+        fields: "userEnteredValue", start: { sheetId, rowIndex: 1, columnIndex: 0 }
+      }
+    });
 
     const labelStyle = Styles.cells.label;
-    requests.push({ repeatCell: {
-      range: { sheetId, startRowIndex: 1, endRowIndex: 1 + metrics.length, startColumnIndex: 0, endColumnIndex: 2 },
-      cell: { userEnteredFormat: { backgroundColor: hexColor(labelStyle.background), textFormat: { foregroundColor: hexColor(labelStyle.foreground), bold: labelStyle.weight === "bold", italic: labelStyle.italic === true }, horizontalAlignment: "LEFT" } },
-      fields: "userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)"
-    } });
+    requests.push({
+      repeatCell: {
+        range: { sheetId, startRowIndex: 1, endRowIndex: 1 + metrics.length, startColumnIndex: 0, endColumnIndex: 2 },
+        cell: { userEnteredFormat: { backgroundColor: hexColor(labelStyle.background), textFormat: { foregroundColor: hexColor(labelStyle.foreground), bold: labelStyle.weight === "bold", italic: labelStyle.italic === true }, horizontalAlignment: "LEFT" } },
+        fields: "userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)"
+      }
+    });
 
     const valueStyle = Styles.cells.description;
-    requests.push({ repeatCell: {
-      range: { sheetId, startRowIndex: 1, endRowIndex: 1 + metrics.length, startColumnIndex: 2, endColumnIndex: 3 },
-      cell: { userEnteredFormat: { backgroundColor: hexColor(valueStyle.background), textFormat: { foregroundColor: hexColor(valueStyle.foreground), bold: valueStyle.weight === "bold", italic: valueStyle.italic === true } } },
-      fields: "userEnteredFormat(backgroundColor,textFormat)"
-    } });
+    requests.push({
+      repeatCell: {
+        range: { sheetId, startRowIndex: 1, endRowIndex: 1 + metrics.length, startColumnIndex: 2, endColumnIndex: 3 },
+        cell: { userEnteredFormat: { backgroundColor: hexColor(valueStyle.background), textFormat: { foregroundColor: hexColor(valueStyle.foreground), bold: valueStyle.weight === "bold", italic: valueStyle.italic === true } } },
+        fields: "userEnteredFormat(backgroundColor,textFormat)"
+      }
+    });
 
-    metrics.forEach((metric, index) => requests.push({ repeatCell: {
-      range: { sheetId, startRowIndex: index + 1, endRowIndex: index + 2, startColumnIndex: 2, endColumnIndex: 3 },
-      cell: { userEnteredFormat: { numberFormat: getSettingNumberFormat_(metric.format) } }, fields: "userEnteredFormat.numberFormat"
-    } }));
+    metrics.forEach((metric, index) => requests.push({
+      repeatCell: {
+        range: { sheetId, startRowIndex: index + 1, endRowIndex: index + 2, startColumnIndex: 2, endColumnIndex: 3 },
+        cell: { userEnteredFormat: { numberFormat: getSettingNumberFormat_(metric.format) } }, fields: "userEnteredFormat.numberFormat"
+      }
+    }));
 
     // Se ha eliminado toda la lógica conflictiva de Rangos con Nombre de la API avanzada.
     // Ahora los rangos se crearán de forma segura y nativa en 41_Core.js
@@ -442,11 +492,13 @@ const VisualCompiler = (function() {
   /** PAINTER (presentación: "cómo" aplicarlo): traduce las intenciones resueltas a requests de Sheets API. */
   function appendFormatRequests_(requests, sheetId, definition, template, maxRows) {
     resolveDataColumnFormats_(definition).forEach(({ column, numberFormat }) => {
-      requests.push({ repeatCell: {
-        range: { sheetId, startRowIndex: template.dataStartRow - 1, endRowIndex: maxRows, startColumnIndex: column, endColumnIndex: column + 1 },
-        cell: { userEnteredFormat: { numberFormat } },
-        fields: "userEnteredFormat.numberFormat"
-      } });
+      requests.push({
+        repeatCell: {
+          range: { sheetId, startRowIndex: template.dataStartRow - 1, endRowIndex: maxRows, startColumnIndex: column, endColumnIndex: column + 1 },
+          cell: { userEnteredFormat: { numberFormat } },
+          fields: "userEnteredFormat.numberFormat"
+        }
+      });
     });
   }
 
@@ -459,11 +511,13 @@ const VisualCompiler = (function() {
 
     headers.forEach((header, index) => {
       if (!widths[header]) return;
-      requests.push({ updateDimensionProperties: {
-        range: { sheetId, dimension: "COLUMNS", startIndex: index, endIndex: index + 1 },
-        properties: { pixelSize: widths[header] + filterPaddingPx },
-        fields: "pixelSize"
-      } });
+      requests.push({
+        updateDimensionProperties: {
+          range: { sheetId, dimension: "COLUMNS", startIndex: index, endIndex: index + 1 },
+          properties: { pixelSize: widths[header] + filterPaddingPx },
+          fields: "pixelSize"
+        }
+      });
     });
   }
 

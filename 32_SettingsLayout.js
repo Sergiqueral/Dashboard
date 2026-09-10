@@ -23,7 +23,7 @@ const SettingsLayout = (function () {
     Object.freeze({ type: "number", id: "tax_iva", label: "IVA Predeterminado", defaultValue: 0.21, format: "percentage", description: "Porcentaje de IVA general aplicado por defecto." }),
     Object.freeze({ type: "dropdown", id: "tax_iva_period", label: "Liquidación IVA", defaultValue: "Trimestral", options: ["Mensual", "Trimestral", "Anual"], description: "Frecuencia de liquidación del impuesto." }),
     Object.freeze({ type: "dropdown", id: "tax_iva_regime", label: "Régimen de IVA", defaultValue: "General", options: ["General", "Simplificado", "Criterio de Caja", "Exento"], description: "Tratamiento fiscal aplicable a las facturas." }),
-    Object.freeze({ type: "number", id: "tax_iva_prorata", label: "Prorrata de IVA deducible", defaultValue: 1.00, format: "percentage", description: "Porcentaje deducible si no todo el IVA lo es (100% por defecto)." }),
+    Object.freeze({ type: "number", id: "tax_iva_prorata", label: "Prorrata de IVA deducible", defaultValue: 1.00, format: "percentage", description: "Porcentaje deducible." }),
     Object.freeze({ type: "number", id: "tax_corporate", label: "Tipo efectivo de Sociedades", defaultValue: 0.25, format: "percentage", description: "Estimación para la provisión del impuesto de sociedades." }),
 
     // --- PARÁMETROS DE TESORERÍA ---
