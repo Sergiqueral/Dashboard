@@ -8,7 +8,7 @@
  * Patrón: Namespace (IIFE) para aislar la lógica del ámbito global.
  */
 
-const CashflowMatrix = (function() {
+const CashflowMatrix = (function () {
 
   const PAST_MONTHS = 5;
   const FUTURE_MONTHS = 4;
@@ -71,6 +71,7 @@ const CashflowMatrix = (function() {
     const diff = (monthDate.getMonth() - firstMonthIndex + 12) % 12;
     if (periodicidad === "Trimestral") return diff % 3 === 0;
     if (periodicidad === "Anual") return diff === 0;
+    if (periodicidad === "Bianual") return diff === 0;
     return false;
   }
 

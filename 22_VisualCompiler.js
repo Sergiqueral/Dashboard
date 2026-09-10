@@ -407,7 +407,7 @@ const VisualCompiler = (function () {
     // hoja que declare esa cabecera.
     const RESTRICTED_COLUMN_OPTIONS = Object.freeze({
       "Activo": ["SÍ", "NO"],
-      "Periodicidad": ["Mensual", "Trimestral", "Anual"],
+      "Periodicidad": ["Mensual", "Trimestral", "Anual", "Bienal"],
       "Mes 1er Cargo": ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
       "Tipo de Flujo": ["Operativo", "Inversión", "Financiación"]
     });
