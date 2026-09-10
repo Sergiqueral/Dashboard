@@ -351,22 +351,38 @@ const VisualCompiler = (function () {
     });
 
     const inputStyle = Styles.cells.input;
+
+    // 1. Aplicamos SOLO el formato de texto (sin color de fondo amarillo)
     requests.push({
       repeatCell: {
         range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: 0, endColumnIndex: definition.columns },
-        cell: { userEnteredFormat: { backgroundColor: hexColor(inputStyle.background), textFormat: { foregroundColor: hexColor(inputStyle.foreground), bold: inputStyle.weight === "bold", italic: inputStyle.italic === true } } },
-        fields: "userEnteredFormat(backgroundColor,textFormat)"
+        cell: { userEnteredFormat: { textFormat: { foregroundColor: hexColor(inputStyle.foreground), bold: inputStyle.weight === "bold", italic: inputStyle.italic === true } } },
+        fields: "userEnteredFormat(textFormat)" // Importante: hemos quitado el backgroundColor
+      }
+    });
+
+    // 2. NUEVO: Instrucción nativa para crear Colores Alternos
+    requests.push({
+      addBanding: {
+        bandedRange: {
+          range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: 0, endColumnIndex: definition.columns },
+          rowProperties: {
+            firstBandColor: hexColor("#ffffff"), // Fila 1: Blanco
+            secondBandColor: hexColor("#f3f3f3") // Fila 2: Gris muy claro
+          }
+        }
       }
     });
 
     const lockedColumns = definition.key === "fixed_expenses" || definition.key === "recurring_income" ? [10] : definition.key === "team" ? [4, 5] : [];
     const lockedStyle = Styles.cells.description;
 
+    // 3. Columna K: Aplicamos el texto gris/cursiva, pero NO le ponemos fondo blanco para que las filas alternas sigan viéndose perfectas.
     lockedColumns.forEach(columnIndex => requests.push({
       repeatCell: {
         range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: columnIndex, endColumnIndex: columnIndex + 1 },
-        cell: { userEnteredFormat: { backgroundColor: hexColor(lockedStyle.background), textFormat: { foregroundColor: hexColor(lockedStyle.foreground), bold: lockedStyle.weight === "bold", italic: lockedStyle.italic === true } } },
-        fields: "userEnteredFormat(backgroundColor,textFormat)"
+        cell: { userEnteredFormat: { textFormat: { foregroundColor: hexColor(lockedStyle.foreground), bold: lockedStyle.weight === "bold", italic: lockedStyle.italic === true } } },
+        fields: "userEnteredFormat(textFormat)" // Importante: hemos quitado el backgroundColor
       }
     }));
 
@@ -407,6 +423,37 @@ const VisualCompiler = (function () {
         }
       });
     });
+    // NUEVO: Formato condicional para la columna "Activo" (SÍ / NO)
+    const activoColumnIndex = definition.headers.indexOf("Activo");
+    if (activoColumnIndex !== -1) {
+      // Regla para "SÍ" (Fondo verde claro, texto verde oscuro)
+      requests.push({
+        addConditionalFormatRule: {
+          rule: {
+            ranges: [{ sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: activoColumnIndex, endColumnIndex: activoColumnIndex + 1 }],
+            booleanRule: {
+              condition: { type: "TEXT_EQ", values: [{ userEnteredValue: "SÍ" }] },
+              format: { backgroundColor: hexColor("#d9ead3"), textFormat: { foregroundColor: hexColor("#274e13"), bold: true } }
+            }
+          },
+          index: 0
+        }
+      });
+
+      // Regla para "NO" (Fondo rojo claro, texto rojo oscuro)
+      requests.push({
+        addConditionalFormatRule: {
+          rule: {
+            ranges: [{ sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: activoColumnIndex, endColumnIndex: activoColumnIndex + 1 }],
+            booleanRule: {
+              condition: { type: "TEXT_EQ", values: [{ userEnteredValue: "NO" }] },
+              format: { backgroundColor: hexColor("#f4cccc"), textFormat: { foregroundColor: hexColor("#990000"), bold: true } }
+            }
+          },
+          index: 1
+        }
+      });
+    }
   }
 
   function appendSeededFormatRequest_(requests, sheetId, startRowIndex, endRowIndex, columnIndex, format) {
