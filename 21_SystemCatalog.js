@@ -5,7 +5,7 @@
  * Patrón: Namespace (IIFE) para aislar la configuración del ámbito global.
  */
 
-const SystemDefinitions = (function() {
+const SystemDefinitions = (function () {
 
   // Resolutor de dependencias para los estilos (Conecta con 02_Styles.js)
   const formatTokens = Styles.format;
@@ -74,7 +74,9 @@ const SystemDefinitions = (function() {
     engine: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.engine, format: "config", gridlines: true, formats: [], rows: 50, columns: 3 }),
     // Matriz mensual (1 columna de etiqueta + 5 meses atrás + actual + 4 futuros = 11 columnas)
     cashflow_engine: Object.freeze({ headers: Object.freeze([]), format: "config", gridlines: true, formats: [], rows: 20, columns: 11 }),
-    log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [], rows: 10, columns: SYSTEM_HEADER_SCHEMAS.log.length })
+    log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [], rows: 10, columns: SYSTEM_HEADER_SCHEMAS.log.length }),
+    fixed_expenses: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.fixed_expenses, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.fixed_expenses.length, frozenColumns: 2 }), // <-- AÑADIDO: frozenColumns: 2
+    recurring_income: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.recurring_income, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.recurring_income.length, frozenColumns: 2 }), // <-- AÑADIDO: frozenColumns: 2
   });
 
   // Obtenemos el catálogo base del módulo SystemCatalog

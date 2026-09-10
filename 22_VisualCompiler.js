@@ -203,17 +203,22 @@ const VisualCompiler = (function () {
 
   function appendSheetPropertiesRequest_(requests, sheetId, definition, currentIndex, created, hexColor) {
     const frozenRows = SheetUtils.getHeaderTemplate(definition.headerTemplate).frozenRows;
+    const frozenCols = definition.frozenColumns || 0; // Leer la propiedad
 
     const properties = {
       index: Math.max(definition.order - 1, 0),
       hidden: !definition.visible,
       gridProperties: {
         frozenRowCount: frozenRows,
+        frozenColumnCount: frozenCols, // Inyectarlo en Google Sheets
         hideGridlines: definition.gridlines === true
       },
       tabColor: hexColor(definition.tabColor)
     };
-    const fields = ["hidden", "gridProperties.frozenRowCount", "gridProperties.hideGridlines", "tabColor"];
+
+    // Añadir "gridProperties.frozenColumnCount" al array de campos (fields)
+    const fields = ["hidden", "gridProperties.frozenRowCount", "gridProperties.frozenColumnCount", "gridProperties.hideGridlines", "tabColor"];
+
     if (created || currentIndex !== properties.index) fields.unshift("index");
     else delete properties.index;
 

@@ -5,7 +5,7 @@
  * Patrón: Namespace (IIFE) para aislar la lógica y evitar la contaminación del ámbito global.
  */
 
-const SheetUtils = (function() {
+const SheetUtils = (function () {
 
   /**
    * Convierte un código de color Hexadecimal en un objeto de color RGB compatible con Google Sheets API.
@@ -88,6 +88,11 @@ const SheetUtils = (function() {
     Styles.applyHeaderStyle(range, definition.format, template.colorFromTab ? definition.tabColor : undefined);
 
     sheet.setFrozenRows(template.frozenRows);
+
+    // Inmovilizar columnas si está definido
+    if (definition.frozenColumns) {
+      sheet.setFrozenColumns(definition.frozenColumns);
+    }
     return sheet;
   }
 
