@@ -3,7 +3,7 @@
  * Nivel: Aplicación (Cálculo Derivado)
  * Responsabilidad: Construye la matriz mensual de Cashflow (5 meses atrás + actual + 4 futuros)
  * combinando las 5 bases maestras del negocio (Ventas/Compras/Abonos/Gastos, Gastos Fijos,
- * Ingresos Fijos, Equipo y Ajustes de Saldo) y la persiste en la hoja oculta "Matriz_Cashflow"
+ * Ingresos Recurentes, Equipo y Ajustes de Saldo) y la persiste en la hoja oculta "Matriz_Cashflow"
  * que consume el widget MATRIX_GRID (52_DashboardLayout.js / 50_Dashboard.js).
  * Patrón: Namespace (IIFE) para aislar la lógica del ámbito global.
  */
@@ -75,7 +75,7 @@ const CashflowMatrix = (function () {
     return false;
   }
 
-  /** Suma mensualizada de Gastos Fijos / Ingresos Fijos, filtrando por Activo y Tipo de Flujo. */
+  /** Suma mensualizada de Gastos Fijos / Ingresos Recurentes, filtrando por Activo y Tipo de Flujo. */
   function sumFixedByMonth_(rows, months, tipoFlujo) {
     return months.map(monthDate => rows.reduce((sum, row) => {
       if (row[0] !== "SÍ") return sum;
@@ -171,9 +171,9 @@ const CashflowMatrix = (function () {
     proyectarFuturo_(pagosReal);
     proyectarFuturo_(devengo);
 
-    // --- Recurrentes (Gastos Fijos / Ingresos Fijos), mensualizados por su ciclo real ---
+    // --- Recurrentes (Gastos Fijos / Ingresos Recurentes), mensualizados por su ciclo real ---
     const fixedExpensesRows = readMasterRows_(ss, "Gastos Fijos", 15, 1);
-    const recurringIncomeRows = readMasterRows_(ss, "Ingresos Fijos", 15, 1);
+    const recurringIncomeRows = readMasterRows_(ss, "Ingresos Recurentes", 15, 1);
     const teamRows = readMasterRows_(ss, "Equipo", 7, 0);
     const balanceRows = readMasterRows_(ss, "Ajustes de Saldo", 6, 1);
 
@@ -223,7 +223,7 @@ const CashflowMatrix = (function () {
   }
 
   // --------------------------------------------------------------------------
-  // CLASIFICADOR AUTOMÁTICO DE "TIPO DE FLUJO" (Gastos Fijos / Ingresos Fijos)
+  // CLASIFICADOR AUTOMÁTICO DE "TIPO DE FLUJO" (Gastos Fijos / Ingresos Recurentes)
   // Solo rellena filas que estén en blanco: nunca pisa una clasificación manual.
   // --------------------------------------------------------------------------
 
@@ -269,7 +269,7 @@ const CashflowMatrix = (function () {
   }
 
   /**
-   * PÚBLICA: Rellena el "Tipo de Flujo" de las filas en blanco de Gastos Fijos e Ingresos Fijos
+   * PÚBLICA: Rellena el "Tipo de Flujo" de las filas en blanco de Gastos Fijos e Ingresos Recurentes
    * infiriéndolo por palabras clave en el Concepto/Categoría. No modifica filas ya clasificadas.
    * @param {Spreadsheet} ss Libro activo.
    * @return {{gastos: {updated:number, details:string[]}, ingresos: {updated:number, details:string[]}}}
@@ -278,7 +278,7 @@ const CashflowMatrix = (function () {
     const spreadsheet = ss || SpreadsheetApp.getActiveSpreadsheet();
     return {
       gastos: reclassifySheet_(spreadsheet, "Gastos Fijos"),
-      ingresos: reclassifySheet_(spreadsheet, "Ingresos Fijos")
+      ingresos: reclassifySheet_(spreadsheet, "Ingresos Recurentes")
     };
   }
 

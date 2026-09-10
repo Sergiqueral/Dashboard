@@ -7,7 +7,7 @@
  * ============================================================================
  */
 
-const DashboardLayout = (function() {
+const DashboardLayout = (function () {
 
   // 1. ENUMS: Prevención de errores tipográficos en los contratos.
   const WIDGET_TYPES = Object.freeze({
@@ -30,7 +30,7 @@ const DashboardLayout = (function() {
     // SECCIÓN 1: LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)
     // ==========================================================================
     Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)", width: 24, height: 1 }),
-    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "DESCUADRE_CAJA", width: 4, height: 3, thresholdValue: 0, note: "Diferencia entre el banco real y nuestra caja teórica."}),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "DESCUADRE_CAJA", width: 4, height: 3, thresholdValue: 0, note: "Diferencia entre el banco real y nuestra caja teórica." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "CAJA_TEORICA", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "min_cash", note: "Dinero que debería haber en el banco según el saldo inicial y todos los cobros y pagos." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "CAJA_DISPONIBLE", width: 5, height: 3, dangerThresholdKey: "min_cash_protected", thresholdKey: "min_cash", note: "Liquidez después de reservar el IVA estimado pendiente." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "RUNWAY_MESES", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "security_reserve_months", note: "Meses que la caja disponible cubre al ritmo de gasto real: promedio de Compras/Gastos pagados en los últimos 90 días + Gastos Fijos + Nóminas." }),
@@ -61,7 +61,7 @@ const DashboardLayout = (function() {
     Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "FLUJO DE CAJA POR ACTIVIDAD (FCO · FCI · FCF · FCL)", width: 24, height: 1 }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FCO", width: 6, height: 3, thresholdValue: 0, note: "Flujo de Caja Operativo: liquidez generada por ventas y abonos cobrados, menos compras y gastos pagados, gastos fijos operativos y nóminas. Positivo = el negocio genera caja con su actividad principal." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FCI", width: 6, height: 3, note: "Flujo de Caja de Inversión: movimientos de gastos/ingresos fijos y ajustes de saldo clasificados como 'Inversión'. Negativo = se está invirtiendo (normal en fases de crecimiento); positivo = desinversión." }),
-    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FCF", width: 6, height: 3, note: "Flujo de Caja de Financiación: préstamos, aportaciones de capital o devoluciones clasificados como 'Financiación' en Gastos Fijos, Ingresos Fijos y Ajustes de Saldo." }),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FCF", width: 6, height: 3, note: "Flujo de Caja de Financiación: préstamos, aportaciones de capital o devoluciones clasificados como 'Financiación' en Gastos Fijos, Ingresos Recurentes y Ajustes de Saldo." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FCL", width: 6, height: 3, thresholdValue: 0, note: "Flujo de Caja Libre (FCO + FCI): importe disponible libremente para repartir dividendos, reducir deuda o reinvertir en crecimiento." }),
 
     // ==========================================================================

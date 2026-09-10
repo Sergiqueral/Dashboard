@@ -8,7 +8,7 @@
  * ============================================================================
  */
 
-const UiActions = (function() {
+const UiActions = (function () {
 
   // ==========================================================================
   // UTILIDADES DE UI (Diálogos, Alertas, Toasts)
@@ -243,7 +243,7 @@ const UiActions = (function() {
     });
   }
 
-  /** Rellena por palabras clave el Tipo de Flujo de las filas en blanco de Gastos/Ingresos Fijos. */
+  /** Rellena por palabras clave el Tipo de Flujo de las filas en blanco de Gastos/Ingresos Recurentes. */
   function classifyFlowTypes() {
     if (!Core.isSystemInstalled()) {
       showInfo(UiText.dialogs.nothingToResetTitle, UiText.dialogs.nothingToResetMessage);
