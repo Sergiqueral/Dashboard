@@ -62,7 +62,7 @@ const SystemDefinitions = (function () {
     ]),
     balance_adjustments: Object.freeze(["Fecha", "Concepto", "Categoría", "Tipo de Flujo", "Cuenta Origen", "Cuenta Destino", "Importe", "Notas"]),
     inventory: Object.freeze(["Fecha Cierre", "Valor Contable", "Ajuste", "Valor Final", "Método", "Notas"]),
-    engine: Object.freeze(["ID Métrica", "Descripción", "Valor Calculado"]),
+    engine: Object.freeze(["ID Métrica", "Descripción", "Valor Calculado", "Notas"]),
     dashboard: Object.freeze([]),
     log: Object.freeze(["Fecha", "Resultado", "Accion", "Registros", "Duracion ms", "Detalles"])
   });
@@ -83,7 +83,7 @@ const SystemDefinitions = (function () {
     }),
     balance_adjustments: Object.freeze({ Fecha: 100, Concepto: 220, "Categoría": 170, "Tipo de Flujo": 120, "Cuenta Origen": 180, "Cuenta Destino": 180, Importe: 120, Notas: 280 }),
     inventory: Object.freeze({ "Fecha Cierre": 110, "Valor Contable": 120, Ajuste: 120, "Valor Final": 120, Método: 140, Notas: 300 }),
-    engine: Object.freeze({ "ID Métrica": 200, "Descripción": 300, "Valor Calculado": 150 }),
+    engine: Object.freeze({ "ID Métrica": 200, "Descripción": 300, "Valor Calculado": 150, "Notas": 300 }),
     data: Object.freeze({ "ID registro": 110, Referencia: 120, "Fecha documento": 110, Concepto: 220, Base: 100, IVA: 100, Total: 100, "Fecha pago": 110, Vencimiento: 110, Pagado: 90, Tercero: 180, Categoria: 140, Estado: 110, Proveedor: 160 }),
     log: Object.freeze({ Fecha: 150, Resultado: 100, Accion: 220, Registros: 100, "Duracion ms": 110, Detalles: 400 })
   });
@@ -105,7 +105,7 @@ const SystemDefinitions = (function () {
     team: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.team, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.team.length }),
     balance_adjustments: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.balance_adjustments, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.balance_adjustments.length }),
     inventory: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.inventory, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.inventory.length }),
-    engine: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.engine, format: "config", gridlines: true, formats: [], rows: 100, columns: 3 }),
+    engine: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.engine, format: "config", gridlines: true, formats: [], rows: 100, columns: 4 }),
     // Tamaño inicial; Matriz_Cashflow amplía filas y columnas según histórico y previsión.
     cashflow_engine: Object.freeze({ headers: Object.freeze([]), format: "config", gridlines: true, formats: [], rows: 80, columns: 44 }),
     log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [], rows: 10, columns: SYSTEM_HEADER_SCHEMAS.log.length }),

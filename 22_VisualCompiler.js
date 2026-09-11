@@ -955,7 +955,14 @@ const VisualCompiler = (function () {
     if (!options.formatOnly) {
       requests.push({
         updateCells: {
-          rows: metrics.map(metric => ({ values: [{ userEnteredValue: { stringValue: metric.id } }, { userEnteredValue: { stringValue: metric.label } }, { userEnteredValue: { stringValue: "" } }] })),
+          rows: metrics.map(metric => ({
+            values: [
+              { userEnteredValue: { stringValue: metric.id } },
+              { userEnteredValue: { stringValue: metric.label } },
+              { userEnteredValue: { stringValue: "" } },
+              { userEnteredValue: { stringValue: metric.notas || "" } }
+            ]
+          })),
           fields: "userEnteredValue", start: { sheetId, rowIndex: 1, columnIndex: 0 }
         }
       });
