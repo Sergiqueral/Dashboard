@@ -30,7 +30,15 @@ const CashflowMatrix = (function () {
     SS_EMPRESA: 9,
     NETO_MENSUAL: 10,
     COSTE_MENSUAL: 11,
-    PROVISION_DESPIDO: 14
+    PROVISION_DESPIDO: 14,
+    PAGAS_EXTRA_ANUALES: 16,
+    IMPORTE_PAGA_EXTRA: 17,
+    PAGAS_PRORRATEADAS: 18,
+    MES_PAGA_EXTRA_1: 19,
+    MES_PAGA_EXTRA_2: 20,
+    HORAS_EXTRA_MES: 21,
+    PRECIO_HORA_EXTRA: 22,
+    OTROS_COSTES_MES: 23
   });
   const BALANCE_COLS = Object.freeze({
     FECHA: 0,
@@ -275,6 +283,67 @@ const CashflowMatrix = (function () {
     }, 0));
   }
 
+  function buildTeamCostSeries_(rows, months) {
+    const result = {
+      gross: emptySeries_(months.length),
+      socialSecurity: emptySeries_(months.length),
+      net: emptySeries_(months.length),
+      extraPayments: emptySeries_(months.length),
+      overtime: emptySeries_(months.length),
+      otherCosts: emptySeries_(months.length),
+      total: emptySeries_(months.length)
+    };
+
+    months.forEach((month, monthPosition) => {
+      rows.forEach(row => {
+        if (!isTeamMemberActiveInMonth_(row, month)) return;
+
+        const gross = Number(row[TEAM_COLS.BRUTO_MENSUAL]) || 0;
+        const socialSecurityRate = Number(row[TEAM_COLS.SS_EMPRESA]) || 0;
+        const extraPaymentCount = Math.min(2, Math.max(0, Math.round(Number(row[TEAM_COLS.PAGAS_EXTRA_ANUALES]) || 0)));
+        const extraPaymentAmount = Number(row[TEAM_COLS.IMPORTE_PAGA_EXTRA]) || 0;
+        const overtimeGross = (Number(row[TEAM_COLS.HORAS_EXTRA_MES]) || 0) *
+          (Number(row[TEAM_COLS.PRECIO_HORA_EXTRA]) || 0);
+        const otherCosts = Number(row[TEAM_COLS.OTROS_COSTES_MES]) || 0;
+        const extraMonth1 = SPANISH_MONTHS.findIndex(name =>
+          normalizeText_(name) === normalizeText_(row[TEAM_COLS.MES_PAGA_EXTRA_1])
+        );
+        const extraMonth2 = SPANISH_MONTHS.findIndex(name =>
+          normalizeText_(name) === normalizeText_(row[TEAM_COLS.MES_PAGA_EXTRA_2])
+        );
+        const prorated = normalizeText_(row[TEAM_COLS.PAGAS_PRORRATEADAS]) === "si";
+        const hasCompleteSchedule = extraPaymentCount === 0 ||
+          (extraMonth1 >= 0 && (extraPaymentCount < 2 || extraMonth2 >= 0));
+        let extraGross = 0;
+
+        if (extraPaymentCount > 0) {
+          if (prorated || !hasCompleteSchedule) {
+            extraGross = extraPaymentCount * extraPaymentAmount / 12;
+          } else {
+            if (month.getMonth() === extraMonth1) extraGross += extraPaymentAmount;
+            if (extraPaymentCount > 1 && month.getMonth() === extraMonth2) extraGross += extraPaymentAmount;
+          }
+        }
+
+        const ordinarySocialSecurity = gross * socialSecurityRate;
+        const extraSocialSecurity = extraGross * socialSecurityRate;
+        const overtimeSocialSecurity = overtimeGross * socialSecurityRate;
+        const extraEmployerCost = extraGross + extraSocialSecurity;
+        const overtimeEmployerCost = overtimeGross + overtimeSocialSecurity;
+
+        result.gross[monthPosition] += gross;
+        result.socialSecurity[monthPosition] += ordinarySocialSecurity + extraSocialSecurity + overtimeSocialSecurity;
+        result.net[monthPosition] += Number(row[TEAM_COLS.NETO_MENSUAL]) || 0;
+        result.extraPayments[monthPosition] += extraEmployerCost;
+        result.overtime[monthPosition] += overtimeEmployerCost;
+        result.otherCosts[monthPosition] += otherCosts;
+        result.total[monthPosition] += gross + ordinarySocialSecurity + extraEmployerCost + overtimeEmployerCost + otherCosts;
+      });
+    });
+
+    return result;
+  }
+
   function sumBalanceAdjustments_(rows, timeline, today) {
     const months = timeline.months;
     const monthIndex = indexByMonth_(months);
@@ -443,7 +512,7 @@ const CashflowMatrix = (function () {
     const expenses = accumulateTransactions_(expenseRows, timeline, today);
     const fixedRows = readRows_(ss, "Gastos Fijos", 15, MASTER_COLS.CONCEPTO);
     const recurringRows = readRows_(ss, "Ingresos Recurentes", 15, MASTER_COLS.CONCEPTO);
-    const teamRows = readRows_(ss, "Equipo", 16, 1);
+    const teamRows = readRows_(ss, "Equipo", 26, 1);
     const balanceRows = readRows_(ss, "Ajustes de Saldo", 8, BALANCE_COLS.FECHA);
     const inventoryRows = readRows_(ss, "Inventario", 6, INVENTORY_COLS.FECHA_CIERRE);
 
@@ -463,10 +532,11 @@ const CashflowMatrix = (function () {
     const fixedFinancing = sumRecurringByMonth_(fixedRows, months, "Financiación");
     const fixedTotal = sumSeries_(fixedOperating, fixedInvesting, fixedFinancing);
 
-    const payrollGross = sumTeamByMonth_(teamRows, months, TEAM_COLS.BRUTO_MENSUAL);
-    const payrollSocialSecurity = sumTeamByMonth_(teamRows, months, TEAM_COLS.BRUTO_MENSUAL, (gross, row) => gross * (Number(row[TEAM_COLS.SS_EMPRESA]) || 0));
-    const payrollNet = sumTeamByMonth_(teamRows, months, TEAM_COLS.NETO_MENSUAL);
-    const payrollCost = sumTeamByMonth_(teamRows, months, TEAM_COLS.COSTE_MENSUAL);
+    const payroll = buildTeamCostSeries_(teamRows, months);
+    const payrollGross = payroll.gross;
+    const payrollSocialSecurity = payroll.socialSecurity;
+    const payrollNet = payroll.net;
+    const payrollCost = payroll.total;
     const terminationProvision = sumTeamByMonth_(teamRows, months, TEAM_COLS.PROVISION_DESPIDO);
     const activeEmployees = sumTeamByMonth_(teamRows, months, TEAM_COLS.ACTIVO, () => 1);
     const fullTimeEquivalent = sumTeamByMonth_(teamRows, months, TEAM_COLS.HORAS_SEMANALES, hours => hours / 40);
@@ -613,10 +683,13 @@ const CashflowMatrix = (function () {
       metric_("FIXED_EXPENSE_FINANCING", "Planificación Recurrente", "Gastos fijos de financiación", "Planificado", "Calendario recurrente", "currency", negateSeries_(fixedFinancing)),
       metric_("FIXED_EXPENSE_TOTAL", "Planificación Recurrente", "Gastos fijos totales", "Planificado", "Calendario recurrente", "currency", negateSeries_(fixedTotal)),
 
-      metric_("PAYROLL_GROSS", "Personal", "Salario bruto", "Planificado", "Vigencia contractual", "currency", negateSeries_(payrollGross)),
-      metric_("PAYROLL_SOCIAL_SECURITY", "Personal", "Seguridad Social empresa", "Planificado", "Vigencia contractual", "currency", negateSeries_(payrollSocialSecurity)),
-      metric_("PAYROLL_NET", "Personal", "Nómina neta", "Planificado", "Vigencia contractual", "currency", negateSeries_(payrollNet)),
-      metric_("PAYROLL_TOTAL_COST", "Personal", "Coste empresarial total", "Planificado", "Vigencia contractual", "currency", negateSeries_(payrollCost)),
+      metric_("PAYROLL_GROSS", "Personal", "Salario bruto ordinario", "Planificado", "Vigencia contractual", "currency", negateSeries_(payrollGross)),
+      metric_("PAYROLL_SOCIAL_SECURITY", "Personal", "Seguridad Social empresa total", "Planificado", "Vigencia contractual y calendario de pago", "currency", negateSeries_(payrollSocialSecurity)),
+      metric_("PAYROLL_NET", "Personal", "Nómina neta ordinaria", "Planificado", "Vigencia contractual", "currency", negateSeries_(payrollNet)),
+      metric_("PAYROLL_EXTRA_PAYMENTS", "Personal", "Pagas extra (coste empresa)", "Planificado", "Prorrata o mes configurado", "currency", negateSeries_(payroll.extraPayments)),
+      metric_("PAYROLL_OVERTIME", "Personal", "Horas extra (coste empresa)", "Planificado", "Vigencia contractual", "currency", negateSeries_(payroll.overtime)),
+      metric_("PAYROLL_OTHER_COSTS", "Personal", "Otros costes de personal", "Planificado", "Vigencia contractual", "currency", negateSeries_(payroll.otherCosts)),
+      metric_("PAYROLL_TOTAL_COST", "Personal", "Coste empresarial total", "Planificado", "Calendario de pago y vigencia contractual", "currency", negateSeries_(payrollCost)),
       metric_("TERMINATION_PROVISION", "Personal", "Provisión por despido", "Planificado", "Vigencia contractual", "currency", negateSeries_(terminationProvision)),
       metric_("ACTIVE_EMPLOYEES", "Personal", "Personas activas", "Planificado", "Vigencia contractual", "number", activeEmployees, "average"),
       metric_("FULL_TIME_EQUIVALENT", "Personal", "Plantilla equivalente a jornada completa", "Planificado", "Vigencia contractual", "number", fullTimeEquivalent, "average"),
@@ -798,6 +871,7 @@ const CashflowMatrix = (function () {
     buildBalanceSeries: buildBalanceSeries_,
     buildAnchoredBalanceSeries: buildAnchoredBalanceSeries_,
     buildTimeline: buildTimeline_,
+    buildTeamCostSeries: buildTeamCostSeries_,
     dashboardMetricIds: Object.freeze(["MATRIX_COBROS", "MATRIX_PAGOS", "MATRIX_SALDO_ANTERIOR", "MATRIX_SALDO"])
   });
 })();
