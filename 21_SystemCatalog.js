@@ -25,6 +25,13 @@ const SystemDefinitions = (function () {
   });
 
   const SYSTEM_VALUE_CATALOGS = Object.freeze({
+    periodicities: Object.freeze([
+      "Mensual",
+      "Bimestral",
+      "Trimestral",
+      "Anual",
+      "Bienal"
+    ]),
     paymentMethods: Object.freeze([
       "Domiciliación bancaria",
       "Transferencia",
@@ -42,8 +49,8 @@ const SystemDefinitions = (function () {
   const SYSTEM_HEADER_SCHEMAS = Object.freeze({
     config: Object.freeze(["Parámetro", "Valor", "Descripción"]),
     data: Object.freeze(["ID registro", "Referencia", "Fecha documento", "Concepto", "Base", "IVA", "Total", "Fecha pago", "Vencimiento", "Pagado", "Tercero", "Categoria", "Estado", "Proveedor"]),
-    fixed_expenses: Object.freeze(["Activo", "Concepto", "Categoría", "Tipo de Flujo", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Pago", "Descripción", "Notas Internas"]),
-    recurring_income: Object.freeze(["Activo", "Concepto", "Categoría", "Tipo de Flujo", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Cobro", "Descripción", "Notas Internas"]),
+    fixed_expenses: Object.freeze(["Activo", "Concepto", "Categoría", "Tipo de Flujo", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Pago", "Cuenta Bancaria", "Notas Internas"]),
+    recurring_income: Object.freeze(["Activo", "Concepto", "Categoría", "Tipo de Flujo", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Cobro", "Cuenta Bancaria", "Notas Internas"]),
     banks: Object.freeze(["Activo", "Nombre", "Tipo", "IBAN / Identificador", "Saldo Inicial", "Uso", "Notas"]),
     team: Object.freeze(["Activo", "Nombre", "Departamento", "Tipo de Contrato", "Tipo de Jornada", "Horas Semanales", "Fecha Alta", "Fecha Baja", "Bruto Mensual", "% SS Empresa", "Neto Mensual", "Coste Mensual", "Coste por Hora", "Días de Vacaciones", "Provisión Despido", "Notas"]),
     balance_adjustments: Object.freeze(["Fecha", "Concepto", "Categoría", "Tipo de Flujo", "Cuenta Origen", "Cuenta Destino", "Importe", "Notas"]),
@@ -55,8 +62,8 @@ const SystemDefinitions = (function () {
 
   const SYSTEM_COLUMN_WIDTHS = Object.freeze({
     config: Object.freeze({ "Parámetro": 220, "Valor": 250, "Descripción": 400 }),
-    fixed_expenses: Object.freeze({ Activo: 70, Concepto: 220, "Categoría": 150, "Tipo de Flujo": 120, Tercero: 170, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 90, "Importe Base": 110, "% IVA": 70, "% Ret. IRPF": 95, "Importe Total": 120, "Forma de Pago": 150, "Descripción": 260, "Notas Internas": 240 }),
-    recurring_income: Object.freeze({ Activo: 70, Concepto: 220, "Categoría": 150, "Tipo de Flujo": 120, Tercero: 170, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 90, "Importe Base": 110, "% IVA": 70, "% Ret. IRPF": 95, "Importe Total": 120, "Forma de Cobro": 150, "Descripción": 260, "Notas Internas": 240 }),
+    fixed_expenses: Object.freeze({ Activo: 70, Concepto: 220, "Categoría": 150, "Tipo de Flujo": 120, Tercero: 170, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 90, "Importe Base": 110, "% IVA": 70, "% Ret. IRPF": 95, "Importe Total": 120, "Forma de Pago": 150, "Cuenta Bancaria": 190, "Notas Internas": 300 }),
+    recurring_income: Object.freeze({ Activo: 70, Concepto: 220, "Categoría": 150, "Tipo de Flujo": 120, Tercero: 170, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 90, "Importe Base": 110, "% IVA": 70, "% Ret. IRPF": 95, "Importe Total": 120, "Forma de Cobro": 150, "Cuenta Bancaria": 190, "Notas Internas": 300 }),
     banks: Object.freeze({ Activo: 70, Nombre: 200, Tipo: 170, "IBAN / Identificador": 220, "Saldo Inicial": 120, Uso: 210, Notas: 300 }),
     team: Object.freeze({ Activo: 70, Nombre: 190, Departamento: 150, "Tipo de Contrato": 140, "Tipo de Jornada": 120, "Horas Semanales": 110, "Fecha Alta": 100, "Fecha Baja": 100, "Bruto Mensual": 110, "% SS Empresa": 100, "Neto Mensual": 110, "Coste Mensual": 115, "Coste por Hora": 110, "Días de Vacaciones": 120, "Provisión Despido": 130, Notas: 260 }),
     balance_adjustments: Object.freeze({ Fecha: 100, Concepto: 220, "Categoría": 170, "Tipo de Flujo": 120, "Cuenta Origen": 180, "Cuenta Destino": 180, Importe: 120, Notas: 280 }),

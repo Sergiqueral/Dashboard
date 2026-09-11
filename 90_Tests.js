@@ -169,6 +169,26 @@ const DevTests = (function() {
         "La fórmula de Importe Total usa funciones y separadores en español."
       );
 
+      const periodicityColumnIndex = fixedExpenses.headers.indexOf("Periodicidad");
+      const periodicityValidationRequest = repairRequests.find(request =>
+        request.repeatCell &&
+        request.repeatCell.fields === "dataValidation" &&
+        request.repeatCell.range.startColumnIndex === periodicityColumnIndex
+      );
+      const periodicityOptions = periodicityValidationRequest
+        ? periodicityValidationRequest.repeatCell.cell.dataValidation.condition.values.map(value => value.userEnteredValue)
+        : [];
+      assertEqual(
+        JSON.stringify(periodicityOptions),
+        JSON.stringify(SystemDefinitions.valueCatalogs.periodicities),
+        "El desplegable de periodicidad reutiliza el catálogo común e incluye Bimestral."
+      );
+
+      if (typeof CashflowMatrix !== "undefined") {
+        assert(CashflowMatrix.isChargeMonth("Bimestral", "Enero", new Date(2026, 2, 1)), "Una periodicidad bimestral iniciada en enero se aplica en marzo.");
+        assert(!CashflowMatrix.isChargeMonth("Bimestral", "Enero", new Date(2026, 1, 1)), "Una periodicidad bimestral iniciada en enero no se aplica en febrero.");
+      }
+
       [
         { key: "fixed_expenses", header: "Forma de Pago" },
         { key: "recurring_income", header: "Forma de Cobro" }
@@ -208,6 +228,28 @@ const DevTests = (function() {
         assert(
           MasterSeeds[key].every(seed => SystemDefinitions.valueCatalogs.paymentMethods.includes(seed[methodColumnIndex])),
           `[${definition.name}] Las formas de pago/cobro demo pertenecen al catálogo común.`
+        );
+
+        const bankAccountColumnIndex = definition.headers.indexOf("Cuenta Bancaria");
+        const bankAccountValidationRequest = requests.find(request =>
+          request.repeatCell &&
+          request.repeatCell.fields === "dataValidation" &&
+          request.repeatCell.range.startColumnIndex === bankAccountColumnIndex
+        );
+        const bankAccountValidation = bankAccountValidationRequest &&
+          bankAccountValidationRequest.repeatCell.cell.dataValidation;
+        const bankNames = MasterSeeds.banks.map(seed => seed[1]);
+
+        assertEqual(definition.headers.indexOf("Descripción"), -1, `[${definition.name}] Ya no contiene la columna Descripción.`);
+        assert(Boolean(bankAccountValidation && bankAccountValidation.strict), `[${definition.name}] Cuenta Bancaria usa una lista cerrada.`);
+        assertEqual(
+          bankAccountValidation && bankAccountValidation.condition.values[0].userEnteredValue,
+          "='Bancos'!$B$2:$B",
+          `[${definition.name}] Cuenta Bancaria se alimenta desde la hoja Bancos.`
+        );
+        assert(
+          MasterSeeds[key].every(seed => bankNames.includes(seed[bankAccountColumnIndex])),
+          `[${definition.name}] Las cuentas bancarias demo existen en la hoja Bancos.`
         );
       });
     }

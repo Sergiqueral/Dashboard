@@ -64,12 +64,13 @@ const CashflowMatrix = (function () {
     return values.reduce((sum, row) => sum + (row[0] === "SÍ" ? (Number(row[4]) || 0) : 0), 0);
   }
 
-  /** ¿La partida periódica (Mensual/Trimestral/Anual) se cobra/paga en este mes concreto? */
+  /** ¿La partida periódica se cobra/paga en este mes concreto? */
   function isChargeMonth_(periodicidad, mesPrimerCargo, monthDate) {
     if (periodicidad === "Mensual") return true;
     const firstMonthIndex = SPANISH_MONTHS.indexOf(mesPrimerCargo);
     if (firstMonthIndex === -1) return false;
     const diff = (monthDate.getMonth() - firstMonthIndex + 12) % 12;
+    if (periodicidad === "Bimestral") return diff % 2 === 0;
     if (periodicidad === "Trimestral") return diff % 3 === 0;
     if (periodicidad === "Anual") return diff === 0;
     if (periodicidad === "Bianual") return diff === 0;
@@ -306,5 +307,9 @@ const CashflowMatrix = (function () {
     };
   }
 
-  return Object.freeze({ build, classifyFlowTypes });
+  return Object.freeze({
+    build,
+    classifyFlowTypes,
+    isChargeMonth: isChargeMonth_
+  });
 })();

@@ -33,6 +33,36 @@ const VisualCompiler = (function () {
     });
   }
 
+  /**
+   * Sustituye la antigua columna Descripción por Cuenta Bancaria sin perder texto:
+   * combina la descripción anterior con Notas Internas y libera la columna para la cuenta.
+   */
+  function migrateDescriptionToBankAccount_(sheet, definition) {
+    if (!sheet || (definition.key !== "fixed_expenses" && definition.key !== "recurring_income")) return;
+
+    const columnCount = Math.min(sheet.getLastColumn(), definition.headers.length);
+    if (columnCount === 0 || sheet.getLastRow() < 1) return;
+
+    const currentHeaders = sheet.getRange(1, 1, 1, columnCount).getDisplayValues()[0];
+    const descriptionColumnIndex = currentHeaders.indexOf("Descripción");
+    const notesColumnIndex = currentHeaders.indexOf("Notas Internas");
+    if (descriptionColumnIndex === -1 || notesColumnIndex === -1) return;
+
+    const dataRowCount = sheet.getLastRow() - 1;
+    if (dataRowCount > 0) {
+      const descriptions = sheet.getRange(2, descriptionColumnIndex + 1, dataRowCount, 1).getValues();
+      const notes = sheet.getRange(2, notesColumnIndex + 1, dataRowCount, 1).getValues();
+      const mergedNotes = notes.map((row, index) => {
+        const description = descriptions[index][0];
+        const note = row[0];
+        const parts = [description, note].filter(value => value !== "" && value != null);
+        return [parts.join("\n")];
+      });
+      sheet.getRange(2, notesColumnIndex + 1, dataRowCount, 1).setValues(mergedNotes);
+      sheet.getRange(2, descriptionColumnIndex + 1, dataRowCount, 1).clearContent();
+    }
+  }
+
   function ensureSystemSheet(definition, spreadsheet, options) {
     const buildOptions = options || {};
     let sheet = spreadsheet.getSheetByName(definition.name);
@@ -122,6 +152,7 @@ const VisualCompiler = (function () {
     // MIGRACIÓN: si el catálogo reordenó las columnas de una tabla maestra, la hoja existente
     // se reordena por nombre de cabecera para no desalinear los datos del usuario.
     if (sheet && (definition.key === "fixed_expenses" || definition.key === "recurring_income")) {
+      migrateDescriptionToBankAccount_(sheet, definition);
       migrateColumnOrder_(sheet, definition);
     }
 
@@ -598,6 +629,7 @@ const VisualCompiler = (function () {
     const dateColumns = { team: [6, 7], balance_adjustments: [0], inventory: [0] }[definition.key] || [];
     const currencyColumns = { banks: [4], team: [8, 10, 11, 12, 14], balance_adjustments: [6], inventory: [1, 2, 3] }[definition.key] || [];
     const percentageColumns = definition.key === "team" ? [9] : [];
+    const bankAccountRange = "='Bancos'!$B$2:$B";
 
     dateColumns.forEach(columnIndex => {
       appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "date");
@@ -613,7 +645,7 @@ const VisualCompiler = (function () {
     // hoja que declare esa cabecera.
     const RESTRICTED_COLUMN_OPTIONS = Object.freeze({
       "Activo": ["SÍ", "NO"],
-      "Periodicidad": ["Mensual", "Trimestral", "Anual", "Bienal"],
+      "Periodicidad": SystemDefinitions.valueCatalogs.periodicities,
       "Mes 1er Cargo": ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
       "Tipo de Flujo": ["Operativo", "Inversión", "Financiación"],
       // Tipo de cuenta de tesorería (hoja Bancos): alimenta el filtro de saldos del Engine
@@ -643,9 +675,10 @@ const VisualCompiler = (function () {
     // Categoría: desplegable orientativo (no estricto) para homogeneizar la clasificación.
     // El usuario puede seguir escribiendo categorías propias sin que se rechacen.
     const SUGGESTED_CATEGORIES = [
-  "Aprovisionamientos y Compras",
+      "Aprovisionamientos y Compras",
       "Seguridad Social y Cuota de Autónomos",
       "Gastos de Personal",
+      "Suscripciones y Software (SaaS)",
       "Arrendamientos y Cánones",
       "Servicios de Profesionales Independientes",
       "Suministros",
@@ -659,7 +692,7 @@ const VisualCompiler = (function () {
       "Gastos Financieros y Bancarios",
       "Inversiones y Amortizaciones",
       "Otros Servicios Exteriores"
-];
+    ];
     const SUGGESTED_ADJUSTMENT_CATEGORIES = ["Aportación de Socios", "Retirada / Dividendos", "Préstamo Recibido", "Amortización de Préstamo", "Traspaso Interno", "Corrección / Regularización", "Otro"];
     const categoryOptionsByKey = { fixed_expenses: SUGGESTED_CATEGORIES, recurring_income: SUGGESTED_CATEGORIES, balance_adjustments: SUGGESTED_ADJUSTMENT_CATEGORIES };
     const categoryOptions = categoryOptionsByKey[definition.key];
@@ -701,6 +734,18 @@ const VisualCompiler = (function () {
       });
     }
 
+    // Cuenta Bancaria: cuenta de entrada o salida seleccionada desde la hoja Bancos.
+    if (definition.key === "fixed_expenses" || definition.key === "recurring_income") {
+      const bankAccountColumnIndex = definition.headers.indexOf("Cuenta Bancaria");
+      requests.push({
+        repeatCell: {
+          range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: bankAccountColumnIndex, endColumnIndex: bankAccountColumnIndex + 1 },
+          cell: { dataValidation: { condition: { type: "ONE_OF_RANGE", values: [{ userEnteredValue: bankAccountRange }] }, strict: true, showCustomUi: true } },
+          fields: "dataValidation"
+        }
+      });
+    }
+
     // Ajustes de Saldo: origen/destino del movimiento y semáforo de importes.
     if (definition.key === "balance_adjustments") {
       // Cuenta Origen / Cuenta Destino: desplegable alimentado por los nombres de la hoja Bancos.
@@ -712,7 +757,7 @@ const VisualCompiler = (function () {
         requests.push({
           repeatCell: {
             range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: accountColumnIndex, endColumnIndex: accountColumnIndex + 1 },
-            cell: { dataValidation: { condition: { type: "ONE_OF_RANGE", values: [{ userEnteredValue: "='Bancos'!$B$2:$B$50" }] }, strict: false, showCustomUi: true } },
+            cell: { dataValidation: { condition: { type: "ONE_OF_RANGE", values: [{ userEnteredValue: bankAccountRange }] }, strict: false, showCustomUi: true } },
             fields: "dataValidation"
           }
         });
