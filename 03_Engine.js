@@ -40,7 +40,7 @@ const Engine = (function () {
     Object.freeze({ id: "IVA_NETO", label: "Saldo IVA (Trimestre)", formula: "=(SUM(Ventas!F2:F) + SUM(Abonos!F2:F)) - SUM(Compras!F2:F)", format: "currency" }),
     Object.freeze({ id: "RETENCIONES_IRPF_MES", label: "Retenciones IRPF Practicadas (Mes)", formula: '=SUMPRODUCT((\'Gastos Fijos\'!$A$2:$A="SÍ")*(\'Gastos Fijos\'!$F$2:$F="Mensual")*(\'Gastos Fijos\'!$I$2:$I)*(\'Gastos Fijos\'!$K$2:$K))+SUMPRODUCT((\'Gastos Fijos\'!$A$2:$A="SÍ")*(\'Gastos Fijos\'!$F$2:$F="Trimestral")*(\'Gastos Fijos\'!$I$2:$I)*(\'Gastos Fijos\'!$K$2:$K))/3+SUMPRODUCT((\'Gastos Fijos\'!$A$2:$A="SÍ")*(\'Gastos Fijos\'!$F$2:$F="Anual")*(\'Gastos Fijos\'!$I$2:$I)*(\'Gastos Fijos\'!$K$2:$K))/12', format: "currency" }),
     Object.freeze({ id: "RETENCIONES_IRPF_TRIMESTRE", label: "Retenciones IRPF a Ingresar (Modelo 111)", formula: "=RETENCIONES_IRPF_MES * 3", format: "currency" }),
-    Object.freeze({ id: "PROVISION_SOCIEDADES", label: "Provisión Impuesto de Sociedades", formula: "=MAX(0, (RESULTADO_OPERATIVO - CFG_PENDING_CORPORATE_TAX_BASE) * CFG_TAX_CORPORATE)", format: "currency" }),
+    Object.freeze({ id: "PROVISION_SOCIEDADES", label: "Impuesto de Sociedades", formula: "=MAX(0, (RESULTADO_OPERATIVO - CFG_PENDING_CORPORATE_TAX_BASE) * CFG_TAX_CORPORATE)", format: "currency" }),
     Object.freeze({ id: "IMPUESTOS_PENDIENTES", label: "Impuestos Pendientes (IVA + IRPF + Sociedades)", formula: "=MAX(0, IVA_NETO - CFG_PENDING_IVA) + RETENCIONES_IRPF_TRIMESTRE + PROVISION_SOCIEDADES", format: "currency" }),
 
     // ==========================================================================

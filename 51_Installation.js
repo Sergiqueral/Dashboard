@@ -152,7 +152,7 @@ const Installation = (function() {
     if (intent === "INSTALL") {
       SystemProperties.set({ [CONFIG.installationModeProperty]: installMode });
     }
-    if (provider) {
+    if (provider && credentials) {
       SystemProperties.set({ [CONFIG.activeProviderProperty]: provider.id });
       ProviderGateway.persistCredentials(provider, credentials);
     }
