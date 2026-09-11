@@ -24,6 +24,10 @@ const Security = (function() {
       label: "Limpiar datos",
       destructive: true
     }),
+    RESET_FORMATS: Object.freeze({
+      label: "Restablecer formato",
+      destructive: false
+    }),
     INSTALL: Object.freeze({
       label: "Instalar sistema",
       destructive: true

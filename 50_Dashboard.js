@@ -101,6 +101,8 @@ const DashboardCore = (function() {
       [widgetTypes.LAST_SYNC]: widget => appendLastSyncRequests_(requests, sheetId, widget, lastSyncFormula, hexColor),
       [widgetTypes.SECTION_TITLE]: widget => appendSectionTitleRequests_(requests, sheetId, widget, hexColor),
       [widgetTypes.KPI_CARD]: widget => appendKpiCardRequests_(requests, sheetId, widget, dashboard, conditionalRules, hexColor),
+      [widgetTypes.KPI_COMPARE]: widget => appendKpiCompareRequests_(requests, sheetId, widget, dashboard, conditionalRules, hexColor),
+      [widgetTypes.METRIC_LIST]: widget => appendMetricListRequests_(requests, sheetId, widget, hexColor),
       [widgetTypes.MATRIX_GRID]: widget => appendMatrixGridRequests_(requests, sheetId, widget, ss, hexColor),
       [widgetTypes.DATA_LIST]: widget => {
         if (!memoryCache[widget.sourceSheetKey]) {
@@ -239,12 +241,17 @@ const DashboardCore = (function() {
       fields: "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
     } });
 
+    appendKpiTrafficLightRules_(widget, dashboardSheet, conditionalRules, widget.row + 1, widget.height - 1);
+  }
+
+  /** Aplica las reglas de semáforo (verde/ámbar/rojo) sobre el área de valor de un KPI. */
+  function appendKpiTrafficLightRules_(widget, dashboardSheet, conditionalRules, valueRowStart, valueRowCount) {
     const getSettingFn = SettingsReader.get;
     const dangerThreshold = resolveKpiThreshold_(getSettingFn, widget, "dangerThreshold");
     const threshold = resolveKpiThreshold_(getSettingFn, widget, "threshold");
-    if (threshold === undefined || !dashboardSheet || !conditionalRules) return;
+    if (threshold === undefined || !dashboardSheet || !conditionalRules || valueRowCount < 1) return;
 
-    const range = dashboardSheet.getRange(r0 + 2, c0 + 1, widget.height - 1, widget.width);
+    const range = dashboardSheet.getRange(valueRowStart, widget.col, valueRowCount, widget.width);
     const trafficLight = Styles.dashboard.trafficLight;
     const dangerLimit = dangerThreshold === undefined ? threshold : dangerThreshold;
 
@@ -262,6 +269,93 @@ const DashboardCore = (function() {
       }
       conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThanOrEqualTo(threshold).setBackground(trafficLight.success.background).setFontColor(trafficLight.success.foreground).setRanges([range]).build());
     }
+  }
+
+  /**
+   * PINTOR: Tarjeta KPI Comparativa.
+   * Muestra 2 (o más) métricas componentes en pequeño y el resultado en grande debajo.
+   * Estructura vertical: título (1 fila) + etiquetas (1 fila) + valores componentes (1 fila) + resultado (filas restantes).
+   */
+  function appendKpiCompareRequests_(requests, sheetId, widget, dashboardSheet, conditionalRules, hexColor) {
+    const r0 = widget.row - 1;
+    const c0 = widget.col - 1;
+    const r1 = r0 + widget.height;
+    const c1 = c0 + widget.width;
+    const components = widget.components || [];
+    if (components.length < 2 || widget.height < 5) return;
+
+    const resultMetric = widget.metricId ? Engine.getById(widget.metricId) : undefined;
+    if (widget.metricId && !resultMetric) return;
+    const card = Styles.dashboard.kpiCard;
+
+    // Lienzo de la tarjeta (fondo blanco + borde, como las KPI Cards)
+    requests.push({ repeatCell: { range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, cell: { userEnteredFormat: { backgroundColor: hexColor(card.background) } }, fields: "userEnteredFormat.backgroundColor" } });
+    requests.push({ updateBorders: {
+      range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },
+      top: { style: "SOLID", width: 1, color: hexColor(card.border) }, bottom: { style: "SOLID", width: 1, color: hexColor(card.border) },
+      left: { style: "SOLID", width: 1, color: hexColor(card.border) }, right: { style: "SOLID", width: 1, color: hexColor(card.border) }
+    } });
+
+    // Título (usa el label del Engine del resultado, salvo override en el catálogo)
+    const title = widget.title || (resultMetric ? resultMetric.label : "");
+    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r0 + 1, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+    requests.push({ updateCells: {
+      start: { sheetId, rowIndex: r0, columnIndex: c0 },
+      rows: [{ values: [{
+        userEnteredValue: { stringValue: title },
+        note: widget.note || "",
+        userEnteredFormat: { textFormat: { bold: true, foregroundColor: hexColor(card.titleText), fontSize: 9 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
+      }] }],
+      fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment),note"
+    } });
+
+    // Componentes: etiqueta (fila 2) y valor pequeño (fila 3), repartidos a lo ancho
+    const componentWidth = Math.floor(widget.width / components.length);
+    components.forEach((component, index) => {
+      const metric = Engine.getById(component.metricId);
+      if (!metric) return;
+      const startCol = c0 + index * componentWidth;
+      const endCol = index === components.length - 1 ? c1 : startCol + componentWidth;
+
+      requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r0 + 2, startColumnIndex: startCol, endColumnIndex: endCol }, mergeType: "MERGE_ALL" } });
+      requests.push({ updateCells: {
+        start: { sheetId, rowIndex: r0 + 1, columnIndex: startCol },
+        rows: [{ values: [{
+          userEnteredValue: { stringValue: component.label || metric.label },
+          note: component.note || "",
+          userEnteredFormat: { textFormat: { foregroundColor: hexColor("#999999"), fontSize: 8 }, horizontalAlignment: "CENTER", verticalAlignment: "BOTTOM" }
+        }] }],
+        fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment),note"
+      } });
+
+      requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 2, endRowIndex: r0 + 3, startColumnIndex: startCol, endColumnIndex: endCol }, mergeType: "MERGE_ALL" } });
+      requests.push({ updateCells: {
+        start: { sheetId, rowIndex: r0 + 2, columnIndex: startCol },
+        rows: [{ values: [{
+          userEnteredValue: { formulaValue: `=${component.metricId}` },
+          userEnteredFormat: { numberFormat: getSettingNumberFormat_(metric.format), textFormat: { bold: true, foregroundColor: hexColor(card.titleText), fontSize: 10 }, horizontalAlignment: "CENTER", verticalAlignment: "TOP" }
+        }] }],
+        fields: "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
+      } });
+    });
+
+    // Resultado destacado (filas restantes): métrica del Engine o resta directa de los dos primeros componentes
+    const resultFormula = widget.metricId
+      ? `=${widget.metricId}`
+      : `=${components[0].metricId} - ${components[1].metricId}`;
+    const resultFormat = resultMetric ? resultMetric.format : (widget.format || "currency");
+
+    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 3, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+    requests.push({ updateCells: {
+      start: { sheetId, rowIndex: r0 + 3, columnIndex: c0 },
+      rows: [{ values: [{
+        userEnteredValue: { formulaValue: resultFormula },
+        userEnteredFormat: { numberFormat: getSettingNumberFormat_(resultFormat), textFormat: { bold: true, foregroundColor: hexColor(card.valueText), fontSize: 20 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
+      }] }],
+      fields: "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
+    } });
+
+    appendKpiTrafficLightRules_(widget, dashboardSheet, conditionalRules, widget.row + 3, widget.height - 3);
   }
 
   function getDashboardDataListRows_(ss, widget, getSysSheetFn) {
@@ -340,6 +434,59 @@ const DashboardCore = (function() {
         columnStart += width;
       });
     }
+  }
+
+
+  /** PINTOR: Lista de Métricas del Engine (una fila por métrica: etiqueta + valor). */
+  function appendMetricListRequests_(requests, sheetId, widget, hexColor) {
+    const r0 = widget.row - 1;
+    const c0 = widget.col - 1;
+    const r1 = r0 + widget.height;
+    const c1 = c0 + widget.width;
+    const labelColumns = widget.labelColumns || Math.ceil(widget.width * 2 / 3);
+    const headerStyle = Styles.headers.data;
+    const labelStyle = Styles.cells.label;
+
+    if (widget.rightDivider) {
+      requests.push({ updateBorders: { range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, right: { style: "SOLID", width: 1, color: hexColor(Styles.dashboard.dataList.divider) } } });
+    }
+
+    // Título del widget (barra de cabecera)
+    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r0 + 1, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+    requests.push({ updateCells: {
+      start: { sheetId, rowIndex: r0, columnIndex: c0 },
+      rows: [{ values: [{ userEnteredValue: { stringValue: widget.title }, userEnteredFormat: { backgroundColor: hexColor(headerStyle.background), textFormat: { foregroundColor: hexColor(headerStyle.foreground), bold: headerStyle.weight === "bold" }, horizontalAlignment: "LEFT", verticalAlignment: "MIDDLE" } }] }],
+      fields: "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)"
+    } });
+
+    (widget.rows || []).forEach((rowDef, index) => {
+      const metric = Engine.getById(rowDef.metricId);
+      if (!metric) return;
+      const rowIndex = r0 + 1 + index;
+
+      // Etiqueta (izquierda)
+      requests.push({ mergeCells: { range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: c0, endColumnIndex: c0 + labelColumns }, mergeType: "MERGE_ALL" } });
+      requests.push({ updateCells: {
+        start: { sheetId, rowIndex, columnIndex: c0 },
+        rows: [{ values: [{
+          userEnteredValue: { stringValue: rowDef.label || metric.label },
+          note: rowDef.note || "",
+          userEnteredFormat: { backgroundColor: hexColor(labelStyle.background), textFormat: { foregroundColor: hexColor(labelStyle.foreground), bold: labelStyle.weight === "bold" }, horizontalAlignment: "LEFT", verticalAlignment: "MIDDLE" }
+        }] }],
+        fields: "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment),note"
+      } });
+
+      // Valor (derecha): referencia al rango con nombre del Engine, con el formato de la métrica
+      requests.push({ mergeCells: { range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: c0 + labelColumns, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+      requests.push({ updateCells: {
+        start: { sheetId, rowIndex, columnIndex: c0 + labelColumns },
+        rows: [{ values: [{
+          userEnteredValue: { formulaValue: `=${rowDef.metricId}` },
+          userEnteredFormat: { backgroundColor: hexColor(labelStyle.background), numberFormat: getSettingNumberFormat_(metric.format), textFormat: { bold: true, foregroundColor: hexColor(Styles.dashboard.kpiCard.valueText) }, horizontalAlignment: "RIGHT", verticalAlignment: "MIDDLE" }
+        }] }],
+        fields: "userEnteredValue,userEnteredFormat(backgroundColor,numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
+      } });
+    });
   }
 
 

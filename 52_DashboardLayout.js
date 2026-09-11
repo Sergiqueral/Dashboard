@@ -14,7 +14,9 @@ const DashboardLayout = (function () {
     LAST_SYNC: "LAST_SYNC", // Última sincronización del dashboard
     SECTION_TITLE: "SECTION_TITLE", // Título de sección del dashboard
     KPI_CARD: "KPI_CARD", // Tarjeta de indicador clave de rendimiento (KPI)
+    KPI_COMPARE: "KPI_COMPARE", // Tarjeta KPI comparativa: 2+ métricas componentes en pequeño y el resultado en grande
     DATA_LIST: "DATA_LIST", // Lista de datos en formato tabular
+    METRIC_LIST: "METRIC_LIST", // Lista de métricas del Engine (etiqueta + valor por fila)
     MATRIX_GRID: "MATRIX_GRID" // Matriz de datos en formato de cuadrícula
   });
 
@@ -30,7 +32,14 @@ const DashboardLayout = (function () {
     // SECCIÓN 1: LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)
     // ==========================================================================
     Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)", width: 24, height: 1 }),
-    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "DESCUADRE_CAJA", width: 4, height: 3, thresholdValue: 0, note: "Diferencia entre el banco real y nuestra caja teórica." }),
+    Object.freeze({
+      type: WIDGET_TYPES.KPI_COMPARE, metricId: "DESCUADRE_CAJA", width: 8, height: 5, thresholdValue: 0,
+      components: [
+        { metricId: "SALDO_BANCARIO", label: "Saldo Real Bancos" },
+        { metricId: "CAJA_TEORICA", label: "Caja Teórica Calculada" }
+      ],
+      note: "Diferencia entre el banco real y nuestra caja teórica. Debería ser 0: si no lo es, faltan movimientos por registrar."
+    }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "CAJA_TEORICA", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "min_cash", note: "Dinero que debería haber en el banco según el saldo inicial y todos los cobros y pagos." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "CAJA_DISPONIBLE", width: 5, height: 3, dangerThresholdKey: "min_cash_protected", thresholdKey: "min_cash", note: "Liquidez después de reservar el IVA estimado pendiente." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "RUNWAY_MESES", width: 5, height: 3, dangerThresholdValue: 0, thresholdKey: "security_reserve_months", note: "Meses que la caja disponible cubre al ritmo de gasto real: promedio de Compras/Gastos pagados en los últimos 90 días + Gastos Fijos + Nóminas." }),
@@ -70,6 +79,39 @@ const DashboardLayout = (function () {
     Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "ACCIÓN INMEDIATA", width: 24, height: 1 }),
     Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Clientes Morosos", sourceSheetKey: "sales", mode: "overdue", width: 12, height: 7, columns: [2, 3, 3, 4], rightDivider: true }),
     Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Próximos Pagos", sourceSheetKey: "purchases", mode: "upcoming", width: 12, height: 7, columns: [2, 3, 3, 4] }),
+
+    // ==========================================================================
+    // SECCIÓN 4B: PULSO DEL MES (FLUJO DE CAJA Y LIQUIDEZ)
+    // ==========================================================================
+    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "PULSO DEL MES · FLUJO DE CAJA Y LIQUIDEZ", width: 24, height: 1 }),
+    Object.freeze({
+      type: WIDGET_TYPES.METRIC_LIST,
+      title: "FLUJO DE CAJA · Mes actual",
+      width: 12, height: 8, labelColumns: 8, rightDivider: true,
+      rows: [
+        { metricId: "COBROS_CLIENTES_MES", label: "Cobros de Clientes · Mes", note: "Total cobrado de clientes (ventas + abonos) con fecha de pago dentro del mes actual." },
+        { metricId: "PAGOS_REALIZADOS_MES", label: "Pagos Realizados · Mes", note: "Total pagado (compras + gastos) con fecha de pago dentro del mes actual." },
+        { metricId: "FLUJO_CAJA_MES", label: "Flujo de Caja · Mes Actual", note: "Cobros del mes menos pagos del mes." },
+        { metricId: "RESULTADO_OPERATIVO_MES", label: "Resultado Operativo · Mes", note: "Beneficio por devengo: ventas y abonos menos compras y gastos con fecha de documento en el mes actual." },
+        { metricId: "MARGEN_OPERATIVO_MES", label: "Margen Operativo · Mes", note: "Resultado operativo del mes dividido entre las ventas netas del mes." },
+        { metricId: "CONVERSION_CAJA_MES", label: "Conversión de beneficio a caja", note: "Qué parte del beneficio del mes se ha convertido en caja real (Flujo de Caja / Resultado Operativo)." },
+        { metricId: "PUNTO_MUERTO_VENTAS", label: "Punto muerto · Ventas mínimas", note: "Ventas mensuales mínimas para cubrir gastos fijos operativos y nóminas con el margen actual." }
+      ]
+    }),
+    Object.freeze({
+      type: WIDGET_TYPES.METRIC_LIST,
+      title: "LIQUIDEZ Y SOLVENCIA · Colchón, deuda y vencimientos",
+      width: 12, height: 8, labelColumns: 8,
+      rows: [
+        { metricId: "SALDO_BANCARIO", label: "Saldo Bancario Actual", note: "Suma de los saldos registrados en la hoja Bancos." },
+        { metricId: "SALDO_TRAS_PENDIENTES", label: "Saldo Tras Pendientes", note: "Saldo bancario si se cobrara y pagara hoy todo lo pendiente." },
+        { metricId: "COBROS_CLIENTES_MES", label: "Cobros de Clientes · Mes", note: "Total cobrado de clientes (ventas + abonos) con fecha de pago dentro del mes actual." },
+        { metricId: "PAGOS_REALIZADOS_MES", label: "Pagos Realizados · Mes", note: "Total pagado (compras + gastos) con fecha de pago dentro del mes actual." },
+        { metricId: "FLUJO_CAJA_MES", label: "Flujo de Caja · Mes Actual", note: "Cobros del mes menos pagos del mes." },
+        { metricId: "RUNWAY_MESES", label: "Autonomía de Caja (Meses)", note: "Meses que la caja disponible cubre al ritmo de gasto real (compras/gastos de los últimos 90 días + fijos + nóminas)." },
+        { metricId: "POSICION_NETA", label: "Posición Pendiente Neta", note: "Saldo neto de cobros y pagos pendientes. Negativo = a nuestro favor." }
+      ]
+    }),
 
     // ==========================================================================
     // SECCIÓN 5: PROYECCIÓN Y TESORERÍA (CASHFLOW MATRICIAL)

@@ -14,6 +14,11 @@ const MenuBuilder = (function() {
     ? Core.isSystemInstalled()
     : (typeof isSystemInstalled !== "undefined" ? isSystemInstalled() : false);
 
+  // Resolutor seguro para saber si hay un proveedor de datos conectado (las instalaciones limpias no lo tienen)
+  const hasProvider = () => typeof Core !== "undefined" && Core.hasActiveProvider
+    ? Core.hasActiveProvider()
+    : false;
+
   /**
    * Catálogo declarativo del menú.
    * Define la estructura y las condiciones de visibilidad de cada opción.
@@ -36,9 +41,16 @@ const MenuBuilder = (function() {
     // ========================================================================
     Object.freeze({
       type: "item",
+      textKey: "connectProvider",
+      handler: "uiReconfigureSystem",
+      // Instalación limpia: sistema activo pero sin ERP conectado todavía
+      condition: () => isInstalled() && !hasProvider()
+    }),
+    Object.freeze({
+      type: "item",
       textKey: "sync",
       handler: "uiSyncProvider",
-      condition: () => isInstalled()
+      condition: () => isInstalled() && hasProvider()
     }),
     Object.freeze({
       type: "item",
@@ -62,7 +74,9 @@ const MenuBuilder = (function() {
       condition: () => isInstalled(),
       items: Object.freeze([
         Object.freeze({ textKey: "repair", handler: "uiRepairSystem" }),
-        Object.freeze({ textKey: "reconfigure", handler: "uiReconfigureSystem" }),
+        Object.freeze({ textKey: "resetFormats", handler: "uiResetFormats" }),
+        // Con proveedor se ofrece "Cambiar proveedor"; sin él ya existe "Conectar proveedor (ERP)" en la raíz
+        Object.freeze({ textKey: "reconfigure", handler: "uiReconfigureSystem", condition: () => hasProvider() }),
         Object.freeze({ textKey: "reset", handler: "uiResetData" }),
         Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem" })
       ])

@@ -104,6 +104,31 @@ const DevTests = (function() {
       const uniqueIds = new Set(ids);
       assertEqual(ids.length, uniqueIds.size, "SettingsLayout no tiene IDs de parámetros duplicados.");
     }
+
+    // El modo de restablecimiento visual nunca puede generar escrituras de datos.
+    if (typeof VisualCompiler !== "undefined" && typeof SystemDefinitions !== "undefined") {
+      SystemDefinitions.getSystemSheetDefinitions().forEach((definition, index) => {
+        const requests = VisualCompiler.buildConfiguredSheet(null, definition, {
+          created: false,
+          formatOnly: true,
+          metadata: {
+            sheetId: index + 1,
+            index,
+            maxRows: definition.rows,
+            maxColumns: definition.columns,
+            hidden: !definition.visible,
+            hasFilter: false,
+            hasSystemProtection: true
+          }
+        });
+
+        const writesValues = requests.some(request =>
+          Boolean(request.updateCells) ||
+          Boolean(request.repeatCell && String(request.repeatCell.fields || "").split(",").includes("userEnteredValue"))
+        );
+        assert(!writesValues, `[${definition.name}] El restablecimiento de formato no escribe valores.`);
+      });
+    }
   }
 
   // ==========================================================================

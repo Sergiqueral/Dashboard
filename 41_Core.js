@@ -49,6 +49,18 @@ const Core = (function() {
      * @return {boolean} True si el sistema está instalado y listo para operar.
      */
     isSystemInstalled: function() {
+      // Instalado = existe la marca del modo de instalación (todas las instalaciones la escriben,
+      // incluida la limpia "CLEAN", que no registra proveedor) o, en instalaciones antiguas,
+      // un proveedor activo registrado.
+      return SystemProperties.has(CONFIG.installationModeProperty) || SystemProperties.has(CONFIG.activeProviderProperty);
+    },
+
+    /**
+     * Detecta si hay un proveedor de datos realmente configurado.
+     * Las instalaciones limpias están instaladas pero NO tienen proveedor hasta que se conecta uno.
+     * @return {boolean} True si existe un proveedor activo registrado.
+     */
+    hasActiveProvider: function() {
       return SystemProperties.has(CONFIG.activeProviderProperty);
     },
 
@@ -119,6 +131,7 @@ const Core = (function() {
     ensureSheets: function(options) {
       const settings = options || {};
       const forceReconcile = settings.forceReconcile === true;
+      const seedSampleData = settings.seedSampleData !== false; // Instalación limpia pasa "false" para no crear datos de muestra
       let ss = SpreadsheetApp.getActiveSpreadsheet();
 
       if (_sheetsEnsuredThisRun && !forceReconcile) return SpreadsheetApp.openById(ss.getId());
@@ -140,7 +153,7 @@ const Core = (function() {
 
       prepareDefaultSheet_(ss);
 
-      getDefs().forEach(definition => ensureSysSheet(definition, ss, { forceReconcile, batchContext }));
+      getDefs().forEach(definition => ensureSysSheet(definition, ss, { forceReconcile, batchContext, seedSampleData }));
 
       if (batchContext.requests.length > 0) {
         Sheets.Spreadsheets.batchUpdate({ requests: batchContext.requests }, ss.getId());
@@ -154,12 +167,25 @@ const Core = (function() {
         if (engineSheet) {
           const locale = ss.getSpreadsheetLocale().toLowerCase();
 
+          // AUTOCURACIÓN: si el catálogo de métricas creció, ampliamos la hoja antes de inyectar
+          const requiredRows = engineMetrics.length + 1;
+          if (engineSheet.getMaxRows() < requiredRows) {
+            engineSheet.insertRowsAfter(engineSheet.getMaxRows(), requiredRows - engineSheet.getMaxRows());
+          }
+
+          const existingLabels = engineSheet.getRange(2, 1, engineMetrics.length, 2).getValues();
+
           engineMetrics.forEach((metric, index) => {
             const localizedFormula = localizeEngineFormula_(metric.formula, locale);
             const targetCell = engineSheet.getRange(index + 2, 3);
 
             // Inyectamos la fórmula
             targetCell.setFormula(localizedFormula);
+
+            // AUTOCURACIÓN: sincronizamos ID y descripción de métricas nuevas o renombradas
+            if (existingLabels[index][0] !== metric.id || existingLabels[index][1] !== metric.label) {
+              engineSheet.getRange(index + 2, 1, 1, 2).setValues([[metric.id, metric.label]]);
+            }
 
             // SOLUCIÓN DEFINITIVA: Asignación nativa de Rangos con Nombre
             // setNamedRange hace Upsert automático (Crea o Actualiza) sin fallar

@@ -79,7 +79,21 @@ const Engine = (function () {
     Object.freeze({ id: "FCO", label: "Flujo de Caja Operativo (FCO)", formula: "=FLUJO_CAJA + INGRESOS_FIJOS_MES_OPERATIVO - GASTOS_FIJOS_MES_OPERATIVO - NOMINAS_MES", format: "currency" }),
     Object.freeze({ id: "FCI", label: "Flujo de Caja de Inversión (FCI)", formula: "=INGRESOS_FIJOS_MES_INVERSION - GASTOS_FIJOS_MES_INVERSION + BALANCE_INVERSION_ACUM", format: "currency" }),
     Object.freeze({ id: "FCF", label: "Flujo de Caja de Financiación (FCF)", formula: "=INGRESOS_FIJOS_MES_FINANCIACION - GASTOS_FIJOS_MES_FINANCIACION + BALANCE_FINANCIACION_ACUM", format: "currency" }),
-    Object.freeze({ id: "FCL", label: "Flujo de Caja Libre (FCL)", formula: "=FCO + FCI", format: "currency" })
+    Object.freeze({ id: "FCL", label: "Flujo de Caja Libre (FCL)", formula: "=FCO + FCI", format: "currency" }),
+
+    // ==========================================================================
+    // BLOQUE 7: PULSO DEL MES ACTUAL (Caja, Rentabilidad y Solvencia)
+    // Métricas acotadas al mes en curso: caja por Fecha pago (H), devengo por Fecha documento (C).
+    // ==========================================================================
+    Object.freeze({ id: "COBROS_CLIENTES_MES", label: "Cobros de Clientes (Mes Actual)", formula: '=SUMIFS(Ventas!G3:G, Ventas!J3:J, "SÍ", Ventas!H3:H, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!H3:H, "<="&EOMONTH(TODAY(),0)) + SUMIFS(Abonos!G3:G, Abonos!J3:J, "SÍ", Abonos!H3:H, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!H3:H, "<="&EOMONTH(TODAY(),0))', format: "currency" }),
+    Object.freeze({ id: "PAGOS_REALIZADOS_MES", label: "Pagos Realizados (Mes Actual)", formula: '=SUMIFS(Compras!G3:G, Compras!J3:J, "SÍ", Compras!H3:H, ">="&(EOMONTH(TODAY(),-1)+1), Compras!H3:H, "<="&EOMONTH(TODAY(),0)) + SUMIFS(Gastos!G3:G, Gastos!J3:J, "SÍ", Gastos!H3:H, ">="&(EOMONTH(TODAY(),-1)+1), Gastos!H3:H, "<="&EOMONTH(TODAY(),0))', format: "currency" }),
+    Object.freeze({ id: "FLUJO_CAJA_MES", label: "Flujo de Caja (Mes Actual)", formula: "=COBROS_CLIENTES_MES - PAGOS_REALIZADOS_MES", format: "currency" }),
+    Object.freeze({ id: "VENTAS_NETAS_MES", label: "Ventas Netas (Mes Actual)", formula: '=SUMIFS(Ventas!E3:E, Ventas!C3:C, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!C3:C, "<="&EOMONTH(TODAY(),0)) + SUMIFS(Abonos!E3:E, Abonos!C3:C, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!C3:C, "<="&EOMONTH(TODAY(),0))', format: "currency" }),
+    Object.freeze({ id: "RESULTADO_OPERATIVO_MES", label: "Resultado Operativo (Mes Actual)", formula: '=VENTAS_NETAS_MES - SUMIFS(Compras!E3:E, Compras!C3:C, ">="&(EOMONTH(TODAY(),-1)+1), Compras!C3:C, "<="&EOMONTH(TODAY(),0)) - SUMIFS(Gastos!E3:E, Gastos!C3:C, ">="&(EOMONTH(TODAY(),-1)+1), Gastos!C3:C, "<="&EOMONTH(TODAY(),0))', format: "currency" }),
+    Object.freeze({ id: "MARGEN_OPERATIVO_MES", label: "Margen Operativo (Mes Actual)", formula: "=IFERROR(RESULTADO_OPERATIVO_MES / VENTAS_NETAS_MES, 0)", format: "percentage" }),
+    Object.freeze({ id: "CONVERSION_CAJA_MES", label: "Conversión de Beneficio a Caja (Mes)", formula: "=IFERROR(FLUJO_CAJA_MES / RESULTADO_OPERATIVO_MES, 0)", format: "percentage" }),
+    Object.freeze({ id: "PUNTO_MUERTO_VENTAS", label: "Punto Muerto (Ventas Mínimas Mensuales)", formula: "=IFERROR((GASTOS_FIJOS_MES_OPERATIVO + NOMINAS_MES) / MARGEN_OPERATIVO_MES, 0)", format: "currency" }),
+    Object.freeze({ id: "SALDO_TRAS_PENDIENTES", label: "Saldo Tras Pendientes", formula: "=SALDO_BANCARIO + POSICION_NETA", format: "currency" })
   ]);
 
   // Exponemos la API protegida del motor

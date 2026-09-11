@@ -12,12 +12,14 @@ const UiText = (function () {
     menu: Object.freeze({
       mainLabel: "Panel Financiero",
       install: "Instalar sistema",
+      connectProvider: "Conectar proveedor (ERP)",
       repair: "Reparar hojas",
       reconfigure: "Cambiar proveedor",
       sync: "Sincronizar proveedor activo",
       dashboard: "Actualizar Dashboard",
       classifyFlowTypes: "Clasificar Tipo de Flujo (Gastos/Ingresos Recurentes)",
       superadmin: "Superadmin",
+      resetFormats: "Restablecer formato de las hojas",
       reset: "Limpiar datos",
       uninstall: "Desinstalar sistema"
     }),
@@ -32,6 +34,13 @@ const UiText = (function () {
       reinstallTitle: "Sistema ya instalado",
       reinstallPrompt: "El framework ya está funcionando.\n\nEscribe 1 para REPARAR (restaurar hojas, formatos y fórmulas borradas).\nEscribe 2 para RECONFIGURAR (cambiar de proveedor o de API Key).",
       invalidOption: "Opción no válida.",
+
+      // Selección del modo de instalación
+      installModeTitle: "🚀 Modo de instalación",
+      installModePrompt: "Elige cómo quieres preparar el sistema escribiendo su número:\n\n1. Instalación limpia — sin datos de ejemplo ni proveedor conectado. Tú decides más adelante cómo conectarlo.\n2. Con datos de ejemplo — crea una empresa demo con datos de muestra (ventas, compras, gastos, equipo, bancos...) sin conectar a ningún ERP real.\n3. Sincronizar con Stel Order — conecta con tu cuenta real de Stel Order y descarga tus datos reales.",
+      installModeInvalid: "Opción no válida. Instalación cancelada.",
+      installCleanDoneTitle: "Instalación limpia completada",
+      installCleanDoneMessage: "El sistema se ha instalado sin datos de ejemplo ni proveedor conectado.\n\nCuando quieras, usa «Conectar proveedor (ERP)» para conectar un ERP real y sincronizar tus datos.",
 
       // Credenciales
       apiKeyTitle: "🔑 API KEY activa",
@@ -56,6 +65,12 @@ const UiText = (function () {
       initialSyncFailedTitle: "Sincronización pendiente",
       initialSyncFailedMessage: "La instalación finalizó correctamente, pero la sincronización falló: {error}. Puedes reintentarla desde el menú.",
 
+      // Restablecimiento visual
+      resetFormatsTitle: "Restablecer formato",
+      resetFormatsPrompt: "Se restaurará el formato visual de todas las hojas del sistema.\n\nSe conservarán los datos, fórmulas, semillas modificadas y todas las entradas manuales de Ajustes. ¿Continuar?",
+      resetFormatsDoneTitle: "Formato restablecido",
+      resetFormatsDoneMessage: "El formato de las hojas del sistema se ha restaurado sin modificar los datos introducidos.",
+
       // Limpieza de datos
       resetTitle: "⚠️ BORRAR DATOS",
       resetPrompt: "Se vaciarán los datos importados (tus hojas están a salvo).\n\nEscribe exactamente: BORRAR DATOS",
@@ -76,6 +91,12 @@ const UiText = (function () {
       alreadyInstalledTitle: "El sistema ya está activo",
       alreadyInstalledMessage: "Utiliza «Reparar hojas» o «Cambiar proveedor».",
 
+      // Estado sin proveedor conectado (instalación limpia)
+      noProviderTitle: "Sin proveedor conectado",
+      noProviderMessage: "No hay ningún proveedor de datos conectado. Usa «Conectar proveedor (ERP)» del menú para configurarlo y poder sincronizar.",
+      repairNoProviderDoneTitle: "Operación completada",
+      repairNoProviderDoneMessage: "Las hojas del sistema se han reconstruido correctamente.\n\nNo hay proveedor conectado: usa «Conectar proveedor (ERP)» cuando quieras sincronizar datos reales.",
+
       // Clasificación de Tipo de Flujo
       classifyFlowTypesTitle: "Clasificación de Flujo de Caja",
       classifyFlowTypesNothingToDo: "Todas las partidas de Gastos Fijos e Ingresos Recurentes ya tienen un Tipo de Flujo asignado. Ábrelas y usa el desplegable si quieres reclasificar alguna manualmente.",
@@ -87,6 +108,7 @@ const UiText = (function () {
       syncInProgress: "Sincronización en curso. Espera unos segundos.",
       apiKeyEmpty: "La API Key no puede estar vacía.",
       unknownProvider: "Proveedor no registrado: {provider}.",
+      unknownInstallMode: "Modo de instalación no reconocido: {mode}.",
       unknownProtectedAction: "Acción no reconocida: {action}."
     }),
 

@@ -144,6 +144,24 @@ const UiActions = (function () {
     return selectedProvider.id;
   }
 
+  /** Muestra los 3 modos de instalación disponibles y pide al usuario que elija uno. */
+  function selectInstallMode() {
+    const ui = getSafeUi();
+    if (!ui) return null;
+
+    const response = askText(UiText.dialogs.installModeTitle, UiText.dialogs.installModePrompt);
+    if (!response || response.getSelectedButton() !== ui.Button.OK) return null;
+
+    const modesByOption = { "1": "CLEAN", "2": "DEMO", "3": "STEL_SYNC" };
+    const chosenMode = modesByOption[response.getResponseText().trim()];
+
+    if (!chosenMode) {
+      showInfo("Selección inválida", UiText.dialogs.installModeInvalid);
+      return null;
+    }
+    return chosenMode;
+  }
+
   function installSystem() {
     if (Core.isSystemInstalled()) {
       triggerMenuRebuild();
@@ -153,6 +171,9 @@ const UiActions = (function () {
 
     const ui = getSafeUi();
     if (!ui) return false;
+
+    const installMode = selectInstallMode();
+    if (!installMode) return false;
 
     const response = askText(UiText.dialogs.setPasswordTitle, UiText.dialogs.setPasswordPrompt);
     if (!response || response.getSelectedButton() !== ui.Button.OK) return false;
@@ -173,7 +194,7 @@ const UiActions = (function () {
 
     SystemProperties.set({ [Security.settings.superadminPasswordProperty]: newPassword });
 
-    const isDone = Installation.performInstallation("INSTALL");
+    const isDone = Installation.performInstallation("INSTALL", installMode);
     if (isDone) triggerMenuRebuild();
     return isDone;
   }
@@ -183,11 +204,41 @@ const UiActions = (function () {
   }
 
   function reconfigureSystem() {
-    return requireSuperadmin(() => Installation.performReconfiguration());
+    const isDone = requireSuperadmin(() => Installation.performReconfiguration());
+    // Reconstruimos el menú: al conectar el primer proveedor aparece "Sincronizar" y cambia la raíz.
+    if (isDone === true) triggerMenuRebuild();
+    return isDone;
+  }
+
+  function resetFormats() {
+    if (!Core.isSystemInstalled()) {
+      showInfo(UiText.dialogs.nothingToResetTitle, UiText.dialogs.nothingToResetMessage);
+      return false;
+    }
+
+    return withSuperadmin("RESET_FORMATS", () => {
+      if (!confirm(UiText.dialogs.resetFormatsTitle, UiText.dialogs.resetFormatsPrompt)) return false;
+
+      Installation.resetFormats();
+      showInfo(UiText.dialogs.resetFormatsDoneTitle, UiText.dialogs.resetFormatsDoneMessage);
+      return true;
+    });
   }
 
   function syncProvider() {
     if (!getSafeUi()) return false;
+
+    if (!Core.isSystemInstalled()) {
+      showInfo(UiText.dialogs.nothingToResetTitle, UiText.dialogs.nothingToResetMessage);
+      return false;
+    }
+
+    // Sin proveedor conectado (instalación limpia) no se debe intentar sincronizar
+    // ni pedir credenciales del proveedor por defecto.
+    if (!Core.hasActiveProvider()) {
+      showInfo(UiText.dialogs.noProviderTitle, UiText.dialogs.noProviderMessage);
+      return false;
+    }
 
     try {
       const provider = ProviderGateway.getProvider();
@@ -268,13 +319,15 @@ const UiActions = (function () {
     installSystem,
     repairSystem,
     reconfigureSystem,
+    resetFormats,
     syncProvider,
     resetData,
     uninstallSystem,
     classifyFlowTypes,
     confirm,
     showInfo,
-    selectProvider
+    selectProvider,
+    selectInstallMode
   });
 })();
 
@@ -294,6 +347,7 @@ function onOpen(e) {
 function uiInstallSystem() { return UiActions.installSystem(); }
 function uiRepairSystem() { return UiActions.repairSystem(); }
 function uiReconfigureSystem() { return UiActions.reconfigureSystem(); }
+function uiResetFormats() { return UiActions.resetFormats(); }
 function uiSyncProvider() { return UiActions.syncProvider(); }
 function uiResetData() { return UiActions.resetData(); }
 function uiUninstallSystem() { return UiActions.uninstallSystem(); }
@@ -303,3 +357,4 @@ function uiClassifyFlowTypes() { return UiActions.classifyFlowTypes(); }
 function uiConfirm(title, prompt) { return UiActions.confirm(title, prompt); }
 function uiShowInfo(title, message) { return UiActions.showInfo(title, message); }
 function uiSelectProvider() { return UiActions.selectProvider(); }
+function uiSelectInstallMode() { return UiActions.selectInstallMode(); }

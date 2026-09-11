@@ -57,6 +57,7 @@ const VisualCompiler = (function () {
       created,
       forceReconcile: buildOptions.forceReconcile === true,
       seedConfig: buildOptions.seedConfig === true,
+      seedSampleData: buildOptions.seedSampleData !== false,
       spreadsheetId: spreadsheet.getId(),
       metadata
     });
@@ -100,11 +101,11 @@ const VisualCompiler = (function () {
     const maxRows = metadata.maxRows || definition.rows;
     const maxColumns = metadata.maxColumns || definition.columns;
 
-    appendDimensionTrimRequests_(requests, sheetId, maxRows, maxColumns, definition);
+    if (!options.formatOnly) appendDimensionTrimRequests_(requests, sheetId, maxRows, maxColumns, definition);
     appendSheetPropertiesRequest_(requests, sheetId, definition, metadata.index, options.created, hexColor);
-    appendHeaderRequests_(requests, sheetId, definition, template, hexColor);
+    appendHeaderRequests_(requests, sheetId, definition, template, options, hexColor);
     appendConfigBodyRequests_(requests, sheetId, definition, options.created, options, hexColor);
-    appendCanvasRequests_(requests, sheetId, definition, options.created, hexColor);
+    appendCanvasRequests_(requests, sheetId, definition, options.created, options, hexColor);
     appendSeededTableRequests_(requests, sheetId, definition, options.created, options, hexColor);
     appendEngineRequests_(requests, sheetId, definition, options.created, options, hexColor);
     appendFormatRequests_(requests, sheetId, definition, template, Math.max(maxRows, definition.rows));
@@ -114,9 +115,9 @@ const VisualCompiler = (function () {
     return requests;
   }
 
-  function appendCanvasRequests_(requests, sheetId, definition, created, hexColor) {
+  function appendCanvasRequests_(requests, sheetId, definition, created, options, hexColor) {
     // Usamos el literal "canvas" ya que ocultamos los enums en el refactor de SheetCatalog
-    if (!created || definition.bodyTemplate !== "canvas") return;
+    if ((!created && !options.formatOnly) || definition.bodyTemplate !== "canvas") return;
 
     requests.push({
       repeatCell: {
@@ -225,24 +226,26 @@ const VisualCompiler = (function () {
     requests.push({ updateSheetProperties: { properties: Object.assign({ sheetId }, properties), fields: fields.join(",") } });
   }
 
-  function appendHeaderRequests_(requests, sheetId, definition, template, hexColor) {
+  function appendHeaderRequests_(requests, sheetId, definition, template, options, hexColor) {
     if (template.headerRows === 0 || definition.headers.length === 0) return;
     const expected = Array.isArray(definition.headers[0]) ? definition.headers : [definition.headers];
 
-    requests.push({
-      updateCells: {
-        rows: expected.map(row => ({
-          values: row.map(value => {
-            const stringValue = String(value);
-            return stringValue.startsWith("=")
-              ? { userEnteredValue: { formulaValue: stringValue } }
-              : { userEnteredValue: { stringValue } };
-          })
-        })),
-        fields: "userEnteredValue",
-        start: { sheetId, rowIndex: 0, columnIndex: 0 }
-      }
-    });
+    if (!options.formatOnly) {
+      requests.push({
+        updateCells: {
+          rows: expected.map(row => ({
+            values: row.map(value => {
+              const stringValue = String(value);
+              return stringValue.startsWith("=")
+                ? { userEnteredValue: { formulaValue: stringValue } }
+                : { userEnteredValue: { stringValue } };
+            })
+          })),
+          fields: "userEnteredValue",
+          start: { sheetId, rowIndex: 0, columnIndex: 0 }
+        }
+      });
+    }
 
     const style = Styles.headers[definition.format] || Styles.headers.default;
     requests.push({
@@ -256,31 +259,36 @@ const VisualCompiler = (function () {
 
   function appendConfigBodyRequests_(requests, sheetId, definition, created, options, hexColor) {
     options = options || {};
-    if ((!created && !options.seedConfig && !options.forceReconcile) || definition.bodyTemplate !== "configuration") return;
+    if ((!created && !options.seedConfig && !options.forceReconcile && !options.formatOnly) || definition.bodyTemplate !== "configuration") return;
 
     const startRowIndex = 1;
     const layout = SettingsLayout;
     const endRowIndex = startRowIndex + layout.length;
     const wipeEndRow = Math.max(endRowIndex, definition.rows);
 
-    requests.push({ unmergeCells: { range: { sheetId, startRowIndex, endRowIndex: wipeEndRow, startColumnIndex: 0, endColumnIndex: 3 } } });
-    requests.push({
-      repeatCell: {
-        range: { sheetId, startRowIndex, endRowIndex: wipeEndRow, startColumnIndex: 0, endColumnIndex: 3 },
-        cell: {}, fields: "userEnteredValue,userEnteredFormat,dataValidation"
-      }
-    });
+    if (!options.formatOnly) {
+      requests.push({ unmergeCells: { range: { sheetId, startRowIndex, endRowIndex: wipeEndRow, startColumnIndex: 0, endColumnIndex: 3 } } });
+      requests.push({
+        repeatCell: {
+          range: { sheetId, startRowIndex, endRowIndex: wipeEndRow, startColumnIndex: 0, endColumnIndex: 3 },
+          cell: {}, fields: "userEnteredValue,userEnteredFormat,dataValidation"
+        }
+      });
 
-    requests.push({
-      updateCells: {
-        rows: layout.map(setting => ({ values: buildSettingRowValues_(setting) })),
-        fields: "userEnteredValue", start: { sheetId, rowIndex: startRowIndex, columnIndex: 0 }
-      }
-    });
+      requests.push({
+        updateCells: {
+          rows: layout.map(setting => ({ values: buildSettingRowValues_(setting) })),
+          fields: "userEnteredValue", start: { sheetId, rowIndex: startRowIndex, columnIndex: 0 }
+        }
+      });
+    }
 
     layout.forEach((setting, index) => {
       const rowIndex = startRowIndex + index;
       if (setting.type === "header") {
+        if (options.formatOnly) {
+          requests.push({ unmergeCells: { range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 3 } } });
+        }
         requests.push({ mergeCells: { range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 3 }, mergeType: "MERGE_ALL" } });
         requests.push({
           repeatCell: {
@@ -326,29 +334,31 @@ const VisualCompiler = (function () {
   }
 
   function appendSeededTableRequests_(requests, sheetId, definition, created, options, hexColor) {
-    if (!created || definition.bodyTemplate !== "seededTable") return;
+    options = options || {};
+    if ((!created && !options.formatOnly) || definition.bodyTemplate !== "seededTable" || (!options.formatOnly && options.seedSampleData === false)) return;
     const seeds = MasterSeeds[definition.key] || [];
 
-    if (seeds.length === 0) return;
     const maxRows = Math.max((options && options.metadata && options.metadata.maxRows) || definition.rows, definition.rows);
     const dataStartRowIndex = 1;
     const dataEndRowIndex = maxRows;
 
-    requests.push({
-      updateCells: {
-        rows: seeds.map((seed, rowIdx) => ({
-          values: seed.map(value => {
-            const sheetRow = rowIdx + 2;
-            if (value === "[FORMULA]") return { userEnteredValue: { formulaValue: `=H${sheetRow}*(1+I${sheetRow}-J${sheetRow})` } };
-            if (value === "[FORMULA_COSTE]") return { userEnteredValue: { formulaValue: `=C${sheetRow}*(1+D${sheetRow})` } };
-            if (value === "[FORMULA_PROVISION]") return { userEnteredValue: { formulaValue: `=C${sheetRow}*(33/365)` } };
-            if (typeof value === "number") return { userEnteredValue: { numberValue: value } };
-            return { userEnteredValue: { stringValue: String(value) } };
-          })
-        })),
-        fields: "userEnteredValue", start: { sheetId, rowIndex: dataStartRowIndex, columnIndex: 0 }
-      }
-    });
+    if (!options.formatOnly && seeds.length > 0) {
+      requests.push({
+        updateCells: {
+          rows: seeds.map((seed, rowIdx) => ({
+            values: seed.map(value => {
+              const sheetRow = rowIdx + 2;
+              if (value === "[FORMULA]") return { userEnteredValue: { formulaValue: `=H${sheetRow}*(1+I${sheetRow}-J${sheetRow})` } };
+              if (value === "[FORMULA_COSTE]") return { userEnteredValue: { formulaValue: `=C${sheetRow}*(1+D${sheetRow})` } };
+              if (value === "[FORMULA_PROVISION]") return { userEnteredValue: { formulaValue: `=C${sheetRow}*(33/365)` } };
+              if (typeof value === "number") return { userEnteredValue: { numberValue: value } };
+              return { userEnteredValue: { stringValue: String(value) } };
+            })
+          })),
+          fields: "userEnteredValue", start: { sheetId, rowIndex: dataStartRowIndex, columnIndex: 0 }
+        }
+      });
+    }
 
     const inputStyle = Styles.cells.input;
 
@@ -466,16 +476,18 @@ const VisualCompiler = (function () {
   }
 
   function appendEngineRequests_(requests, sheetId, definition, created, options, hexColor) {
-    if ((!created && (!options || !options.forceReconcile)) || definition.bodyTemplate !== "engine") return;
+    if ((!created && (!options || (!options.forceReconcile && !options.formatOnly))) || definition.bodyTemplate !== "engine") return;
 
     const metrics = Engine.metrics;
 
-    requests.push({
-      updateCells: {
-        rows: metrics.map(metric => ({ values: [{ userEnteredValue: { stringValue: metric.id } }, { userEnteredValue: { stringValue: metric.label } }, { userEnteredValue: { stringValue: "" } }] })),
-        fields: "userEnteredValue", start: { sheetId, rowIndex: 1, columnIndex: 0 }
-      }
-    });
+    if (!options.formatOnly) {
+      requests.push({
+        updateCells: {
+          rows: metrics.map(metric => ({ values: [{ userEnteredValue: { stringValue: metric.id } }, { userEnteredValue: { stringValue: metric.label } }, { userEnteredValue: { stringValue: "" } }] })),
+          fields: "userEnteredValue", start: { sheetId, rowIndex: 1, columnIndex: 0 }
+        }
+      });
+    }
 
     const labelStyle = Styles.cells.label;
     requests.push({
