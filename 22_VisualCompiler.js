@@ -456,7 +456,8 @@ const VisualCompiler = (function () {
 
   function appendSeededTableRequests_(requests, sheetId, definition, created, options, hexColor) {
     options = options || {};
-    if ((!created && !options.formatOnly) || definition.bodyTemplate !== "seededTable") return;
+    if ((!created && !options.forceReconcile && !options.formatOnly) || definition.bodyTemplate !== "seededTable") return;
+    const reconciliationOnly = !created && options.forceReconcile && !options.formatOnly;
     const seeds = MasterSeeds[definition.key] || [];
 
     const maxRows = Math.max((options && options.metadata && options.metadata.maxRows) || definition.rows, definition.rows);
@@ -525,17 +526,19 @@ const VisualCompiler = (function () {
     });
 
     // 2. NUEVO: Instrucción nativa para crear Colores Alternos
-    requests.push({
-      addBanding: {
-        bandedRange: {
-          range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: 0, endColumnIndex: definition.columns },
-          rowProperties: {
-            firstBandColor: hexColor("#ffffff"), // Fila 1: Blanco
-            secondBandColor: hexColor("#f3f3f3") // Fila 2: Gris muy claro
+    if (!reconciliationOnly) {
+      requests.push({
+        addBanding: {
+          bandedRange: {
+            range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: 0, endColumnIndex: definition.columns },
+            rowProperties: {
+              firstBandColor: hexColor("#ffffff"), // Fila 1: Blanco
+              secondBandColor: hexColor("#f3f3f3") // Fila 2: Gris muy claro
+            }
           }
         }
-      }
-    });
+      });
+    }
 
     const lockedColumns = definition.key === "fixed_expenses" || definition.key === "recurring_income"
       ? [definition.headers.indexOf("Importe Total")]
@@ -606,7 +609,26 @@ const VisualCompiler = (function () {
 
     // Categoría: desplegable orientativo (no estricto) para homogeneizar la clasificación.
     // El usuario puede seguir escribiendo categorías propias sin que se rechacen.
-    const SUGGESTED_CATEGORIES = ["Laboral y Seguridad Social", "Inmuebles", "Servicios profesionales", "Seguros", "Tecnología", "Suministros", "Marketing", "Transporte", "Financiación", "Inversión", "Otros"];
+    const SUGGESTED_CATEGORIES = [
+  "Cuota de Autónomos",
+  "Impuestos y Tasas",
+  "Gestoría y Servicios Profesionales",
+  "Suministros",
+  "Tecnología y Software",
+  "Inmuebles",
+  "Seguros",
+  "Laboral",
+  "Marketing y Publicidad",
+  "Transporte y Vehículos",
+  "Dietas y Representación",
+  "Material de Oficina",
+  "Formación",
+  "Suscripciones",
+  "Gastos Bancarios",
+  "Financiación",
+  "Inversión",
+  "Otros"
+];
     const SUGGESTED_ADJUSTMENT_CATEGORIES = ["Aportación de Socios", "Retirada / Dividendos", "Préstamo Recibido", "Amortización de Préstamo", "Traspaso Interno", "Corrección / Regularización", "Otro"];
     const categoryOptionsByKey = { fixed_expenses: SUGGESTED_CATEGORIES, recurring_income: SUGGESTED_CATEGORIES, balance_adjustments: SUGGESTED_ADJUSTMENT_CATEGORIES };
     const categoryOptions = categoryOptionsByKey[definition.key];
@@ -667,7 +689,7 @@ const VisualCompiler = (function () {
 
       // Semáforo del Importe: positivo en verde (entra dinero), negativo en rojo (sale dinero)
       const importeColumnIndex = definition.headers.indexOf("Importe");
-      if (importeColumnIndex !== -1) {
+      if (importeColumnIndex !== -1 && !reconciliationOnly) {
         const trafficLight = Styles.dashboard.trafficLight;
         [
           { type: "NUMBER_GREATER", style: trafficLight.success, ruleIndex: 0 },
@@ -690,7 +712,7 @@ const VisualCompiler = (function () {
     }
     // NUEVO: Formato condicional para la columna "Activo" (SÍ / NO)
     const activoColumnIndex = definition.headers.indexOf("Activo");
-    if (activoColumnIndex !== -1) {
+    if (activoColumnIndex !== -1 && !reconciliationOnly) {
       // Regla para "SÍ" (Fondo verde claro, texto verde oscuro)
       requests.push({
         addConditionalFormatRule: {

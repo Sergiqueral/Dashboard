@@ -128,6 +128,33 @@ const DevTests = (function() {
         );
         assert(!writesValues, `[${definition.name}] El restablecimiento de formato no escribe valores.`);
       });
+
+      const fixedExpenses = SystemDefinitions.getSystemSheetByKey("fixed_expenses");
+      const categoryColumnIndex = fixedExpenses.headers.indexOf("Categoría");
+      const repairRequests = VisualCompiler.buildConfiguredSheet(null, fixedExpenses, {
+        created: false,
+        forceReconcile: true,
+        seedSampleData: false,
+        metadata: {
+          sheetId: 999,
+          index: fixedExpenses.order - 1,
+          maxRows: fixedExpenses.rows,
+          maxColumns: fixedExpenses.columns,
+          hidden: !fixedExpenses.visible,
+          hasFilter: true,
+          hasSystemProtection: true
+        }
+      });
+      const categoryValidation = repairRequests.find(request =>
+        request.repeatCell &&
+        request.repeatCell.fields === "dataValidation" &&
+        request.repeatCell.range.startColumnIndex === categoryColumnIndex
+      );
+      assert(Boolean(categoryValidation), "La reparación actualiza el desplegable de categorías.");
+      assert(
+        !repairRequests.some(request => request.addBanding || request.addConditionalFormatRule),
+        "La reparación no duplica bandas ni reglas condicionales existentes."
+      );
     }
   }
 
