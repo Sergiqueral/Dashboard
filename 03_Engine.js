@@ -232,7 +232,13 @@ const Engine = (function () {
       format: "currency"
     }),
 
-    Object.freeze({ id: "VENTAS_NETAS_MES", label: "Ventas Netas (Mes Actual)", formula: '=SUMIFS(Ventas!E2:E, Ventas!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!C2:C, "<="&EOMONTH(TODAY(),0)) + SUMIFS(Abonos!E2:E, Abonos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!C2:C, "<="&EOMONTH(TODAY(),0))', format: "currency" }),
+    Object.freeze({
+      id: "VENTAS_NETAS_MES",
+      label: "Ventas netas mes actual (Ventas - abonos))",
+      formula: '=SUMIFS(Ventas!E2:E, Ventas!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!C2:C, "<="&EOMONTH(TODAY(),0)) + SUMIFS(Abonos!E2:E, Abonos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!C2:C, "<="&EOMONTH(TODAY(),0))',
+      format: "currency"
+    }),
+
     Object.freeze({ id: "AJUSTE_EXISTENCIAS_MES", label: "Variación de Existencias (Mes Actual)", formula: '=SUMIFS(Inventario!C2:C,Inventario!A2:A,">="&(EOMONTH(TODAY(),-1)+1),Inventario!A2:A,"<="&EOMONTH(TODAY(),0))', format: "currency" }),
     Object.freeze({ id: "RESULTADO_OPERATIVO_MES", label: "Resultado Operativo (Mes Actual)", formula: '=VENTAS_NETAS_MES-SUMIFS(Compras!E2:E,Compras!C2:C,">="&(EOMONTH(TODAY(),-1)+1),Compras!C2:C,"<="&EOMONTH(TODAY(),0))-SUMIFS(Gastos!E2:E,Gastos!C2:C,">="&(EOMONTH(TODAY(),-1)+1),Gastos!C2:C,"<="&EOMONTH(TODAY(),0))+AJUSTE_EXISTENCIAS_MES', format: "currency" }),
     Object.freeze({ id: "MARGEN_OPERATIVO_MES", label: "Margen Operativo (Mes Actual)", formula: "=IFERROR(RESULTADO_OPERATIVO_MES / VENTAS_NETAS_MES, 0)", format: "percentage" }),
