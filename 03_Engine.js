@@ -146,17 +146,18 @@ const Engine = (function () {
     Object.freeze({ id: "FCF", label: "Flujo de Caja de Financiación (FCF)", formula: "=INGRESOS_FIJOS_MES_FINANCIACION - GASTOS_FIJOS_MES_FINANCIACION + BALANCE_FINANCIACION_ACUM", format: "currency" }),
     Object.freeze({ id: "FCL", label: "Flujo de Caja Libre (FCL)", formula: "=FCO + FCI", format: "currency" }),
 
-    Object.freeze({
-      id: "MES_ACTUAL",
-      label: "", // Déjalo en blanco o pon "----------------"
-      formula: '=""', // Fórmula inofensiva que devuelve una celda vacía
-      format: "number",
-      notas: ""
-    }),
+
     // ==========================================================================
     // BLOQUE 7: PULSO DEL MES ACTUAL (Caja, Rentabilidad y Solvencia)
     // Métricas acotadas al mes en curso: caja por Fecha pago (H), devengo por Fecha documento (C).
     // ==========================================================================
+    Object.freeze({
+      id: "MES_ACTUAL",
+      label: "",
+      formula: '=CHOOSE(MONTH(TODAY()), "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre")', format: "number",
+      notas: ""
+    }),
+
     Object.freeze({
       id: "COBROS_CLIENTES_MES",
       label: "Cobros mes Actual (Recibos ventas cobrados)",

@@ -119,7 +119,7 @@ const DashboardLayout = (function () {
       title: "FLUJO DE CAJA · Mes actual",
       width: 12, height: 9, labelColumns: 8, rightDivider: true,
       rows: [
-        { metricId: "COBROS_CLIENTES_MES", label: "Cobros de Clientes · Mes", note: "Total cobrado de clientes (ventas + abonos) con fecha de pago dentro del mes actual." },
+        { metricId: "INGRESOS_CLIENTES_MES", label: "Ingresos de ventas · Mes", note: "Total cobrado de clientes (ventas - abonos) con fecha de pago dentro del mes actual." },
         { metricId: "PAGOS_REALIZADOS_MES", label: "Pagos Realizados · Mes", note: "Total pagado (compras + gastos) con fecha de pago dentro del mes actual." },
         { metricId: "FLUJO_CAJA_MES", label: "Flujo de Caja · Mes Actual", note: "Cobros del mes menos pagos del mes." },
         { metricId: "RESULTADO_OPERATIVO_MES", label: "Resultado Operativo · Mes", note: "Beneficio por devengo: ventas y abonos menos compras y gastos con fecha de documento en el mes actual." },
@@ -136,7 +136,7 @@ const DashboardLayout = (function () {
       rows: [
         { metricId: "SALDO_BANCARIO", label: "Saldo de Tesorería Actual", note: "Suma de los saldos de las cuentas activas de la hoja Bancos: bancos, cajas físicas, pasarelas de pago y tarjetas (en negativo)." },
         { metricId: "SALDO_TRAS_PENDIENTES", label: "Saldo Tras Pendientes", note: "Saldo bancario si se cobrara y pagara hoy todo lo pendiente." },
-        { metricId: "COBROS_CLIENTES_MES", label: "Cobros de Clientes · Mes", note: "Total cobrado de clientes (ventas + abonos) con fecha de pago dentro del mes actual." },
+        { metricId: "INGRESOS_CLIENTES_MES", label: "Ingresos de ventas · Mes", note: "Total cobrado de clientes (ventas - abonos) con fecha de pago dentro del mes actual." },
         { metricId: "PAGOS_REALIZADOS_MES", label: "Pagos Realizados · Mes", note: "Total pagado (compras + gastos) con fecha de pago dentro del mes actual." },
         { metricId: "FLUJO_CAJA_MES", label: "Flujo de Caja · Mes Actual", note: "Cobros del mes menos pagos del mes." },
         { metricId: "RUNWAY_MESES", label: "Autonomía de Caja (Meses)", note: "Meses que la caja disponible cubre al ritmo de gasto real (compras/gastos de los últimos 90 días + fijos + nóminas)." },
