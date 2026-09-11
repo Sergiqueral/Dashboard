@@ -61,7 +61,9 @@ const Core = (function() {
      * @return {boolean} True si existe un proveedor activo registrado.
      */
     hasActiveProvider: function() {
-      return SystemProperties.has(CONFIG.activeProviderProperty);
+      const providerId = SystemProperties.get(CONFIG.activeProviderProperty);
+      if (!providerId) return false;
+      return typeof ProviderGateway !== "undefined" && Boolean(ProviderGateway.adapters[providerId]);
     },
 
     /**

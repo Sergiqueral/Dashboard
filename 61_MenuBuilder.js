@@ -75,7 +75,7 @@ const MenuBuilder = (function() {
       items: Object.freeze([
         Object.freeze({ textKey: "repair", handler: "uiRepairSystem" }),
         Object.freeze({ textKey: "resetFormats", handler: "uiResetFormats" }),
-        // Con proveedor se ofrece "Cambiar proveedor"; sin él ya existe "Conectar proveedor (ERP)" en la raíz
+        // Con proveedor se ofrece "Cambiar proveedor"; sin él ya existe "Conectar proveedor" en la raíz
         Object.freeze({ textKey: "reconfigure", handler: "uiReconfigureSystem", condition: () => hasProvider() }),
         Object.freeze({ textKey: "reset", handler: "uiResetData" }),
         Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem" })

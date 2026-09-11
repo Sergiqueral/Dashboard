@@ -9,6 +9,14 @@
 
 const Installation = (function() {
 
+  /** Devuelve el proveedor activo si existe y sigue registrado; si no, null. */
+  function getActiveProviderOrNull_() {
+    const providerId = SystemProperties.get(CONFIG.activeProviderProperty);
+    if (!providerId) return null;
+    const provider = ProviderGateway.adapters[providerId];
+    return provider || null;
+  }
+
   /**
    * Resuelve proveedor, credenciales y política de semillas según el modo de instalación
    * elegido por el usuario. Solo se invoca para el intent "INSTALL".
@@ -68,18 +76,16 @@ const Installation = (function() {
       // La reparación jamás debe sembrar datos de ejemplo salvo que la instalación original fuera la demo.
       seedSampleData = SystemProperties.get(CONFIG.installationModeProperty) === "DEMO";
 
-      // Solo validamos credenciales si hay un proveedor realmente configurado:
-      // las instalaciones limpias no lo tienen y no deben pedir ninguna API Key.
+      // Reparar es una operación local: no debe pedir API Key ni depender de que el ERP esté disponible.
       if (SystemProperties.has(CONFIG.activeProviderProperty)) {
-        provider = ProviderGateway.getProvider();
-        credentials = ProviderGateway.getCredentials(provider, { persist: false });
-        if (!credentials) return false;
+        provider = getActiveProviderOrNull_();
       }
     } else if (intent === "RECONFIGURE") {
       seedSampleData = SystemProperties.get(CONFIG.installationModeProperty) === "DEMO";
 
-      const oldProvider = ProviderGateway.getProvider();
-      SystemProperties.remove([oldProvider.apiKeyProperty, oldProvider.baseUrlProperty, CONFIG.activeProviderProperty]);
+      const oldProvider = getActiveProviderOrNull_();
+      if (oldProvider) SystemProperties.remove([oldProvider.apiKeyProperty, oldProvider.baseUrlProperty, CONFIG.activeProviderProperty]);
+      else SystemProperties.remove([CONFIG.activeProviderProperty]);
 
       const chosenProviderId = selectProvider();
       if (!chosenProviderId) return false;
@@ -115,7 +121,7 @@ const Installation = (function() {
     const machineStartedAt = Date.now();
 
     // Guardamos el modo de instalación elegido y, si existe, el proveedor y sus credenciales.
-    // En modo limpio ("CLEAN") no hay proveedor: se configurará más adelante desde "Cambiar proveedor".
+    // En modo limpio ("CLEAN") no hay proveedor: se configurará más adelante desde "Conectar proveedor".
     if (intent === "INSTALL") {
       SystemProperties.set({ [CONFIG.installationModeProperty]: installMode });
     }
@@ -160,6 +166,7 @@ const Installation = (function() {
         if (wantsSync) {
           try {
             const prepared = SyncGateway.runSynchronizedSync(provider, credentials);
+            DashboardCore.refreshDashboard();
             showInfo(UiText.dialogs.initialSyncDoneTitle, UiText.format(UiText.dialogs.initialSyncDoneMessage, { records: prepared.totalRecords, provider: provider.label }));
           } catch (syncError) {
             showInfo(UiText.dialogs.initialSyncFailedTitle, UiText.format(UiText.dialogs.initialSyncFailedMessage, { error: syncError.message }));
@@ -168,6 +175,9 @@ const Installation = (function() {
       } else if (intent === "INSTALL") {
         // Instalación limpia: no hay proveedor ni sincronización que ofrecer.
         showInfo(UiText.dialogs.installCleanDoneTitle, UiText.dialogs.installCleanDoneMessage);
+      } else if (provider) {
+        // Reparación con proveedor conectado: no se sincroniza ni se valida el ERP durante una reparación.
+        showInfo(UiText.dialogs.repairDoneTitle, UiText.dialogs.repairDoneMessage);
       } else {
         // Reparación/Reconfiguración completada sin proveedor conectado.
         showInfo(UiText.dialogs.repairNoProviderDoneTitle, UiText.dialogs.repairNoProviderDoneMessage);
@@ -179,7 +189,7 @@ const Installation = (function() {
       // ROLLBACK: Si la instalación falla por cualquier motivo, eliminamos la marca de "Instalado"
       // Así evitamos el estado fantasma y permitimos que el usuario vuelva a darle a "Instalar"
       if (intent === "INSTALL") {
-        SystemProperties.remove([CONFIG.activeProviderProperty, CONFIG.installationModeProperty]);
+        SystemProperties.remove([CONFIG.activeProviderProperty, CONFIG.installationModeProperty, Security.settings.superadminPasswordProperty]);
       }
 
       Storage.log("ERROR", actionLabel, 0, Date.now() - machineStartedAt, `Fallo en el proceso: ${error.message}`);
@@ -197,7 +207,7 @@ const Installation = (function() {
     const lines = [
       `Modo: ${actionLabel}`,
       installMode && INSTALL_MODE_LABELS_[installMode] ? `Tipo de instalación: ${INSTALL_MODE_LABELS_[installMode]}` : null,
-      provider ? `Proveedor: ${provider.label}` : "Proveedor: ninguno (se configurará más adelante desde «Cambiar proveedor»)",
+      provider ? `Proveedor: ${provider.label}` : "Proveedor: ninguno (se configurará más adelante desde «Conectar proveedor»)",
       provider ? `URL: ${provider.defaultBaseUrl}` : null,
       "",
       "Se crearan o reconciliaran las hojas del sistema, se aplicaran cabeceras, formatos, formulas, visibilidad y protecciones.",
@@ -308,26 +318,33 @@ const Installation = (function() {
     const credentials = ProviderGateway.getCredentials(provider, { persist: false });
     if (!credentials) return false;
 
+    const previousProvider = getActiveProviderOrNull_();
+    const reconfigureTitle = previousProvider ? "Cambiar proveedor" : "Conectar proveedor";
+    const reconfigureImpact = previousProvider
+      ? "Se vaciarán las hojas de datos importados para no mezclar información de proveedores distintos."
+      : "El sistema quedará conectado a este proveedor. No se vaciarán hojas manuales ni datos de configuración.";
+
     if (!confirm(
-      "Cambiar proveedor",
-      `El sistema se conectará a ${provider.label}.\n\nSe vaciarán las hojas de datos actuales para no mezclar información. ¿Continuar?`
+      reconfigureTitle,
+      `El sistema se conectará a ${provider.label}.\n\n${reconfigureImpact}\n\n¿Continuar?`
     )) return false;
 
     const t0 = Date.now();
-    const oldProvider = ProviderGateway.getProvider();
 
-    SystemProperties.remove([oldProvider.apiKeyProperty, oldProvider.baseUrlProperty]);
+    if (previousProvider) SystemProperties.remove([previousProvider.apiKeyProperty, previousProvider.baseUrlProperty]);
+    else SystemProperties.remove([CONFIG.activeProviderProperty]);
     SystemProperties.set({ [CONFIG.activeProviderProperty]: provider.id });
     ProviderGateway.persistCredentials(provider, credentials);
 
     Core.clearManagedData({ lock: false, reprotect: false });
     refreshConfigSheet_();
     applySheetPolicy();
+    DashboardCore.refreshDashboard();
 
     const t1 = Date.now();
     Storage.log("OK", "Cambio de proveedor", 0, t1 - t0, `Cambiado a ${provider.label}. Hojas vaciadas y desprotegidas.`);
 
-    showInfo("Proveedor actualizado", `Conectado a ${provider.label}.\n\nIMPORTANTE: Ejecuta una sincronización ahora para descargar los datos. El sistema volverá a bloquear las hojas automáticamente al terminar.`);
+    showInfo(UiText.dialogs.reconfigureDoneTitle, UiText.format(UiText.dialogs.reconfigureDoneMessage, { provider: provider.label }));
     return true;
   }
 
@@ -362,8 +379,10 @@ const Installation = (function() {
       const maxColumns = sheet.getMaxColumns();
 
       // Estas operaciones eliminan únicamente presentación; nunca valores,
-      // fórmulas, notas ni validaciones introducidas fuera de rangos del sistema.
+      // fórmulas ni notas. Las validaciones se reconstruyen para eliminar selectores obsoletos
+      // cuando una hoja cambia de estructura.
       sheet.getRange(1, 1, maxRows, maxColumns).clearFormat();
+      sheet.getRange(1, 1, maxRows, maxColumns).clearDataValidations();
       sheet.getBandings().forEach(banding => banding.remove());
       sheet.setConditionalFormatRules([]);
 

@@ -40,7 +40,7 @@ const UiText = (function () {
       installModePrompt: "Elige cómo quieres preparar el sistema escribiendo su número:\n\n1. Instalación limpia — sin datos de ejemplo ni proveedor conectado. Tú decides más adelante cómo conectarlo.\n2. Con datos de ejemplo — crea una empresa demo con datos de muestra (ventas, compras, gastos, equipo, bancos...) sin conectar a ningún ERP real.\n3. Sincronizar con Stel Order — conecta con tu cuenta real de Stel Order y descarga tus datos reales.",
       installModeInvalid: "Opción no válida. Instalación cancelada.",
       installCleanDoneTitle: "Instalación limpia completada",
-      installCleanDoneMessage: "El sistema se ha instalado sin datos de ejemplo ni proveedor conectado.\n\nCuando quieras, usa «Conectar proveedor (ERP)» para conectar un ERP real y sincronizar tus datos.",
+      installCleanDoneMessage: "El sistema se ha instalado sin datos de ejemplo ni proveedor conectado.\n\nCuando quieras, usa «Conectar proveedor» para conectar un ERP real y sincronizar tus datos.",
 
       // Credenciales
       apiKeyTitle: "🔑 API KEY activa",
@@ -61,7 +61,7 @@ const UiText = (function () {
       // Sincronización inicial (tras instalar/reparar)
       initialSyncQuestion: "¿Quieres sincronizar ahora con {provider} para descargar los datos?",
       initialSyncDoneTitle: "Sincronización completada",
-      initialSyncDoneMessage: "{records} registros importados desde {provider}.",
+      initialSyncDoneMessage: "{records} registros importados desde {provider} y Dashboard actualizado.",
       initialSyncFailedTitle: "Sincronización pendiente",
       initialSyncFailedMessage: "La instalación finalizó correctamente, pero la sincronización falló: {error}. Puedes reintentarla desde el menú.",
 
@@ -91,17 +91,21 @@ const UiText = (function () {
       refreshDashboardTitle: "Actualizar Dashboard",
       refreshDashboardPrompt: "Se recalculará y repintará el Dashboard completo (KPIs, listas y matriz de tesorería) con los datos actuales de las hojas.\n\nNo se modifica ningún dato: es una operación visual y puede tardar unos segundos. ¿Continuar?",
       syncConfirmTitle: "Sincronizar proveedor",
-      syncConfirmPrompt: "Se descargarán los datos de {provider} y se reemplazará el contenido importado de Ventas, Compras, Abonos y Gastos (con copia de seguridad y reversión automática si algo falla).\n\nRecuerda actualizar el Dashboard al terminar para ver los cambios. ¿Continuar?",
+      syncConfirmPrompt: "Se descargarán los datos de {provider}, se reemplazará el contenido importado de Ventas, Compras, Abonos y Gastos (con copia de seguridad y reversión automática si algo falla) y se actualizará el Dashboard al terminar.\n\n¿Continuar?",
 
       // Prevención de errores
       alreadyInstalledTitle: "El sistema ya está activo",
-      alreadyInstalledMessage: "Utiliza «Reparar hojas» o «Cambiar proveedor».",
+      alreadyInstalledMessage: "Utiliza «Actualizar Dashboard», «Reparar hojas» o «Cambiar proveedor» según lo que necesites.",
 
       // Estado sin proveedor conectado (instalación limpia)
       noProviderTitle: "Sin proveedor conectado",
-      noProviderMessage: "No hay ningún proveedor de datos conectado. Usa «Conectar proveedor (ERP)» del menú para configurarlo y poder sincronizar.",
+      noProviderMessage: "No hay ningún proveedor de datos conectado. Usa «Conectar proveedor» del menú para configurarlo y poder sincronizar.",
       repairNoProviderDoneTitle: "Operación completada",
-      repairNoProviderDoneMessage: "Las hojas del sistema se han reconstruido correctamente.\n\nNo hay proveedor conectado: usa «Conectar proveedor (ERP)» cuando quieras sincronizar datos reales.",
+      repairNoProviderDoneMessage: "Las hojas del sistema se han reconstruido correctamente.\n\nNo hay proveedor conectado: usa «Conectar proveedor» cuando quieras sincronizar datos reales.",
+      repairDoneTitle: "Reparación completada",
+      repairDoneMessage: "Las hojas del sistema se han reconstruido correctamente.\n\nNo se ha sincronizado con ningún proveedor; si necesitas actualizar datos reales, usa «Sincronizar proveedor activo».",
+      reconfigureDoneTitle: "Proveedor actualizado",
+      reconfigureDoneMessage: "Conectado a {provider}.\n\nSe han vaciado los datos importados y el Dashboard se ha actualizado. Ejecuta «Sincronizar proveedor activo» para descargar los datos del nuevo proveedor.",
 
       // Clasificación de Tipo de Flujo
       classifyFlowTypesTitle: "Clasificación de Flujo de Caja",
@@ -122,7 +126,7 @@ const UiText = (function () {
     /** Notificaciones efímeras que aparecen en la esquina inferior de la pantalla. */
     toasts: Object.freeze({
       syncTitle: "Sincronización completada",
-      syncComplete: "Se han sincronizado {records} registros.",
+      syncComplete: "Se han sincronizado {records} registros y se ha actualizado el Dashboard.",
       dashboardTitle: "Dashboard actualizado",
       dashboardRefreshed: "El panel se ha recalculado con los datos actuales."
     })

@@ -32,6 +32,14 @@ const Security = (function () {
       label: "🚀 Instalar Dashboard",
       destructive: true
     }),
+    REPAIR: Object.freeze({
+      label: "Reparar hojas",
+      destructive: false
+    }),
+    RECONFIGURE: Object.freeze({
+      label: "Conectar / cambiar proveedor",
+      destructive: false
+    }),
     UNINSTALL: Object.freeze({
       label: "Desinstalar Dashboard",
       destructive: true

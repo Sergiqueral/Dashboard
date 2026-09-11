@@ -115,11 +115,6 @@ const UiActions = (function () {
     return callback();
   }
 
-  /** Azucar sintáctico sobre withSuperadmin para proteger el flujo de instalación. */
-  function requireSuperadmin(callback) {
-    return withSuperadmin("INSTALL", callback);
-  }
-
   // ==========================================================================
   // ORQUESTACIÓN DE ACCIONES DE MENÚ
   // ==========================================================================
@@ -194,17 +189,28 @@ const UiActions = (function () {
 
     SystemProperties.set({ [Security.settings.superadminPasswordProperty]: newPassword });
 
-    const isDone = Installation.performInstallation("INSTALL", installMode);
-    if (isDone) triggerMenuRebuild();
-    return isDone;
+    try {
+      const isDone = Installation.performInstallation("INSTALL", installMode);
+      if (!isDone) {
+        SystemProperties.remove([Security.settings.superadminPasswordProperty]);
+        return false;
+      }
+      triggerMenuRebuild();
+      return true;
+    } catch (error) {
+      SystemProperties.remove([Security.settings.superadminPasswordProperty]);
+      throw error;
+    }
   }
 
   function repairSystem() {
-    return requireSuperadmin(() => Installation.performInstallation("REPAIR"));
+    const isDone = withSuperadmin("REPAIR", () => Installation.performInstallation("REPAIR"));
+    if (isDone === true) triggerMenuRebuild();
+    return isDone;
   }
 
   function reconfigureSystem() {
-    const isDone = requireSuperadmin(() => Installation.performReconfiguration());
+    const isDone = withSuperadmin("RECONFIGURE", () => Installation.performReconfiguration());
     // Reconstruimos el menú: al conectar el primer proveedor aparece "Sincronizar" y cambia la raíz.
     if (isDone === true) triggerMenuRebuild();
     return isDone;
@@ -272,6 +278,7 @@ const UiActions = (function () {
       if (!credentials) return false;
 
       const prepared = SyncGateway.runSynchronizedSync(provider, credentials);
+      DashboardCore.refreshDashboard();
 
       showToast(
         UiText.format(UiText.toasts.syncComplete, { records: prepared.totalRecords, provider: provider.label }),
@@ -297,6 +304,7 @@ const UiActions = (function () {
       if (!answer || answer.getSelectedButton() !== ui.Button.OK || answer.getResponseText().trim() !== "BORRAR DATOS") return false;
 
       Core.clearManagedData();
+      DashboardCore.refreshDashboard();
       showInfo(UiText.dialogs.resetDoneTitle, UiText.dialogs.resetDoneMessage);
       return true;
     });
