@@ -83,7 +83,7 @@ const VisualCompiler = (function () {
           if (row[1] === "" || row[1] == null) return;
           const rowNumber = 2 + index;
           sheet.getRange(rowNumber, 12).setFormula(`=I${rowNumber}*(1+J${rowNumber})`);
-          sheet.getRange(rowNumber, 13).setFormula(`=IFERROR(L${rowNumber}/(F${rowNumber}*4.33), 0)`);
+          sheet.getRange(rowNumber, 13).setFormula(`=SI.ERROR(L${rowNumber}/(F${rowNumber}*(433/100)); 0)`);
           sheet.getRange(rowNumber, 15).setFormula(`=I${rowNumber}*(33/365)`);
         });
       }
@@ -488,7 +488,7 @@ const VisualCompiler = (function () {
               if (value === "[FORMULA_HORA]") {
                 const costeCol = columnLetter_(definition.headers.indexOf("Coste Mensual"));
                 const horasCol = columnLetter_(definition.headers.indexOf("Horas Semanales"));
-                return { userEnteredValue: { formulaValue: `=IFERROR(${costeCol}${sheetRow}/(${horasCol}${sheetRow}*4.33), 0)` } };
+                return { userEnteredValue: { formulaValue: `=SI.ERROR(${costeCol}${sheetRow}/(${horasCol}${sheetRow}*(433/100)); 0)` } };
               }
               if (value === "[FORMULA_PROVISION]") {
                 const brutoCol = columnLetter_(definition.headers.indexOf("Bruto Mensual"));
@@ -510,6 +510,36 @@ const VisualCompiler = (function () {
             })
           })),
           fields: "userEnteredValue", start: { sheetId, rowIndex: dataStartRowIndex, columnIndex: 0 }
+        }
+      });
+    }
+
+    // Importe Total es una columna calculada del sistema, no un dato demo.
+    // Se instala y repara en todas las filas, manteniendo vacías las filas sin datos.
+    if (!options.formatOnly && (definition.key === "fixed_expenses" || definition.key === "recurring_income")) {
+      const totalColumnIndex = definition.headers.indexOf("Importe Total");
+      const baseColumn = columnLetter_(definition.headers.indexOf("Importe Base"));
+      const taxColumn = columnLetter_(definition.headers.indexOf("% IVA"));
+      const withholdingColumn = columnLetter_(definition.headers.indexOf("% Ret. IRPF"));
+      const firstInputColumn = columnLetter_(definition.headers.indexOf("Activo"));
+      const lastInputColumn = columnLetter_(definition.headers.indexOf("% Ret. IRPF"));
+      const firstDataRow = dataStartRowIndex + 1;
+
+      requests.push({
+        repeatCell: {
+          range: {
+            sheetId,
+            startRowIndex: dataStartRowIndex,
+            endRowIndex: dataEndRowIndex,
+            startColumnIndex: totalColumnIndex,
+            endColumnIndex: totalColumnIndex + 1
+          },
+          cell: {
+            userEnteredValue: {
+              formulaValue: `=SI(CONTARA(${firstInputColumn}${firstDataRow}:${lastInputColumn}${firstDataRow})=0;"";${baseColumn}${firstDataRow}*(1+${taxColumn}${firstDataRow}-${withholdingColumn}${firstDataRow}))`
+            }
+          },
+          fields: "userEnteredValue"
         }
       });
     }
@@ -610,24 +640,22 @@ const VisualCompiler = (function () {
     // Categoría: desplegable orientativo (no estricto) para homogeneizar la clasificación.
     // El usuario puede seguir escribiendo categorías propias sin que se rechacen.
     const SUGGESTED_CATEGORIES = [
-  "Cuota de Autónomos",
-  "Impuestos y Tasas",
-  "Gestoría y Servicios Profesionales",
-  "Suministros",
-  "Tecnología y Software",
-  "Inmuebles",
-  "Seguros",
-  "Laboral",
-  "Marketing y Publicidad",
-  "Transporte y Vehículos",
-  "Dietas y Representación",
-  "Material de Oficina",
-  "Formación",
-  "Suscripciones",
-  "Gastos Bancarios",
-  "Financiación",
-  "Inversión",
-  "Otros"
+  "Aprovisionamientos y Compras",
+      "Seguridad Social y Cuota de Autónomos",
+      "Gastos de Personal",
+      "Arrendamientos y Cánones",
+      "Servicios de Profesionales Independientes",
+      "Suministros",
+      "Tributos e Impuestos",
+      "Primas de Seguros",
+      "Reparaciones y Conservación",
+      "Transportes y Fletes",
+      "Publicidad y Relaciones Públicas",
+      "Dietas y Desplazamientos",
+      "Material de Oficina",
+      "Gastos Financieros y Bancarios",
+      "Inversiones y Amortizaciones",
+      "Otros Servicios Exteriores"
 ];
     const SUGGESTED_ADJUSTMENT_CATEGORIES = ["Aportación de Socios", "Retirada / Dividendos", "Préstamo Recibido", "Amortización de Préstamo", "Traspaso Interno", "Corrección / Regularización", "Otro"];
     const categoryOptionsByKey = { fixed_expenses: SUGGESTED_CATEGORIES, recurring_income: SUGGESTED_CATEGORIES, balance_adjustments: SUGGESTED_ADJUSTMENT_CATEGORIES };

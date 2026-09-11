@@ -155,6 +155,19 @@ const DevTests = (function() {
         !repairRequests.some(request => request.addBanding || request.addConditionalFormatRule),
         "La reparación no duplica bandas ni reglas condicionales existentes."
       );
+
+      const totalColumnIndex = fixedExpenses.headers.indexOf("Importe Total");
+      const repairedTotalFormula = repairRequests.find(request =>
+        request.repeatCell &&
+        request.repeatCell.fields === "userEnteredValue" &&
+        request.repeatCell.range.startColumnIndex === totalColumnIndex
+      );
+      assert(Boolean(repairedTotalFormula), "La reparación repone las fórmulas de Importe Total.");
+      assertEqual(
+        repairedTotalFormula && repairedTotalFormula.repeatCell.cell.userEnteredValue.formulaValue,
+        '=SI(CONTARA(A2:K2)=0;"";I2*(1+J2-K2))',
+        "La fórmula de Importe Total usa funciones y separadores en español."
+      );
     }
   }
 
