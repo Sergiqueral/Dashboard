@@ -41,6 +41,13 @@ const Engine = (function () {
     Object.freeze({ id: "RUNWAY_MESES", label: "Autonomía de Caja (Meses)", formula: "=IFERROR(CAJA_DISPONIBLE / GASTO_MENSUAL_PROMEDIO, 0)", format: "number" }),
     Object.freeze({ id: "COBERTURA_DEUDAS", label: "Cobertura de Pagos Pendientes", formula: "=IF(PENDIENTE_PAGO=0,IF(SALDO_BANCARIO+PENDIENTE_COBRO>0,1,0),(SALDO_BANCARIO+PENDIENTE_COBRO)/PENDIENTE_PAGO)", format: "percentage" }),
 
+    Object.freeze({
+      id: "SEPARADOR_1",
+      label: "", // Déjalo en blanco o pon "----------------"
+      formula: '=""', // Fórmula inofensiva que devuelve una celda vacía
+      format: "number",
+      notas: ""
+    }),
     // ==========================================================================
     // BLOQUE 2: RENTABILIDAD Y SALUD DEL NEGOCIO
     // ==========================================================================
@@ -51,6 +58,13 @@ const Engine = (function () {
     Object.freeze({ id: "MARGEN_OPERATIVO", label: "Margen Operativo (Ejercicio)", formula: "=IFERROR(RESULTADO_OPERATIVO / VENTAS_NETAS, 0)", format: "percentage" }),
     Object.freeze({ id: "FLUJO_CAJA", label: "Flujo de Caja Real", formula: "=VENTAS_COBRADAS_TOTAL + ABONOS_COBRADOS_TOTAL - COMPRAS_PAGADAS_TOTAL - GASTOS_PAGADOS_TOTAL", format: "currency" }),
 
+    Object.freeze({
+      id: "SEPARADOR_2",
+      label: "", // Déjalo en blanco o pon "----------------"
+      formula: '=""', // Fórmula inofensiva que devuelve una celda vacía
+      format: "number",
+      notas: ""
+    }),
     // ==========================================================================
     // BLOQUE 3: CAPITAL CIRCULANTE (Cuentas por Cobrar y Pagar)
     // ==========================================================================
@@ -60,6 +74,13 @@ const Engine = (function () {
     Object.freeze({ id: "MOROSIDAD_CLIENTES", label: "Deuda Vencida (Morosos)", formula: '=SUMIFS(Ventas!G2:G, Ventas!J2:J, "NO", Ventas!I2:I, "<"&TODAY())', format: "currency" }),
     Object.freeze({ id: "RATIO_MOROSIDAD", label: "Ratio de Morosidad", formula: "=IFERROR(MOROSIDAD_CLIENTES / PENDIENTE_COBRO, 0)", format: "percentage" }),
 
+    Object.freeze({
+      id: "SEPARADOR_3",
+      label: "", // Déjalo en blanco o pon "----------------"
+      formula: '=""', // Fórmula inofensiva que devuelve una celda vacía
+      format: "number",
+      notas: ""
+    }),
     // ==========================================================================
     // BLOQUE 4: IMPUESTOS Y OBLIGACIONES
     // ==========================================================================
@@ -69,6 +90,13 @@ const Engine = (function () {
     Object.freeze({ id: "PROVISION_SOCIEDADES", label: "Provisión Impuesto de Sociedades", formula: "=MAX(0,(RESULTADO_OPERATIVO-CFG_PENDING_CORPORATE_TAX_BASE)*CFG_TAX_CORPORATE-CFG_PENDING_TAX_DEDUCTIONS)", format: "currency" }),
     Object.freeze({ id: "IMPUESTOS_PENDIENTES", label: "Impuestos Pendientes Estimados", formula: "=MAX(0,IVA_NETO-CFG_PENDING_IVA)+RETENCIONES_IRPF_TRIMESTRE+PROVISION_SOCIEDADES", format: "currency" }),
 
+    Object.freeze({
+      id: "SEPARADOR_4",
+      label: "", // Déjalo en blanco o pon "----------------"
+      formula: '=""', // Fórmula inofensiva que devuelve una celda vacía
+      format: "number",
+      notas: ""
+    }),
     // ==========================================================================
     // BLOQUE 5: MÉTRICAS BASE INTERNAS (No visibles en Dashboard, usadas para cálculos)
     // ==========================================================================
@@ -84,6 +112,13 @@ const Engine = (function () {
     Object.freeze({ id: "TOTAL_COMPRAS", label: "Total Comprado (Base)", formula: "=SUM(Compras!E2:E)", format: "currency" }),
     Object.freeze({ id: "TOTAL_GASTOS", label: "Total Gastado (Base)", formula: "=SUM(Gastos!E2:E)", format: "currency" }),
 
+    Object.freeze({
+      id: "SEPARADOR_5",
+      label: "", // Déjalo en blanco o pon "----------------"
+      formula: '=""', // Fórmula inofensiva que devuelve una celda vacía
+      format: "number",
+      notas: ""
+    }),
     // ==========================================================================
     // BLOQUE 6: FLUJO DE CAJA POR ACTIVIDAD (FCO / FCI / FCF / FCL)
     // Usa las 5 bases maestras (Gastos Fijos, Ingresos Recurentes, Equipo, Bancos, Ajustes de Saldo)
@@ -111,6 +146,13 @@ const Engine = (function () {
     Object.freeze({ id: "FCF", label: "Flujo de Caja de Financiación (FCF)", formula: "=INGRESOS_FIJOS_MES_FINANCIACION - GASTOS_FIJOS_MES_FINANCIACION + BALANCE_FINANCIACION_ACUM", format: "currency" }),
     Object.freeze({ id: "FCL", label: "Flujo de Caja Libre (FCL)", formula: "=FCO + FCI", format: "currency" }),
 
+    Object.freeze({
+      id: "SEPARADOR_6",
+      label: "", // Déjalo en blanco o pon "----------------"
+      formula: '=""', // Fórmula inofensiva que devuelve una celda vacía
+      format: "number",
+      notas: ""
+    }),
     // ==========================================================================
     // BLOQUE 7: PULSO DEL MES ACTUAL (Caja, Rentabilidad y Solvencia)
     // Métricas acotadas al mes en curso: caja por Fecha pago (H), devengo por Fecha documento (C).
