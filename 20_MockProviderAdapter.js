@@ -5,7 +5,7 @@
  * Patrón: Namespace (IIFE) para aislar los datos semilla y utilidades de traducción del ámbito global.
  */
 
-const MockProvider = (function() {
+const MockProvider = (function () {
   const PROVIDER_ID = "MOCK_ERP";
 
   /**
@@ -70,6 +70,16 @@ const MockProvider = (function() {
     defaultBaseUrl: "https://mock.local/api/v1",
     apiKeyProperty: "MOCK_API_KEY",
     baseUrlProperty: "MOCK_BASE_URL",
+    installation: Object.freeze({
+      label: "Datos de ejemplo",
+      description: "Crea una empresa demo para probar el sistema.",
+      seedSampleData: true,
+      syncImmediately: true,
+      credentials: Object.freeze({
+        apiKey: "DEMO-LOCAL",
+        baseUrl: "https://mock.local/api/v1"
+      })
+    }),
     testConnection: () => true, // Función anónima directa
     fetchData: fetchMockData_ // Referencia a nuestra función privada
   });

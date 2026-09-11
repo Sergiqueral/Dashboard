@@ -22,6 +22,35 @@ const ProviderGateway = (function() {
     get MOCK_ERP() { return resolveAdapter("MOCK_ERP"); }
   });
 
+  /** Devuelve todos los adaptadores registrados y valida su contrato. */
+  function getProviders() {
+    return Object.values(PROVIDER_ADAPTERS)
+      .filter(provider => provider !== null)
+      .map(provider => {
+        validateProviderAdapter_(provider);
+        return provider;
+      });
+  }
+
+  /**
+   * Genera las opciones instalables a partir del registro de proveedores.
+   * Un adaptador nuevo aparece automáticamente en el instalador al registrarlo.
+   */
+  function getInstallationOptions() {
+    return getProviders()
+      .map(provider => {
+        const installation = provider.installation || {};
+        return Object.freeze({
+          mode: `PROVIDER:${provider.id}`,
+          providerId: provider.id,
+          label: installation.label || `Sincronizar con ${provider.label}`,
+          description: installation.description || "Conecta tu cuenta y descarga tus datos reales.",
+          seedSampleData: installation.seedSampleData === true
+        });
+      })
+      .sort((left, right) => Number(right.seedSampleData) - Number(left.seedSampleData));
+  }
+
   /**
    * Resuelve el proveedor activo desde Script Properties o la configuración por defecto.
    * @return {Object} Adaptador registrado en PROVIDER_ADAPTERS.
@@ -133,6 +162,8 @@ const ProviderGateway = (function() {
   // Revelamos únicamente el contrato público del Gateway
   return Object.freeze({
     adapters: PROVIDER_ADAPTERS,
+    getProviders,
+    getInstallationOptions,
     getProvider,
     getCredentials: getProviderCredentials,
     persistCredentials

@@ -21,33 +21,58 @@ const Installation = (function() {
    * Resuelve proveedor, credenciales y política de semillas según el modo de instalación
    * elegido por el usuario. Solo se invoca para el intent "INSTALL".
    *
-   * @param {"CLEAN"|"DEMO"|"STEL_SYNC"} installMode Modo elegido en uiSelectInstallMode.
-   * @return {{provider: ?Object, credentials: ?Object, seedSampleData: boolean}|null}
+   * @param {string} installMode Modo elegido en uiSelectInstallMode.
+   * @return {{provider: ?Object, credentials: ?Object, seedSampleData: boolean, syncImmediately: boolean}|null}
    *   Null si el usuario cancela la introducción de credenciales reales.
    */
   function resolveInstallMode_(installMode) {
     if (installMode === "CLEAN") {
       // Instalación limpia: ni proveedor conectado ni datos de muestra en las hojas manuales.
-      return { provider: null, credentials: null, seedSampleData: false };
+      return { provider: null, credentials: null, seedSampleData: false, syncImmediately: false };
     }
 
-    if (installMode === "DEMO") {
-      // Empresa de ejemplo: proveedor Mock local (sin credenciales reales) + semillas de todo tipo.
-      const provider = ProviderGateway.adapters.MOCK_ERP;
-      const credentials = { apiKey: "DEMO-LOCAL", baseUrl: provider.defaultBaseUrl };
-      provider.testConnection(credentials);
-      return { provider, credentials, seedSampleData: true };
-    }
+    // Compatibilidad con instalaciones iniciadas desde versiones anteriores.
+    const normalizedMode = installMode === "DEMO"
+      ? "PROVIDER:MOCK_ERP"
+      : installMode === "STEL_SYNC"
+        ? "PROVIDER:STEL_ORDER"
+        : installMode;
 
-    if (installMode === "STEL_SYNC") {
-      // Datos reales: se piden credenciales reales de Stel Order y no se siembra ningún dato de muestra.
-      const provider = ProviderGateway.adapters.STEL_ORDER;
-      const credentials = ProviderGateway.getCredentials(provider, { persist: false });
+    if (normalizedMode.indexOf("PROVIDER:") === 0) {
+      const providerId = normalizedMode.substring("PROVIDER:".length);
+      const provider = ProviderGateway.adapters[providerId];
+      if (!provider) throw new Error(UiText.format(UiText.errors.unknownProvider, { provider: providerId }));
+
+      const installation = provider.installation || {};
+      let credentials;
+      if (installation.credentials) {
+        credentials = {
+            apiKey: installation.credentials.apiKey,
+            baseUrl: installation.credentials.baseUrl || provider.defaultBaseUrl
+          };
+        provider.testConnection(credentials);
+      } else {
+        credentials = ProviderGateway.getCredentials(provider, { persist: false });
+      }
       if (!credentials) return null;
-      return { provider, credentials, seedSampleData: false };
+
+      return {
+        provider,
+        credentials,
+        seedSampleData: installation.seedSampleData === true,
+        syncImmediately: installation.syncImmediately === true
+      };
     }
 
     throw new Error(UiText.format(UiText.errors.unknownInstallMode, { mode: String(installMode) }));
+  }
+
+  function installModeUsesSampleData_(installMode) {
+    if (installMode === "DEMO") return true;
+    if (!installMode || installMode.indexOf("PROVIDER:") !== 0) return false;
+
+    const provider = ProviderGateway.adapters[installMode.substring("PROVIDER:".length)];
+    return Boolean(provider && provider.installation && provider.installation.seedSampleData === true);
   }
 
   /**
@@ -56,7 +81,7 @@ const Installation = (function() {
    * todas las interacciones y confirmaciones con el usuario.
    *
    * @param {"INSTALL"|"REPAIR"|"RECONFIGURE"} intent Modo de ejecución.
-   * @param {"CLEAN"|"DEMO"|"STEL_SYNC"} [installMode] Solo aplica al intent "INSTALL":
+   * @param {string} [installMode] Solo aplica al intent "INSTALL":
    *   elección del usuario entre instalación limpia, con datos de ejemplo o sincronización real.
    * @return {boolean} True si la operación termina correctamente.
    */
@@ -66,6 +91,7 @@ const Installation = (function() {
     let provider = null;
     let credentials = null;
     let seedSampleData = true;
+    let syncImmediately = false;
 
     // Resolutores de dependencias para UI (por si aún no están en Namespace)
     const selectProvider = typeof uiSelectProvider !== "undefined" ? uiSelectProvider : () => null;
@@ -74,14 +100,14 @@ const Installation = (function() {
 
     if (intent === "REPAIR") {
       // La reparación jamás debe sembrar datos de ejemplo salvo que la instalación original fuera la demo.
-      seedSampleData = SystemProperties.get(CONFIG.installationModeProperty) === "DEMO";
+      seedSampleData = installModeUsesSampleData_(SystemProperties.get(CONFIG.installationModeProperty));
 
       // Reparar es una operación local: no debe pedir API Key ni depender de que el ERP esté disponible.
       if (SystemProperties.has(CONFIG.activeProviderProperty)) {
         provider = getActiveProviderOrNull_();
       }
     } else if (intent === "RECONFIGURE") {
-      seedSampleData = SystemProperties.get(CONFIG.installationModeProperty) === "DEMO";
+      seedSampleData = installModeUsesSampleData_(SystemProperties.get(CONFIG.installationModeProperty));
 
       const oldProvider = getActiveProviderOrNull_();
       if (oldProvider) SystemProperties.remove([oldProvider.apiKeyProperty, oldProvider.baseUrlProperty, CONFIG.activeProviderProperty]);
@@ -103,6 +129,7 @@ const Installation = (function() {
       provider = resolved.provider;
       credentials = resolved.credentials;
       seedSampleData = resolved.seedSampleData;
+      syncImmediately = resolved.syncImmediately;
     }
 
     const surplus = findSurplusSheets_();
@@ -158,7 +185,7 @@ const Installation = (function() {
       if (provider && credentials) {
         // La sincronización es una operación aparte: si falla, no debe deshacer la instalación ya completada.
         // En modo demo se ejecuta directamente (datos locales, instantáneos y sin riesgo).
-        const wantsSync = installMode === "DEMO" || confirm(
+        const wantsSync = syncImmediately || confirm(
           `${actionLabel} completada`,
           `Proveedor validado: ${provider.label}.\n\n${UiText.format(UiText.dialogs.initialSyncQuestion, { provider: provider.label })}`
         );
@@ -197,16 +224,21 @@ const Installation = (function() {
     }
   }
 
-  const INSTALL_MODE_LABELS_ = Object.freeze({
-    CLEAN: "Instalación limpia (sin datos de ejemplo ni proveedor conectado)",
-    DEMO: "Con datos de ejemplo (empresa demo simulada)",
-    STEL_SYNC: "Sincronización con Stel Order (datos reales)"
-  });
+  function getInstallModeLabel_(installMode) {
+    if (installMode === "CLEAN") return "Instalación limpia (sin datos de ejemplo ni proveedor conectado)";
+    if (installMode === "DEMO") return "Con datos de ejemplo (empresa demo simulada)";
+    if (installMode === "STEL_SYNC") return "Sincronización con Stel Order (datos reales)";
+
+    const option = ProviderGateway.getInstallationOptions()
+      .find(candidate => candidate.mode === installMode);
+    return option ? option.label : null;
+  }
 
   function buildInstallationPlan_(provider, surplus, actionLabel = "Instalación", installMode) {
+    const installModeLabel = getInstallModeLabel_(installMode);
     const lines = [
       `Modo: ${actionLabel}`,
-      installMode && INSTALL_MODE_LABELS_[installMode] ? `Tipo de instalación: ${INSTALL_MODE_LABELS_[installMode]}` : null,
+      installModeLabel ? `Tipo de instalación: ${installModeLabel}` : null,
       provider ? `Proveedor: ${provider.label}` : "Proveedor: ninguno (se configurará más adelante desde «Conectar proveedor»)",
       provider ? `URL: ${provider.defaultBaseUrl}` : null,
       "",

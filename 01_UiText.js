@@ -37,7 +37,7 @@ const UiText = (function () {
 
       // Selección del modo de instalación
       installModeTitle: "🚀 Modo de instalación",
-      installModePrompt: "Elige el modo de instalación escribiendo su número:\n\n1. Instalación limpia: Sin datos ni proveedor. Lo configurarás tú más adelante.\n2. Con datos de ejemplo: Crea una empresa demo para probar el sistema (sin conectar a un ERP real).\n3. Sincronizar con Stel Order: Conecta tu cuenta y descarga tus datos reales al instante.",
+      installModePrompt: "Elige el modo de instalación escribiendo su número. Las opciones disponibles se detectan automáticamente:",
       installModeInvalid: "Opción no válida. Se ha cancelado la instalación.",
       installCleanDoneTitle: "✅ Instalación limpia completada",
       installCleanDoneMessage: "El Dashboard está instalado y vacío.\n\nCuando estés listo, ve al menú y usa «Conectar proveedor» para vincular tu ERP y descargar datos.",
@@ -52,7 +52,7 @@ const UiText = (function () {
       accessDeniedTitle: "❌ Acceso denegado",
       accessDeniedMessage: "La contraseña introducida es incorrecta. Vuelve a intentarlo.",
       setPasswordTitle: "🔒 Crear contraseña de superadmin",
-      setPasswordPrompt: "Define una contraseña maestra. Te servirá para proteger acciones críticas como reparar, reconfigurar o borrar el sistema.",
+      setPasswordPrompt: "Define una contraseña maestra. \nTe servirá para proteger acciones críticas como reparar o borrar el sistema.",
       setPasswordEmpty: "La contraseña no puede estar vacía. Se ha cancelado la instalación.",
       confirmPasswordTitle: "🔒 Confirmar contraseña",
       confirmPasswordPrompt: "Vuelve a escribir la misma contraseña para verificarla.",

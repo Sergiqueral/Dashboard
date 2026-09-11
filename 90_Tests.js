@@ -142,14 +142,25 @@ const DevTests = (function() {
       return;
     }
 
-    const adapters = Object.values(ProviderGateway.adapters);
+    const adapters = ProviderGateway.getProviders();
     assert(adapters.length > 0, "Hay al menos un adaptador registrado en el Gateway.");
+    const installationOptions = ProviderGateway.getInstallationOptions();
+    assertEqual(installationOptions.length, adapters.length, "Todos los proveedores registrados aparecen en el instalador.");
+    assertEqual(
+      new Set(installationOptions.map(option => option.mode)).size,
+      installationOptions.length,
+      "Los modos de instalación no contienen identificadores duplicados."
+    );
 
     adapters.forEach(provider => {
       assert(typeof provider.id === "string", `[${provider.id}] Tiene la propiedad 'id'.`);
       assert(typeof provider.label === "string", `[${provider.id}] Tiene la propiedad 'label'.`);
       assert(typeof provider.fetchData === "function", `[${provider.id}] Implementa 'fetchData()'.`);
       assert(typeof provider.testConnection === "function", `[${provider.id}] Implementa 'testConnection()'.`);
+      assert(
+        installationOptions.some(option => option.providerId === provider.id),
+        `[${provider.id}] Tiene una opción de instalación generada automáticamente.`
+      );
     });
   }
 

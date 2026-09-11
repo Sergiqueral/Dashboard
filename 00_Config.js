@@ -13,7 +13,7 @@ const CONFIG = (function() {
   // --------------------------------------------------------------------------
   version: "1.0.0",
   activeProviderProperty: "ACTIVE_PROVIDER",
-  installationModeProperty: "INSTALLATION_MODE", // Recuerda si la instalación fue "CLEAN", "DEMO" o "STEL_SYNC"
+  installationModeProperty: "INSTALLATION_MODE", // "CLEAN" o "PROVIDER:<id>" (también admite modos antiguos)
 
   // [POST-MVP] Preparación para entornos múltiples y auditoría profunda
   environment: "PROD",       // Opciones futuras: "DEV", "PROD" (para separar bases de datos de prueba)

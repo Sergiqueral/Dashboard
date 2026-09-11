@@ -121,7 +121,7 @@ const UiActions = (function () {
 
   /** Muestra los proveedores disponibles y pide al usuario que elija uno. */
   function selectProvider() {
-    const providers = Object.values(ProviderGateway.adapters);
+    const providers = ProviderGateway.getProviders();
     if (providers.length === 1) return providers[0].id; // Autoselección si solo hay uno
 
     const ui = getSafeUi();
@@ -139,16 +139,30 @@ const UiActions = (function () {
     return selectedProvider.id;
   }
 
-  /** Muestra los 3 modos de instalación disponibles y pide al usuario que elija uno. */
+  /** Genera los modos disponibles desde el registro de proveedores y pide uno al usuario. */
   function selectInstallMode() {
     const ui = getSafeUi();
     if (!ui) return null;
 
-    const response = askText(UiText.dialogs.installModeTitle, UiText.dialogs.installModePrompt);
+    const modes = [{
+      mode: "CLEAN",
+      label: "Instalación limpia",
+      description: "Sin datos ni proveedor. Lo configurarás tú más adelante."
+    }].concat(ProviderGateway.getInstallationOptions());
+    const menuText = modes
+      .map((option, index) => `${index + 1}. ${option.label}: ${option.description}`)
+      .join("\n\n");
+
+    const response = askText(
+      UiText.dialogs.installModeTitle,
+      `${UiText.dialogs.installModePrompt}\n\n${menuText}`
+    );
     if (!response || response.getSelectedButton() !== ui.Button.OK) return null;
 
-    const modesByOption = { "1": "CLEAN", "2": "DEMO", "3": "STEL_SYNC" };
-    const chosenMode = modesByOption[response.getResponseText().trim()];
+    const selectedOption = modes.find((option, index) =>
+      response.getResponseText().trim() === String(index + 1)
+    );
+    const chosenMode = selectedOption && selectedOption.mode;
 
     if (!chosenMode) {
       showInfo("Selección inválida", UiText.dialogs.installModeInvalid);

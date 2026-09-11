@@ -6,7 +6,7 @@
  * Ninguna lógica de red, paginación o cruce de datos sale de este archivo.
  */
 
-const StelOrderProvider = (function() {
+const StelOrderProvider = (function () {
   const SETTINGS = Object.freeze({
     // Paginación: 500 es el máximo real admitido por la API de Stel Order
     // (confirmado en su OpenAPI: "limited to 100 items per request by default
@@ -327,6 +327,12 @@ const StelOrderProvider = (function() {
     defaultBaseUrl: "https://app.stelorder.com/app",
     apiKeyProperty: "STEL_ORDER_API_KEY",
     baseUrlProperty: "STEL_ORDER_BASE_URL",
+    installation: Object.freeze({
+      label: "Stel Order",
+      description: "Conecta tu cuenta y descarga tus datos reales al instante.",
+      seedSampleData: false,
+      syncImmediately: false
+    }),
     testConnection: testConnection,
     fetchData: fetchData
   });
