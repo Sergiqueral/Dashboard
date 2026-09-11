@@ -5,7 +5,7 @@
  * Patrón: Namespace (IIFE) para agrupar las operaciones de bases de datos y aislar la lógica.
  */
 
-const Storage = (function() {
+const Storage = (function () {
 
   // Accesos directos a los módulos de los que depende (siempre cargados en Apps Script)
   const resolveDefinition = (key) => SystemDefinitions.getSystemSheetByKey(key);
@@ -74,7 +74,7 @@ const Storage = (function() {
       }
 
       if (sheet.getLastRow() === 0) {
-        const headerEnsurer = typeof Core !== "undefined" && Core.ensureDataHeader ? Core.ensureDataHeader : () => {};
+        const headerEnsurer = typeof Core !== "undefined" && Core.ensureDataHeader ? Core.ensureDataHeader : () => { };
         headerEnsurer(sheet, definition);
       }
 
@@ -85,12 +85,12 @@ const Storage = (function() {
       try {
         // Intentamos capturar el email del usuario. Puede fallar según los permisos de OAuth.
         activeUser = Session.getEffectiveUser().getEmail() || "Desconocido";
-      } catch(e) {
+      } catch (e) {
         // Fallo silencioso intencional
       }
 
       // Formateamos un string estructurado multilínea
-      let structuredDetails = `[v${CONFIG.version || "1.0.0"} | Prov: ${activeProvider} | User: ${activeUser}]`;
+      let structuredDetails = `[v${CONFIG.version || "1.0.0"} | Proveedor: ${activeProvider} | Usuario: ${activeUser}]`;
 
       if (details) {
         if (typeof details === "object") {

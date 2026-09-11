@@ -19,17 +19,14 @@ const SystemDefinitions = (function () {
   const SYSTEM_HEADER_TEMPLATES = Object.freeze({
     none: Object.freeze({ headerRows: 0, dataStartRow: 1, frozenRows: 0, filter: false, colorFromTab: false }),
     table: Object.freeze({ headerRows: 1, dataStartRow: 2, frozenRows: 1, filter: true, colorFromTab: true }),
-    database: Object.freeze({ headerRows: 2, dataStartRow: 3, frozenRows: 2, filter: true, colorFromTab: true }),
+    database: Object.freeze({ headerRows: 1, dataStartRow: 2, frozenRows: 1, filter: true, colorFromTab: true }),
     config: Object.freeze({ headerRows: 1, dataStartRow: 2, frozenRows: 1, filter: false, colorFromTab: true }),
     log: Object.freeze({ headerRows: 1, dataStartRow: 2, frozenRows: 1, filter: true, colorFromTab: true })
   });
 
   const SYSTEM_HEADER_SCHEMAS = Object.freeze({
     config: Object.freeze(["Parámetro", "Valor", "Descripción"]),
-    data: Object.freeze([
-      ["", "", "", "TOTALES VISIBLES:", "=SUBTOTAL(109;E3:E)", "=SUBTOTAL(109;F3:F)", "=SUBTOTAL(109;G3:G)", "", "", "", "", "", "", ""],
-      ["ID registro", "Referencia", "Fecha documento", "Concepto", "Base", "IVA", "Total", "Fecha pago", "Vencimiento", "Pagado", "Tercero", "Categoria", "Estado", "Proveedor"]
-    ]),
+    data: Object.freeze(["ID registro", "Referencia", "Fecha documento", "Concepto", "Base", "IVA", "Total", "Fecha pago", "Vencimiento", "Pagado", "Tercero", "Categoria", "Estado", "Proveedor"]),
     fixed_expenses: Object.freeze(["Activo", "Concepto", "Categoría", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Pago", "Descripción", "Notas Internas", "Tipo de Flujo"]),
     recurring_income: Object.freeze(["Activo", "Concepto", "Categoría", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Cobro", "Descripción", "Notas Internas", "Tipo de Flujo"]),
     banks: Object.freeze(["Nombre", "IBAN", "Saldo Inicial", "Uso", "Notas"]),
@@ -64,7 +61,7 @@ const SystemDefinitions = (function () {
   const SYSTEM_SHEET_PROFILES = Object.freeze({
     config: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.config, format: "config", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.config.length }),
     dashboard: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.dashboard, format: "canvas", gridlines: false, formats: [], rows: 100, columns: 26 }),
-    data: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.data, format: "data", gridlines: false, formats: DATA_SHEET_FORMATS, rows: 10, columns: SYSTEM_HEADER_SCHEMAS.data[1].length }),
+    data: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.data, format: "data", gridlines: false, formats: DATA_SHEET_FORMATS, rows: 10, columns: SYSTEM_HEADER_SCHEMAS.data.length }),
     fixed_expenses: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.fixed_expenses, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.fixed_expenses.length }),
     recurring_income: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.recurring_income, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.recurring_income.length }),
     banks: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.banks, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.banks.length }),

@@ -12,6 +12,15 @@ const VisualCompiler = (function () {
     let sheet = spreadsheet.getSheetByName(definition.name);
     const created = !sheet;
 
+    // MIGRACIÓN: elimina la antigua fila de totales (doble cabecera) de las bases de datos.
+    // Al borrarla, la cabecera y los datos suben una fila y encajan con la plantilla actual.
+    if (sheet && definition.headerTemplate === "database" && sheet.getMaxRows() > 1
+      && sheet.getRange(1, 4).getDisplayValue() === "TOTALES VISIBLES:") {
+      sheet.setFrozenRows(0); // Liberamos la congelación para poder eliminar la fila 1 sin errores
+      sheet.deleteRow(1);
+      sheet.setFrozenRows(1);
+    }
+
     if (created) {
       if (buildOptions.batchContext) {
         sheet = null;
@@ -104,7 +113,7 @@ const VisualCompiler = (function () {
     if (!options.formatOnly) appendDimensionTrimRequests_(requests, sheetId, maxRows, maxColumns, definition);
     appendSheetPropertiesRequest_(requests, sheetId, definition, metadata.index, options.created, hexColor);
     appendHeaderRequests_(requests, sheetId, definition, template, options, hexColor);
-    appendConfigBodyRequests_(requests, sheetId, definition, options.created, options, hexColor);
+    appendConfigBodyRequests_(requests, sheetId, definition, options.created, options, hexColor, sheet);
     appendCanvasRequests_(requests, sheetId, definition, options.created, options, hexColor);
     appendSeededTableRequests_(requests, sheetId, definition, options.created, options, hexColor);
     appendEngineRequests_(requests, sheetId, definition, options.created, options, hexColor);
@@ -257,7 +266,7 @@ const VisualCompiler = (function () {
     });
   }
 
-  function appendConfigBodyRequests_(requests, sheetId, definition, created, options, hexColor) {
+  function appendConfigBodyRequests_(requests, sheetId, definition, created, options, hexColor, sheet) {
     options = options || {};
     if ((!created && !options.seedConfig && !options.forceReconcile && !options.formatOnly) || definition.bodyTemplate !== "configuration") return;
 
@@ -267,6 +276,11 @@ const VisualCompiler = (function () {
     const wipeEndRow = Math.max(endRowIndex, definition.rows);
 
     if (!options.formatOnly) {
+      // PRESERVACIÓN: al reparar una hoja de Ajustes ya existente (sin siembra explícita),
+      // los valores de la columna B introducidos por el usuario se conservan siempre.
+      // Se emparejan por etiqueta (columna A) para sobrevivir a reordenaciones del layout.
+      const preservedValues = (!created && !options.seedConfig) ? readExistingSettingValues_(sheet) : null;
+
       requests.push({ unmergeCells: { range: { sheetId, startRowIndex, endRowIndex: wipeEndRow, startColumnIndex: 0, endColumnIndex: 3 } } });
       requests.push({
         repeatCell: {
@@ -277,7 +291,7 @@ const VisualCompiler = (function () {
 
       requests.push({
         updateCells: {
-          rows: layout.map(setting => ({ values: buildSettingRowValues_(setting) })),
+          rows: layout.map(setting => ({ values: buildSettingRowValues_(setting, preservedValues) })),
           fields: "userEnteredValue", start: { sheetId, rowIndex: startRowIndex, columnIndex: 0 }
         }
       });
@@ -518,11 +532,34 @@ const VisualCompiler = (function () {
     // Ahora los rangos se crearán de forma segura y nativa en 41_Core.js
   }
 
-  function buildSettingRowValues_(setting) {
+  /**
+   * Lee los valores actuales de la hoja de Ajustes indexados por su etiqueta (columna A).
+   * Devuelve null si la hoja no es legible o está vacía.
+   */
+  function readExistingSettingValues_(sheet) {
+    if (!sheet || typeof sheet.getRange !== "function") return null;
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) return null;
+
+    const valuesByLabel = {};
+    sheet.getRange(2, 1, lastRow - 1, 2).getValues().forEach(([label, value]) => {
+      if (label !== "" && label != null && value !== "" && value != null) {
+        valuesByLabel[String(label)] = value;
+      }
+    });
+    return valuesByLabel;
+  }
+
+  function buildSettingRowValues_(setting, preservedValues) {
     if (setting.type === "header") return [{ userEnteredValue: { stringValue: setting.label } }, {}, {}];
-    const value = typeof setting.defaultValue === "number"
-      ? { numberValue: setting.defaultValue }
-      : { stringValue: String(setting.defaultValue) };
+
+    // Si existe un valor previo del usuario para esta etiqueta, prevalece sobre el valor por defecto.
+    const preserved = preservedValues ? preservedValues[setting.label] : undefined;
+    const rawValue = preserved !== undefined ? preserved : setting.defaultValue;
+
+    const value = typeof rawValue === "number"
+      ? { numberValue: rawValue }
+      : { stringValue: String(rawValue) };
     return [
       { userEnteredValue: { stringValue: setting.label } },
       { userEnteredValue: value },

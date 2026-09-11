@@ -45,8 +45,8 @@ const CashflowMatrix = (function () {
 
   function readTransactionRows_(ss, sheetName) {
     const sheet = ss.getSheetByName(sheetName);
-    if (!sheet || sheet.getLastRow() < 3) return [];
-    return sheet.getRange(3, 1, sheet.getLastRow() - 2, 14).getValues();
+    if (!sheet || sheet.getLastRow() < 2) return [];
+    return sheet.getRange(2, 1, sheet.getLastRow() - 1, 14).getValues();
   }
 
   function readMasterRows_(ss, sheetName, columnCount, requiredColumnIndex) {

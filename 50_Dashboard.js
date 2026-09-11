@@ -361,9 +361,9 @@ const DashboardCore = (function() {
   function getDashboardDataListRows_(ss, widget, getSysSheetFn) {
     const sourceDefinition = getSysSheetFn(widget.sourceSheetKey);
     const sourceSheet = ss.getSheetByName(sourceDefinition.name);
-    if (!sourceSheet || sourceSheet.getLastRow() < 3) return [];
+    if (!sourceSheet || sourceSheet.getLastRow() < 2) return [];
 
-    const rows = sourceSheet.getRange(3, 1, sourceSheet.getLastRow() - 2, 14).getValues();
+    const rows = sourceSheet.getRange(2, 1, sourceSheet.getLastRow() - 1, 14).getValues();
     return rows;
   }
 

@@ -52,7 +52,7 @@ const UiText = (function () {
       accessDeniedTitle: "Acceso denegado",
       accessDeniedMessage: "La contraseña introducida no es correcta.",
       setPasswordTitle: "🔒 Crear contraseña de superadmin",
-      setPasswordPrompt: "Antes de instalar, define la contraseña que protegerá las acciones administrativas (reparar, reconfigurar, borrar datos, desinstalar).",
+      setPasswordPrompt: "Define la contraseña que protegerá las acciones (reparar, reconfigurar, borrar datos, desinstalar).",
       setPasswordEmpty: "La contraseña no puede estar vacía. Instalación cancelada.",
       confirmPasswordTitle: "🔒 Confirmar contraseña",
       confirmPasswordPrompt: "Vuelve a escribir la misma contraseña para confirmarla.",
@@ -87,6 +87,12 @@ const UiText = (function () {
       alreadyUninstalledTitle: "Acción no disponible",
       alreadyUninstalledMessage: "El sistema ya está desinstalado.",
 
+      // Confirmaciones de operaciones diarias
+      refreshDashboardTitle: "Actualizar Dashboard",
+      refreshDashboardPrompt: "Se recalculará y repintará el Dashboard completo (KPIs, listas y matriz de tesorería) con los datos actuales de las hojas.\n\nNo se modifica ningún dato: es una operación visual y puede tardar unos segundos. ¿Continuar?",
+      syncConfirmTitle: "Sincronizar proveedor",
+      syncConfirmPrompt: "Se descargarán los datos de {provider} y se reemplazará el contenido importado de Ventas, Compras, Abonos y Gastos (con copia de seguridad y reversión automática si algo falla).\n\nRecuerda actualizar el Dashboard al terminar para ver los cambios. ¿Continuar?",
+
       // Prevención de errores
       alreadyInstalledTitle: "El sistema ya está activo",
       alreadyInstalledMessage: "Utiliza «Reparar hojas» o «Cambiar proveedor».",
@@ -99,6 +105,7 @@ const UiText = (function () {
 
       // Clasificación de Tipo de Flujo
       classifyFlowTypesTitle: "Clasificación de Flujo de Caja",
+      classifyFlowTypesPrompt: "Se rellenará automáticamente la columna «Tipo de Flujo» de las filas en blanco de Gastos Fijos e Ingresos Recurentes según palabras clave de su Concepto/Categoría, y se actualizará el Dashboard.\n\nLas filas ya clasificadas no se modifican y podrás corregir cualquier resultado con el desplegable. ¿Continuar?",
       classifyFlowTypesNothingToDo: "Todas las partidas de Gastos Fijos e Ingresos Recurentes ya tienen un Tipo de Flujo asignado. Ábrelas y usa el desplegable si quieres reclasificar alguna manualmente.",
       classifyFlowTypesDone: "Se han clasificado {count} partidas automáticamente según su Concepto/Categoría:\n\n{details}\n\nRevisa la columna \"Tipo de Flujo\" en Gastos Fijos e Ingresos Recurentes y corrígela con el desplegable si alguna no es correcta."
     }),
@@ -115,7 +122,9 @@ const UiText = (function () {
     /** Notificaciones efímeras que aparecen en la esquina inferior de la pantalla. */
     toasts: Object.freeze({
       syncTitle: "Sincronización completada",
-      syncComplete: "Se han sincronizado {records} registros."
+      syncComplete: "Se han sincronizado {records} registros.",
+      dashboardTitle: "Dashboard actualizado",
+      dashboardRefreshed: "El panel se ha recalculado con los datos actuales."
     })
   });
 
