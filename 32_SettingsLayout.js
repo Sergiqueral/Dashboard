@@ -28,14 +28,14 @@ const SettingsLayout = (function () {
 
     // --- PARÁMETROS DE TESORERÍA ---
     Object.freeze({ type: "header", id: "cash_forecast", label: "PREVISIÓN Y TESORERÍA" }),
-    Object.freeze({ type: "number", id: "margin_target", label: "Margen de Ganancia Objetivo", defaultValue: 0.25, format: "percentage", description: "Margen mínimo objetivo para las operaciones." }),
+    Object.freeze({ type: "number", id: "margin_target", label: "Margen de Ganancia Objetivo", defaultValue: 0.10, format: "percentage", description: "Margen mínimo objetivo para las operaciones." }),
     Object.freeze({ type: "number", id: "min_cash", label: "Colchón de liquidez ideal", defaultValue: 12000, format: "currency", description: "Saldo bancario de seguridad para operar con normalidad." }),
     Object.freeze({ type: "number", id: "min_cash_protected", label: "Límite de caja intocable", defaultValue: 2000, format: "currency", description: "Saldo de supervivencia que no debe comprometerse." }),
     Object.freeze({ type: "number", id: "alert_iva_threshold", label: "Alerta de reserva de IVA", defaultValue: 5000, format: "currency", description: "Genera un aviso si el IVA trimestral a pagar supera este importe." }),
     Object.freeze({ type: "number", id: "payroll_day", label: "Día habitual de nóminas", defaultValue: 28, description: "Día del mes previsto para el pago de salarios." }),
     Object.freeze({ type: "number", id: "forecast_horizon", label: "Horizonte de previsión (días)", defaultValue: 90, description: "Número de días a futuro incluidos en el flujo de caja." }),
     Object.freeze({ type: "number", id: "security_reserve_months", label: "Cobertura de seguridad (meses)", defaultValue: 3, description: "Meses de gastos fijos que pueden cubrirse con la liquidez actual." }),
-    Object.freeze({ type: "number", id: "available_credit", label: "Crédito disponible", defaultValue: 15000, format: "currency", description: "Importe en pólizas de crédito no dispuesto." }),
+    Object.freeze({ type: "number", id: "available_credit", label: "Crédito disponible", defaultValue: 0, format: "currency", description: "Importe en pólizas de crédito no dispuesto." }),
 
     // --- ARRASTRES Y REMANENTES FISCALES ---
     Object.freeze({ type: "header", id: "tax_carryovers", label: "REMANENTES Y ARRASTRES FISCALES" }),
