@@ -51,8 +51,15 @@ const SystemDefinitions = (function () {
     data: Object.freeze(["ID registro", "Referencia", "Fecha documento", "Concepto", "Base", "IVA", "Total", "Fecha pago", "Vencimiento", "Pagado", "Tercero", "Categoria", "Estado", "Proveedor"]),
     fixed_expenses: Object.freeze(["Activo", "Concepto", "Categoría", "Tipo de Flujo", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Pago", "Cuenta Bancaria", "Notas Internas"]),
     recurring_income: Object.freeze(["Activo", "Concepto", "Categoría", "Tipo de Flujo", "Tercero", "Periodicidad", "Mes 1er Cargo", "Día de Cargo", "Importe Base", "% IVA", "% Ret. IRPF", "Importe Total", "Forma de Cobro", "Cuenta Bancaria", "Notas Internas"]),
-    banks: Object.freeze(["Activo", "Nombre", "Tipo", "IBAN / Identificador", "Saldo Inicial", "Uso", "Notas"]),
-    team: Object.freeze(["Activo", "Nombre", "Departamento", "Tipo de Contrato", "Tipo de Jornada", "Horas Semanales", "Fecha Alta", "Fecha Baja", "Bruto Mensual", "% SS Empresa", "Neto Mensual", "Coste Mensual", "Coste por Hora", "Días de Vacaciones", "Provisión Despido", "Notas"]),
+    banks: Object.freeze(["Activo", "Nombre", "Tipo", "IBAN / Identificador", "Saldo Inicial", "Saldo Actual", "Uso", "Notas"]),
+    team: Object.freeze([
+      "Activo", "Nombre", "Departamento", "Tipo de Contrato", "Tipo de Jornada", "Horas Semanales",
+      "Fecha Alta", "Fecha Baja", "Bruto Mensual", "% SS Empresa", "Neto Mensual",
+      "Coste Mensual", "Coste por Hora", "Días de Vacaciones", "Provisión Despido", "Notas",
+      "Pagas Extra/Año", "Importe Paga Extra", "Pagas Prorrateadas", "Mes Paga Extra 1",
+      "Mes Paga Extra 2", "Horas Extra/Mes", "Precio Hora Extra", "Otros Costes/Mes",
+      "Provisión Mensual Pagas Extra", "Coste Horas Extra/Mes"
+    ]),
     balance_adjustments: Object.freeze(["Fecha", "Concepto", "Categoría", "Tipo de Flujo", "Cuenta Origen", "Cuenta Destino", "Importe", "Notas"]),
     inventory: Object.freeze(["Fecha Cierre", "Valor Contable", "Ajuste", "Valor Final", "Método", "Notas"]),
     engine: Object.freeze(["ID Métrica", "Descripción", "Valor Calculado"]),
@@ -64,8 +71,16 @@ const SystemDefinitions = (function () {
     config: Object.freeze({ "Parámetro": 220, "Valor": 250, "Descripción": 400 }),
     fixed_expenses: Object.freeze({ Activo: 70, Concepto: 220, "Categoría": 150, "Tipo de Flujo": 120, Tercero: 170, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 90, "Importe Base": 110, "% IVA": 70, "% Ret. IRPF": 95, "Importe Total": 120, "Forma de Pago": 150, "Cuenta Bancaria": 190, "Notas Internas": 300 }),
     recurring_income: Object.freeze({ Activo: 70, Concepto: 220, "Categoría": 150, "Tipo de Flujo": 120, Tercero: 170, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 90, "Importe Base": 110, "% IVA": 70, "% Ret. IRPF": 95, "Importe Total": 120, "Forma de Cobro": 150, "Cuenta Bancaria": 190, "Notas Internas": 300 }),
-    banks: Object.freeze({ Activo: 70, Nombre: 200, Tipo: 170, "IBAN / Identificador": 220, "Saldo Inicial": 120, Uso: 210, Notas: 300 }),
-    team: Object.freeze({ Activo: 70, Nombre: 190, Departamento: 150, "Tipo de Contrato": 140, "Tipo de Jornada": 120, "Horas Semanales": 110, "Fecha Alta": 100, "Fecha Baja": 100, "Bruto Mensual": 110, "% SS Empresa": 100, "Neto Mensual": 110, "Coste Mensual": 115, "Coste por Hora": 110, "Días de Vacaciones": 120, "Provisión Despido": 130, Notas: 260 }),
+    banks: Object.freeze({ Activo: 70, Nombre: 200, Tipo: 170, "IBAN / Identificador": 220, "Saldo Inicial": 120, "Saldo Actual": 120, Uso: 210, Notas: 300 }),
+    team: Object.freeze({
+      Activo: 70, Nombre: 190, Departamento: 150, "Tipo de Contrato": 140, "Tipo de Jornada": 120,
+      "Horas Semanales": 110, "Fecha Alta": 100, "Fecha Baja": 100, "Bruto Mensual": 110,
+      "% SS Empresa": 100, "Neto Mensual": 110, "Coste Mensual": 120, "Coste por Hora": 110,
+      "Días de Vacaciones": 120, "Provisión Despido": 130, Notas: 260, "Pagas Extra/Año": 105,
+      "Importe Paga Extra": 120, "Pagas Prorrateadas": 125, "Mes Paga Extra 1": 120,
+      "Mes Paga Extra 2": 120, "Horas Extra/Mes": 110, "Precio Hora Extra": 115,
+      "Otros Costes/Mes": 120, "Provisión Mensual Pagas Extra": 150, "Coste Horas Extra/Mes": 140
+    }),
     balance_adjustments: Object.freeze({ Fecha: 100, Concepto: 220, "Categoría": 170, "Tipo de Flujo": 120, "Cuenta Origen": 180, "Cuenta Destino": 180, Importe: 120, Notas: 280 }),
     inventory: Object.freeze({ "Fecha Cierre": 110, "Valor Contable": 120, Ajuste: 120, "Valor Final": 120, Método: 140, Notas: 300 }),
     engine: Object.freeze({ "ID Métrica": 200, "Descripción": 300, "Valor Calculado": 150 }),
@@ -91,8 +106,8 @@ const SystemDefinitions = (function () {
     balance_adjustments: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.balance_adjustments, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.balance_adjustments.length }),
     inventory: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.inventory, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.inventory.length }),
     engine: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.engine, format: "config", gridlines: true, formats: [], rows: 100, columns: 3 }),
-    // Matriz mensual (1 columna de etiqueta + 5 meses atrás + actual + 4 futuros = 11 columnas)
-    cashflow_engine: Object.freeze({ headers: Object.freeze([]), format: "config", gridlines: true, formats: [], rows: 20, columns: 11 }),
+    // Tamaño inicial; Matriz_Cashflow amplía filas y columnas según histórico y previsión.
+    cashflow_engine: Object.freeze({ headers: Object.freeze([]), format: "config", gridlines: true, formats: [], rows: 80, columns: 44 }),
     log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [], rows: 10, columns: SYSTEM_HEADER_SCHEMAS.log.length }),
     fixed_expenses: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.fixed_expenses, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.fixed_expenses.length, frozenColumns: 2 }), // <-- AÑADIDO: frozenColumns: 2
     recurring_income: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.recurring_income, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.recurring_income.length, frozenColumns: 2 }), // <-- AÑADIDO: frozenColumns: 2

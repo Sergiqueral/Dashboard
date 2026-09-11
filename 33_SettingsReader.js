@@ -20,6 +20,11 @@ const SettingsReader = (function() {
       const number = Number(value);
       return Number.isFinite(number) ? number : definition.defaultValue;
     }
+    if (definition.type === "date") {
+      if (value instanceof Date && !isNaN(value.getTime())) return value;
+      const parsedDate = new Date(value);
+      return isNaN(parsedDate.getTime()) ? definition.defaultValue : parsedDate;
+    }
     return String(value);
   }
 

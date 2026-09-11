@@ -24,19 +24,19 @@ const MasterSeeds = (function() {
   ]);
 
   const BANKS_SEEDS = Object.freeze([
-    Object.freeze(["SÍ", "Cuenta Operativa Demo", "Cuenta Bancaria", "ES00 0000 0000 0000 0000 0000", 18500, "Operativo (cobros y pagos)", ""]),
-    Object.freeze(["SÍ", "Cuenta Reserva", "Cuenta Bancaria", "ES11 1111 1111 1111 1111 1111", 12000, "Reserva / Colchón", "Colchón de tesorería."]),
-    Object.freeze(["SÍ", "Cuenta Impuestos", "Cuenta Bancaria", "ES22 2222 2222 2222 2222 2222", 4500, "Impuestos", "Reservas fiscales."]),
-    Object.freeze(["SÍ", "Caja de la oficina", "Caja Física", "—", 350, "Operativo (cobros y pagos)", "Efectivo para pequeños gastos."]),
-    Object.freeze(["SÍ", "Stripe", "Pasarela de Pago", "acct_demo_stripe", 980, "Operativo (cobros y pagos)", "Saldo pendiente de transferir al banco."]),
-    Object.freeze(["SÍ", "Tarjeta de crédito empresa", "Tarjeta de Crédito", "**** 4321", -640, "Operativo (cobros y pagos)", "Saldo dispuesto pendiente de liquidar (en negativo)."])
+    Object.freeze(["SÍ", "Cuenta Operativa Demo", "Cuenta Bancaria", "ES00 0000 0000 0000 0000 0000", "", 18500, "Operativo (cobros y pagos)", ""]),
+    Object.freeze(["SÍ", "Cuenta Reserva", "Cuenta Bancaria", "ES11 1111 1111 1111 1111 1111", "", 12000, "Reserva / Colchón", "Colchón de tesorería."]),
+    Object.freeze(["SÍ", "Cuenta Impuestos", "Cuenta Bancaria", "ES22 2222 2222 2222 2222 2222", "", 4500, "Impuestos", "Reservas fiscales."]),
+    Object.freeze(["SÍ", "Caja de la oficina", "Caja Física", "—", "", 350, "Operativo (cobros y pagos)", "Efectivo para pequeños gastos."]),
+    Object.freeze(["SÍ", "Stripe", "Pasarela de Pago", "acct_demo_stripe", "", 980, "Operativo (cobros y pagos)", "Saldo pendiente de transferir al banco."]),
+    Object.freeze(["SÍ", "Tarjeta de crédito empresa", "Tarjeta de Crédito", "**** 4321", "", -640, "Operativo (cobros y pagos)", "Saldo dispuesto pendiente de liquidar (en negativo)."])
   ]);
 
   const TEAM_SEEDS = Object.freeze([
-    Object.freeze(["SÍ", "Alba Martín", "Administración", "Indefinido", "Completa", 40, "14/02/2022", "", 2400, 0.31, 1890, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", ""]),
-    Object.freeze(["SÍ", "Bruno Sánchez", "Producción / Operaciones", "Indefinido", "Parcial", 20, "01/06/2023", "", 1050, 0.31, 860, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "Media jornada."]),
-    Object.freeze(["SÍ", "Carla Ruiz", "Comercial", "Temporal", "Completa", 40, "10/09/2024", "", 2800, 0.31, 2150, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", ""]),
-    Object.freeze(["NO", "Daniel Vega", "Tecnología", "Temporal", "Completa", 40, "01/03/2024", "30/06/2025", 2500, 0.31, 1950, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "Baja: fin de contrato. Computa solo hasta su fecha de baja."])
+    Object.freeze(["SÍ", "Alba Martín", "Administración", "Indefinido", "Completa", 40, "14/02/2022", "", 2400, 0.31, 1890, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "", 2, 2400, "NO", "Junio", "Diciembre", 0, 20, 0, "[FORMULA_EXTRA]", "[FORMULA_HORAS_EXTRA]"]),
+    Object.freeze(["SÍ", "Bruno Sánchez", "Producción / Operaciones", "Indefinido", "Parcial", 20, "01/06/2023", "", 1050, 0.31, 860, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "Media jornada.", 2, 1050, "SÍ", "Junio", "Diciembre", 0, 15, 0, "[FORMULA_EXTRA]", "[FORMULA_HORAS_EXTRA]"]),
+    Object.freeze(["SÍ", "Carla Ruiz", "Comercial", "Temporal", "Completa", 40, "10/09/2024", "", 2800, 0.31, 2150, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "", 2, 2800, "NO", "Junio", "Diciembre", 4, 25, 120, "[FORMULA_EXTRA]", "[FORMULA_HORAS_EXTRA]"]),
+    Object.freeze(["NO", "Daniel Vega", "Tecnología", "Temporal", "Completa", 40, "01/03/2024", "30/06/2025", 2500, 0.31, 1950, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "Baja: fin de contrato. Computa solo hasta su fecha de baja.", 2, 2500, "NO", "Junio", "Diciembre", 0, 20, 0, "[FORMULA_EXTRA]", "[FORMULA_HORAS_EXTRA]"])
   ]);
 
   const BALANCE_ADJUSTMENTS_SEEDS = Object.freeze([

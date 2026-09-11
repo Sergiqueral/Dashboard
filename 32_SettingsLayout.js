@@ -28,6 +28,8 @@ const SettingsLayout = (function () {
 
     // --- PARÁMETROS DE TESORERÍA ---
     Object.freeze({ type: "header", id: "cash_forecast", label: "PREVISIÓN Y TESORERÍA" }),
+    Object.freeze({ type: "date", id: "cash_opening_date", label: "Fecha del saldo inicial", defaultValue: "", format: "date", description: "Primer día del mes al que corresponden los saldos iniciales indicados en Bancos. Es el ancla del saldo teórico." }),
+    Object.freeze({ type: "date", id: "cash_current_balance_date", label: "Fecha del saldo actual", defaultValue: "", format: "date", description: "Fecha de corte de los saldos actuales introducidos manualmente en Bancos. Se usa solo para conciliación." }),
     Object.freeze({ type: "number", id: "margin_target", label: "Margen de Ganancia Objetivo", defaultValue: 0.10, format: "percentage", description: "Margen mínimo objetivo para las operaciones." }),
     Object.freeze({ type: "number", id: "min_cash", label: "Colchón de liquidez ideal", defaultValue: 12000, format: "currency", description: "Saldo bancario de seguridad para operar con normalidad." }),
     Object.freeze({ type: "number", id: "min_cash_protected", label: "Límite de caja intocable", defaultValue: 2000, format: "currency", description: "Saldo de supervivencia que no debe comprometerse." }),

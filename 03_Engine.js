@@ -28,7 +28,7 @@ const Engine = (function () {
     // ==========================================================================
     // BLOQUE 1: SALDOS Y LIQUIDEZ (Bancos y Caja)
     // ==========================================================================
-    Object.freeze({ id: "SALDO_BANCARIO", label: "Saldo de Tesorería Actual", formula: '=SUMIFS(Bancos!E2:E, Bancos!A2:A, "SÍ")', format: "currency" }),
+    Object.freeze({ id: "SALDO_BANCARIO", label: "Saldo de Tesorería Actual", formula: '=SUMIFS(Bancos!F2:F, Bancos!A2:A, "SÍ")', format: "currency" }),
     Object.freeze({ id: "CAJA_DISPONIBLE", label: "Caja Disponible Tras Impuestos", formula: "=SALDO_BANCARIO - IMPUESTOS_PENDIENTES", format: "currency" }),
     Object.freeze({ id: "LIQUIDEZ_TOTAL", label: "Liquidez Disponible con Crédito", formula: "=CAJA_DISPONIBLE + CFG_AVAILABLE_CREDIT", format: "currency" }),
     Object.freeze({ id: "GASTO_MENSUAL_PROMEDIO", label: "Consumo Mensual de Caja", formula: '=(SUMIFS(Compras!G2:G,Compras!J2:J,"SÍ",Compras!H2:H,">="&(TODAY()-90),Compras!H2:H,"<="&TODAY())+SUMIFS(Gastos!G2:G,Gastos!J2:J,"SÍ",Gastos!H2:H,">="&(TODAY()-90),Gastos!H2:H,"<="&TODAY()))/3 + GASTOS_FIJOS_MES_OPERATIVO + NOMINAS_MES', format: "currency" }),

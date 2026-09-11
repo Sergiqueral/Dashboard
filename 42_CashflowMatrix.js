@@ -1,295 +1,762 @@
 /**
  * 42_CashflowMatrix.js
  * Nivel: Aplicación (Cálculo Derivado)
- * Responsabilidad: Construye la matriz mensual de Cashflow (5 meses atrás + actual + 4 futuros)
- * combinando las 5 bases maestras del negocio (Ventas/Compras/Abonos/Gastos, Gastos Fijos,
- * Ingresos Recurentes, Equipo y Ajustes de Saldo) y la persiste en la hoja oculta "Matriz_Cashflow"
- * que consume el widget MATRIX_GRID (52_DashboardLayout.js / 50_Dashboard.js).
- * Patrón: Namespace (IIFE) para aislar la lógica del ámbito global.
+ * Responsabilidad: Construye el modelo financiero mensual común que alimenta
+ * tesorería, facturación, circulante, costes, inventario y rentabilidad.
  */
 
 const CashflowMatrix = (function () {
 
-  const PAST_MONTHS = 5;
-  const FUTURE_MONTHS = 4;
-  const TOTAL_MONTHS = PAST_MONTHS + 1 + FUTURE_MONTHS;
-  const CURRENT_INDEX = PAST_MONTHS;
-  const SPANISH_MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+  const MIN_HISTORY_MONTHS = 24;
+  const MIN_FORECAST_MONTHS = 12;
+  const METADATA_HEADERS = Object.freeze(["ID Métrica", "Grupo", "Métrica", "Escenario", "Criterio Temporal", "Unidad"]);
+  const SPANISH_MONTHS = Object.freeze(["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]);
 
-  // --------------------------------------------------------------------------
-  // LECTORES: Cada uno conoce únicamente el esquema de su propia hoja.
-  // --------------------------------------------------------------------------
+  const MASTER_COLS = Object.freeze({
+    ACTIVO: 0,
+    CONCEPTO: 1,
+    CATEGORIA: 2,
+    TIPO_FLUJO: 3,
+    PERIODICIDAD: 5,
+    MES_PRIMER_CARGO: 6,
+    IMPORTE_TOTAL: 11
+  });
+  const TEAM_COLS = Object.freeze({
+    ACTIVO: 0,
+    HORAS_SEMANALES: 5,
+    FECHA_ALTA: 6,
+    FECHA_BAJA: 7,
+    BRUTO_MENSUAL: 8,
+    SS_EMPRESA: 9,
+    NETO_MENSUAL: 10,
+    COSTE_MENSUAL: 11,
+    PROVISION_DESPIDO: 14
+  });
+  const BALANCE_COLS = Object.freeze({
+    FECHA: 0,
+    TIPO_FLUJO: 3,
+    CUENTA_ORIGEN: 4,
+    CUENTA_DESTINO: 5,
+    IMPORTE: 6
+  });
+  const INVENTORY_COLS = Object.freeze({
+    FECHA_CIERRE: 0,
+    VALOR_CONTABLE: 1,
+    AJUSTE: 2,
+    VALOR_FINAL: 3
+  });
 
-  function buildMonthWindow_() {
-    const base = new Date();
-    base.setDate(1);
-    base.setHours(0, 0, 0, 0);
-    base.setMonth(base.getMonth() - PAST_MONTHS);
-    const months = [];
-    for (let i = 0; i < TOTAL_MONTHS; i++) {
-      months.push(new Date(base.getFullYear(), base.getMonth(), 1));
-      base.setMonth(base.getMonth() + 1);
-    }
-    return months;
+  function addMonths_(date, amount) {
+    return new Date(date.getFullYear(), date.getMonth() + amount, 1);
   }
 
   function monthKey_(date) {
     return date.getFullYear() * 12 + date.getMonth();
   }
 
+  function parseDateValue_(value) {
+    if (value instanceof Date && !isNaN(value.getTime())) {
+      return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+    }
+    if (typeof value === "number" && Number.isFinite(value)) {
+      const milliseconds = Date.UTC(1899, 11, 30) + value * 86400000;
+      const parsedSerial = new Date(milliseconds);
+      return new Date(parsedSerial.getUTCFullYear(), parsedSerial.getUTCMonth(), parsedSerial.getUTCDate());
+    }
+    if (typeof value === "string" && value.trim() !== "") {
+      const parsedText = new Date(value);
+      if (!isNaN(parsedText.getTime())) return new Date(parsedText.getFullYear(), parsedText.getMonth(), parsedText.getDate());
+    }
+    return null;
+  }
+
+  function parseSettingDate_(value) {
+    const date = parseDateValue_(value);
+    return date ? new Date(date.getFullYear(), date.getMonth(), 1) : null;
+  }
+
+  function buildTimeline_(today, companyCreationDate, historyMonths, forecastHorizonDays) {
+    const currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    const configuredHistory = Math.max(MIN_HISTORY_MONTHS, Math.round(Number(historyMonths) || MIN_HISTORY_MONTHS));
+    const earliestAllowed = addMonths_(currentMonth, -(configuredHistory - 1));
+    const minimumVisualStart = addMonths_(currentMonth, -(MIN_HISTORY_MONTHS - 1));
+    const activityStart = parseSettingDate_(companyCreationDate);
+    const preferredStart = activityStart && activityStart < minimumVisualStart ? activityStart : minimumVisualStart;
+    const startMonth = preferredStart < earliestAllowed ? earliestAllowed : preferredStart;
+    const forecastMonths = Math.max(MIN_FORECAST_MONTHS, Math.ceil(Math.max(0, Number(forecastHorizonDays) || 0) / (365.25 / 12)));
+    const endMonth = addMonths_(currentMonth, forecastMonths);
+    const months = [];
+
+    for (let month = startMonth; month <= endMonth; month = addMonths_(month, 1)) {
+      months.push(new Date(month.getFullYear(), month.getMonth(), 1));
+    }
+
+    const currentMonthIndex = months.findIndex(month => monthKey_(month) === monthKey_(currentMonth));
+    return Object.freeze({
+      months,
+      currentMonthIndex,
+      historicalMonths: currentMonthIndex + 1,
+      forecastMonths
+    });
+  }
+
   function indexByMonth_(months) {
-    const map = {};
-    months.forEach((date, index) => { map[monthKey_(date)] = index; });
-    return map;
+    return months.reduce((index, month, position) => {
+      index[monthKey_(month)] = position;
+      return index;
+    }, {});
   }
 
-  function readTransactionRows_(ss, sheetName) {
-    const sheet = ss.getSheetByName(sheetName);
-    if (!sheet || sheet.getLastRow() < 2) return [];
-    return sheet.getRange(2, 1, sheet.getLastRow() - 1, 14).getValues();
-  }
-
-  function readMasterRows_(ss, sheetName, columnCount, requiredColumnIndex) {
-    const sheet = ss.getSheetByName(sheetName);
-    if (!sheet || sheet.getLastRow() < 2) return [];
-    return sheet.getRange(2, 1, sheet.getLastRow() - 1, columnCount).getValues()
-      .filter(row => row[requiredColumnIndex] !== "" && row[requiredColumnIndex] != null);
-  }
-
-  function readBankTotal_(ss) {
-    const sheet = ss.getSheetByName("Bancos");
-    if (!sheet || sheet.getLastRow() < 2) return 0;
-    // Esquema de tesorería: A=Activo, E=Saldo Inicial. Solo suman las cuentas activas.
-    const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).getValues();
-    return values.reduce((sum, row) => sum + (row[0] === "SÍ" ? (Number(row[4]) || 0) : 0), 0);
-  }
-
-  /** ¿La partida periódica se cobra/paga en este mes concreto? */
-  function isChargeMonth_(periodicidad, mesPrimerCargo, monthDate) {
-    if (periodicidad === "Mensual") return true;
-    const firstMonthIndex = SPANISH_MONTHS.indexOf(mesPrimerCargo);
-    if (firstMonthIndex === -1) return false;
-    const diff = (monthDate.getMonth() - firstMonthIndex + 12) % 12;
-    if (periodicidad === "Bimestral") return diff % 2 === 0;
-    if (periodicidad === "Trimestral") return diff % 3 === 0;
-    if (periodicidad === "Anual") return diff === 0;
-    return false;
-  }
-
-  // Índices de columna de Gastos Fijos / Ingresos Recurentes (esquema declarado en 21_SystemCatalog)
-  const MASTER_COLS = Object.freeze({ ACTIVO: 0, CONCEPTO: 1, CATEGORIA: 2, TIPO_FLUJO: 3, PERIODICIDAD: 5, MES_PRIMER_CARGO: 6, IMPORTE_TOTAL: 11 });
-
-  /** Suma mensualizada de Gastos Fijos / Ingresos Recurentes, filtrando por Activo y Tipo de Flujo. */
-  function sumFixedByMonth_(rows, months, tipoFlujo) {
-    return months.map(monthDate => rows.reduce((sum, row) => {
-      if (row[MASTER_COLS.ACTIVO] !== "SÍ") return sum;
-      if ((row[MASTER_COLS.TIPO_FLUJO] || "Operativo") !== tipoFlujo) return sum;
-      // Sin un año de inicio no es posible saber en qué ejercicio cae un cargo bienal.
-      // Se distribuye como equivalente mensual para no inventar un pico de tesorería.
-      if (row[MASTER_COLS.PERIODICIDAD] === "Bienal") {
-        return sum + (Number(row[MASTER_COLS.IMPORTE_TOTAL]) || 0) / 24;
-      }
-      if (!isChargeMonth_(row[MASTER_COLS.PERIODICIDAD], row[MASTER_COLS.MES_PRIMER_CARGO], monthDate)) return sum;
-      return sum + (Number(row[MASTER_COLS.IMPORTE_TOTAL]) || 0);
-    }, 0));
-  }
-
-  // Índices de columna de Equipo (esquema declarado en 21_SystemCatalog)
-  const TEAM_COLS = Object.freeze({ ACTIVO: 0, NOMBRE: 1, FECHA_ALTA: 6, FECHA_BAJA: 7, COSTE_MENSUAL: 11 });
-
-  /**
-   * Coste de nóminas computable en cada mes: alta cumplida y sin baja anterior al mes.
-   * Con fecha de baja registrada, las fechas mandan (el histórico se conserva aunque Activo sea "NO");
-   * un empleado con Activo "NO" y sin fecha de baja no computa nunca (descartado/borrador).
-   */
-  function sumTeamByMonth_(rows, months) {
-    return months.map(monthDate => {
-      const startOfMonth = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
-      const endOfMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0);
-      return rows.reduce((sum, row) => {
-        const fechaBaja = row[TEAM_COLS.FECHA_BAJA];
-        const tieneBaja = fechaBaja instanceof Date;
-        if (row[TEAM_COLS.ACTIVO] !== "SÍ" && !tieneBaja) return sum;
-        const fechaAlta = row[TEAM_COLS.FECHA_ALTA];
-        if (fechaAlta instanceof Date && fechaAlta > endOfMonth) return sum;
-        if (tieneBaja && fechaBaja < startOfMonth) return sum;
-        return sum + (Number(row[TEAM_COLS.COSTE_MENSUAL]) || 0);
-      }, 0);
-    });
-  }
-
-  // Índices de columna de Ajustes de Saldo (esquema declarado en 21_SystemCatalog)
-  const BALANCE_COLS = Object.freeze({ FECHA: 0, CATEGORIA: 2, TIPO_FLUJO: 3, CUENTA_ORIGEN: 4, CUENTA_DESTINO: 5, IMPORTE: 6 });
-
-  /**
-   * Movimientos puntuales de Ajustes de Saldo, agrupados por mes exacto y Tipo de Flujo.
-   * Los traspasos internos (origen y destino rellenos) no alteran la caja total y se excluyen.
-   */
-  function sumBalanceByMonth_(rows, months, tipoFlujo) {
-    return months.map(monthDate => rows.reduce((sum, row) => {
-      const fecha = row[BALANCE_COLS.FECHA];
-      if (!(fecha instanceof Date)) return sum;
-      if (fecha.getFullYear() !== monthDate.getFullYear() || fecha.getMonth() !== monthDate.getMonth()) return sum;
-      if ((row[BALANCE_COLS.TIPO_FLUJO] || "Operativo") !== tipoFlujo) return sum;
-      const hasValue = value => value !== "" && value != null;
-      if (hasValue(row[BALANCE_COLS.CUENTA_ORIGEN]) && hasValue(row[BALANCE_COLS.CUENTA_DESTINO])) return sum;
-      return sum + (Number(row[BALANCE_COLS.IMPORTE]) || 0);
-    }, 0));
-  }
-
-  // Índices de columna de Inventario (esquema declarado en 21_SystemCatalog)
-  const INVENTORY_COLS = Object.freeze({ FECHA_CIERRE: 0, AJUSTE: 2 });
-
-  /** Variación de existencias por mes de cierre: positiva aumenta el resultado; negativa lo reduce. */
-  function sumInventoryAdjustmentsByMonth_(rows, months) {
-    return months.map(monthDate => rows.reduce((sum, row) => {
-      const fecha = row[INVENTORY_COLS.FECHA_CIERRE];
-      if (!(fecha instanceof Date)) return sum;
-      if (fecha.getFullYear() !== monthDate.getFullYear() || fecha.getMonth() !== monthDate.getMonth()) return sum;
-      return sum + (Number(row[INVENTORY_COLS.AJUSTE]) || 0);
-    }, 0));
-  }
-
-  /** Acumula cobros/pagos reales (por Fecha de pago) y el devengo (por Fecha documento, en Base). */
-  function acumularTransacciones_(rows, monthIndexMap, esIngreso, cobrosPagos, devengo) {
-    rows.forEach(row => {
-      const fechaDoc = row[2];
-      const base = Number(row[4]) || 0;
-      const total = Number(row[6]) || 0;
-      const fechaPago = row[7];
-      const pagado = row[9];
-
-      if (pagado === "SÍ" && fechaPago instanceof Date) {
-        const idx = monthIndexMap[monthKey_(fechaPago)];
-        if (idx !== undefined) cobrosPagos[idx] += total;
-      }
-      if (fechaDoc instanceof Date) {
-        const idx = monthIndexMap[monthKey_(fechaDoc)];
-        if (idx !== undefined) devengo[idx] += esIngreso ? base : -base;
-      }
-    });
-  }
-
-  /** Proyecta los meses futuros con la media de los 3 últimos meses reales (2 pasados + actual). */
-  function proyectarFuturo_(serie) {
-    const ventana = [CURRENT_INDEX - 2, CURRENT_INDEX - 1, CURRENT_INDEX].map(i => serie[i] || 0);
-    const media = ventana.reduce((a, b) => a + b, 0) / ventana.length;
-    for (let i = CURRENT_INDEX + 1; i < TOTAL_MONTHS; i++) serie[i] = media;
-    return serie;
+  function emptySeries_(length) {
+    return new Array(length).fill(0);
   }
 
   function sumSeries_() {
     const series = Array.prototype.slice.call(arguments);
-    return new Array(TOTAL_MONTHS).fill(0).map((_, i) => series.reduce((sum, serie) => sum + (serie[i] || 0), 0));
+    const length = series.length > 0 ? series[0].length : 0;
+    return emptySeries_(length).map((_, index) =>
+      series.reduce((total, values) => total + (Number(values[index]) || 0), 0)
+    );
   }
 
-  /**
-   * PÚBLICA: Recalcula la matriz de 10 meses y la persiste en "Matriz_Cashflow".
-   * Debe llamarse antes de pintar el widget MATRIX_GRID.
-   * @param {Spreadsheet} ss Libro activo ya con las hojas del sistema aseguradas.
-   */
+  function subtractSeries_(left, right) {
+    return left.map((value, index) => (Number(value) || 0) - (Number(right[index]) || 0));
+  }
+
+  function negateSeries_(values) {
+    return values.map(value => -(Number(value) || 0));
+  }
+
+  function ratioSeries_(numerator, denominator) {
+    return numerator.map((value, index) => {
+      const divisor = Number(denominator[index]) || 0;
+      return divisor === 0 ? 0 : (Number(value) || 0) / divisor;
+    });
+  }
+
+  function readRows_(ss, sheetName, columnCount, requiredColumnIndex) {
+    const sheet = ss.getSheetByName(sheetName);
+    if (!sheet || sheet.getLastRow() < 2) return [];
+    return sheet.getRange(2, 1, sheet.getLastRow() - 1, columnCount).getValues()
+      .filter(row => requiredColumnIndex === undefined || (row[requiredColumnIndex] !== "" && row[requiredColumnIndex] != null));
+  }
+
+  function readBankBalances_(ss) {
+    const activeRows = readRows_(ss, "Bancos", 6).filter(row => row[0] === "SÍ");
+    const hasValue = value => value !== "" && value != null && Number.isFinite(Number(value));
+    return {
+      opening: activeRows.reduce((total, row) => total + (hasValue(row[4]) ? Number(row[4]) : 0), 0),
+      current: activeRows.reduce((total, row) => total + (hasValue(row[5]) ? Number(row[5]) : 0), 0),
+      activeAccounts: activeRows.length,
+      openingAccounts: activeRows.filter(row => hasValue(row[4])).length,
+      currentAccounts: activeRows.filter(row => hasValue(row[5])).length
+    };
+  }
+
+  function resolveMonthIndex_(date, monthIndex, firstMonth, lastMonth) {
+    if (!(date instanceof Date) || isNaN(date.getTime())) return -1;
+    if (date < firstMonth) return -1;
+    if (date > new Date(lastMonth.getFullYear(), lastMonth.getMonth() + 1, 0, 23, 59, 59, 999)) return -1;
+    const index = monthIndex[monthKey_(date)];
+    return index === undefined ? -1 : index;
+  }
+
+  function createTransactionBucket_(length) {
+    return {
+      invoicedBase: emptySeries_(length),
+      invoicedTax: emptySeries_(length),
+      invoicedTotal: emptySeries_(length),
+      documentCount: emptySeries_(length),
+      cashActual: emptySeries_(length),
+      pendingByDueDate: emptySeries_(length),
+      openSnapshot: emptySeries_(length),
+      overdueSnapshot: emptySeries_(length),
+      notDueSnapshot: emptySeries_(length),
+      cashForecast: emptySeries_(length)
+    };
+  }
+
+  function accumulateTransactions_(rows, timeline, today) {
+    const months = timeline.months;
+    const monthIndex = indexByMonth_(months);
+    const bucket = createTransactionBucket_(months.length);
+    const firstMonth = months[0];
+    const lastMonth = months[months.length - 1];
+    const nextMonthIndex = timeline.currentMonthIndex + 1;
+    const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+    rows.forEach(row => {
+      const documentDate = row[2];
+      const base = Number(row[4]) || 0;
+      const tax = Number(row[5]) || 0;
+      const total = Number(row[6]) || 0;
+      const paymentDate = row[7];
+      const dueDate = row[8];
+      const isPaid = row[9];
+
+      const documentIndex = resolveMonthIndex_(documentDate, monthIndex, firstMonth, lastMonth);
+      if (documentIndex !== -1) {
+        bucket.invoicedBase[documentIndex] += base;
+        bucket.invoicedTax[documentIndex] += tax;
+        bucket.invoicedTotal[documentIndex] += total;
+        bucket.documentCount[documentIndex] += 1;
+      }
+
+      if (isPaid === "SÍ" && paymentDate instanceof Date) {
+        const paymentIndex = resolveMonthIndex_(paymentDate, monthIndex, firstMonth, lastMonth);
+        if (paymentIndex !== -1 && paymentDate <= today) {
+          bucket.cashActual[paymentIndex] += total;
+        } else if (paymentIndex >= timeline.currentMonthIndex) {
+          bucket.cashForecast[paymentIndex] += total;
+        }
+      }
+
+      if (isPaid !== "NO") return;
+
+      bucket.openSnapshot[timeline.currentMonthIndex] += total;
+      const dueIndex = resolveMonthIndex_(dueDate, monthIndex, firstMonth, lastMonth);
+      if (dueIndex !== -1) bucket.pendingByDueDate[dueIndex] += total;
+      if (dueDate instanceof Date && dueDate < startOfToday) {
+        bucket.overdueSnapshot[timeline.currentMonthIndex] += total;
+      } else {
+        bucket.notDueSnapshot[timeline.currentMonthIndex] += total;
+      }
+
+      const forecastIndex = dueIndex > timeline.currentMonthIndex ? dueIndex : nextMonthIndex;
+      if (forecastIndex >= 0 && forecastIndex < months.length) {
+        bucket.cashForecast[forecastIndex] += total;
+      }
+    });
+
+    return bucket;
+  }
+
+  function isChargeMonth_(periodicity, firstChargeMonth, monthDate) {
+    if (periodicity === "Mensual") return true;
+    const firstMonthIndex = SPANISH_MONTHS.indexOf(firstChargeMonth);
+    if (firstMonthIndex === -1) return false;
+    const difference = (monthDate.getMonth() - firstMonthIndex + 12) % 12;
+    if (periodicity === "Bimestral") return difference % 2 === 0;
+    if (periodicity === "Trimestral") return difference % 3 === 0;
+    if (periodicity === "Anual") return difference === 0;
+    return false;
+  }
+
+  function sumRecurringByMonth_(rows, months, flowType) {
+    return months.map(month => rows.reduce((total, row) => {
+      if (row[MASTER_COLS.ACTIVO] !== "SÍ") return total;
+      if ((row[MASTER_COLS.TIPO_FLUJO] || "Operativo") !== flowType) return total;
+      const amount = Number(row[MASTER_COLS.IMPORTE_TOTAL]) || 0;
+      if (row[MASTER_COLS.PERIODICIDAD] === "Bienal") return total + amount / 24;
+      return isChargeMonth_(row[MASTER_COLS.PERIODICIDAD], row[MASTER_COLS.MES_PRIMER_CARGO], month)
+        ? total + amount
+        : total;
+    }, 0));
+  }
+
+  function isTeamMemberActiveInMonth_(row, month) {
+    const startOfMonth = new Date(month.getFullYear(), month.getMonth(), 1);
+    const endOfMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59, 999);
+    const startDate = row[TEAM_COLS.FECHA_ALTA];
+    const endDate = row[TEAM_COLS.FECHA_BAJA];
+    const hasEndDate = endDate instanceof Date && !isNaN(endDate.getTime());
+
+    if (row[TEAM_COLS.ACTIVO] !== "SÍ" && !hasEndDate) return false;
+    if (startDate instanceof Date && startDate > endOfMonth) return false;
+    if (hasEndDate && endDate < startOfMonth) return false;
+    return true;
+  }
+
+  function sumTeamByMonth_(rows, months, columnIndex, transform) {
+    return months.map(month => rows.reduce((total, row) => {
+      if (!isTeamMemberActiveInMonth_(row, month)) return total;
+      const rawValue = Number(row[columnIndex]) || 0;
+      return total + (transform ? transform(rawValue, row) : rawValue);
+    }, 0));
+  }
+
+  function sumBalanceAdjustments_(rows, timeline, today) {
+    const months = timeline.months;
+    const monthIndex = indexByMonth_(months);
+    const firstMonth = months[0];
+    const lastMonth = months[months.length - 1];
+    const result = {};
+
+    ["Operativo", "Inversión", "Financiación"].forEach(flowType => {
+      result[flowType] = {
+        actual: emptySeries_(months.length),
+        forecast: emptySeries_(months.length)
+      };
+    });
+    result.internalTransfers = emptySeries_(months.length);
+
+    rows.forEach(row => {
+      const date = row[BALANCE_COLS.FECHA];
+      const index = resolveMonthIndex_(date, monthIndex, firstMonth, lastMonth);
+      if (index === -1) return;
+
+      const amount = Number(row[BALANCE_COLS.IMPORTE]) || 0;
+      const hasOrigin = row[BALANCE_COLS.CUENTA_ORIGEN] !== "" && row[BALANCE_COLS.CUENTA_ORIGEN] != null;
+      const hasDestination = row[BALANCE_COLS.CUENTA_DESTINO] !== "" && row[BALANCE_COLS.CUENTA_DESTINO] != null;
+      if (hasOrigin && hasDestination) {
+        result.internalTransfers[index] += amount;
+        return;
+      }
+
+      const flowType = result[row[BALANCE_COLS.TIPO_FLUJO]]
+        ? row[BALANCE_COLS.TIPO_FLUJO]
+        : "Operativo";
+      const scenario = date <= today ? "actual" : "forecast";
+      result[flowType][scenario][index] += amount;
+    });
+
+    return result;
+  }
+
+  function buildInventorySeries_(rows, months) {
+    const monthIndex = indexByMonth_(months);
+    const firstMonth = months[0];
+    const lastMonth = months[months.length - 1];
+    const opening = emptySeries_(months.length);
+    const adjustment = emptySeries_(months.length);
+    const closing = new Array(months.length).fill(null);
+
+    const orderedRows = rows
+      .filter(row => row[INVENTORY_COLS.FECHA_CIERRE] instanceof Date)
+      .sort((left, right) => left[INVENTORY_COLS.FECHA_CIERRE] - right[INVENTORY_COLS.FECHA_CIERRE]);
+    const previousClose = orderedRows
+      .filter(row => row[INVENTORY_COLS.FECHA_CIERRE] < firstMonth)
+      .pop();
+
+    orderedRows
+      .forEach(row => {
+        const index = resolveMonthIndex_(row[INVENTORY_COLS.FECHA_CIERRE], monthIndex, firstMonth, lastMonth);
+        if (index === -1) return;
+        opening[index] = Number(row[INVENTORY_COLS.VALOR_CONTABLE]) || 0;
+        adjustment[index] += Number(row[INVENTORY_COLS.AJUSTE]) || 0;
+        closing[index] = Number(row[INVENTORY_COLS.VALOR_FINAL]) || 0;
+      });
+
+    let lastClosing = previousClose ? (Number(previousClose[INVENTORY_COLS.VALOR_FINAL]) || 0) : 0;
+    for (let index = 0; index < months.length; index++) {
+      if (closing[index] == null) {
+        opening[index] = lastClosing;
+        closing[index] = lastClosing;
+      } else {
+        lastClosing = closing[index];
+      }
+    }
+
+    return { opening, adjustment, closing };
+  }
+
+  function buildBalanceSeries_(receipts, payments, currentMonthIndex, currentBalance) {
+    const netCashflow = sumSeries_(receipts, payments);
+    const openingBalance = emptySeries_(receipts.length);
+    const closingBalance = emptySeries_(receipts.length);
+
+    closingBalance[currentMonthIndex] = currentBalance;
+    openingBalance[currentMonthIndex] = currentBalance - netCashflow[currentMonthIndex];
+
+    for (let index = currentMonthIndex - 1; index >= 0; index--) {
+      closingBalance[index] = openingBalance[index + 1];
+      openingBalance[index] = closingBalance[index] - netCashflow[index];
+    }
+    for (let index = currentMonthIndex + 1; index < receipts.length; index++) {
+      openingBalance[index] = closingBalance[index - 1];
+      closingBalance[index] = openingBalance[index] + netCashflow[index];
+    }
+
+    return { netCashflow, openingBalance, closingBalance };
+  }
+
+  function buildAnchoredBalanceSeries_(receipts, payments, anchorMonthIndex, openingBalance) {
+    const netCashflow = sumSeries_(receipts, payments);
+    const openingBalances = new Array(receipts.length).fill(null);
+    const closingBalances = new Array(receipts.length).fill(null);
+
+    if (anchorMonthIndex < 0 || anchorMonthIndex >= receipts.length) {
+      return { netCashflow, openingBalance: openingBalances, closingBalance: closingBalances };
+    }
+
+    openingBalances[anchorMonthIndex] = openingBalance;
+    closingBalances[anchorMonthIndex] = openingBalance + netCashflow[anchorMonthIndex];
+    for (let index = anchorMonthIndex + 1; index < receipts.length; index++) {
+      openingBalances[index] = closingBalances[index - 1];
+      closingBalances[index] = openingBalances[index] + netCashflow[index];
+    }
+
+    return { netCashflow, openingBalance: openingBalances, closingBalance: closingBalances };
+  }
+
+  function sumActualTransactionsBetween_(rows, startDate, endDate) {
+    return rows.reduce((total, row) => {
+      const paymentDate = row[7];
+      if (row[9] !== "SÍ" || !(paymentDate instanceof Date)) return total;
+      if (paymentDate < startDate || paymentDate > endDate) return total;
+      return total + (Number(row[6]) || 0);
+    }, 0);
+  }
+
+  function sumExternalAdjustmentsBetween_(rows, startDate, endDate) {
+    return rows.reduce((total, row) => {
+      const date = row[BALANCE_COLS.FECHA];
+      if (!(date instanceof Date) || date < startDate || date > endDate) return total;
+      const hasOrigin = row[BALANCE_COLS.CUENTA_ORIGEN] !== "" && row[BALANCE_COLS.CUENTA_ORIGEN] != null;
+      const hasDestination = row[BALANCE_COLS.CUENTA_DESTINO] !== "" && row[BALANCE_COLS.CUENTA_DESTINO] != null;
+      return hasOrigin && hasDestination ? total : total + (Number(row[BALANCE_COLS.IMPORTE]) || 0);
+    }, 0);
+  }
+
+  function pointSeries_(length, index, value) {
+    const values = new Array(length).fill(null);
+    if (index >= 0 && index < length) values[index] = value;
+    return values;
+  }
+
+  function metric_(id, group, label, scenario, criterion, unit, values, aggregation) {
+    return { id, group, label, scenario, criterion, unit, values, aggregation: aggregation || "sum" };
+  }
+
+  function aggregateMetric_(metric, currentMonthIndex) {
+    const numericValues = metric.values
+      .filter(value => value !== null && value !== "" && Number.isFinite(Number(value)))
+      .map(Number);
+    if (metric.aggregation === "ending") return numericValues[numericValues.length - 1] || 0;
+    if (metric.aggregation === "opening") return numericValues[0] || 0;
+    if (metric.aggregation === "current") return Number(metric.values[currentMonthIndex]) || 0;
+    if (metric.aggregation === "average") {
+      return numericValues.length === 0 ? 0 : numericValues.reduce((sum, value) => sum + value, 0) / numericValues.length;
+    }
+    return numericValues.reduce((sum, value) => sum + value, 0);
+  }
+
+  function buildMetrics_(ss, timeline, today) {
+    const months = timeline.months;
+    const salesRows = readRows_(ss, "Ventas", 14);
+    const refundRows = readRows_(ss, "Abonos", 14);
+    const purchaseRows = readRows_(ss, "Compras", 14);
+    const expenseRows = readRows_(ss, "Gastos", 14);
+    const sales = accumulateTransactions_(salesRows, timeline, today);
+    const refunds = accumulateTransactions_(refundRows, timeline, today);
+    const purchases = accumulateTransactions_(purchaseRows, timeline, today);
+    const expenses = accumulateTransactions_(expenseRows, timeline, today);
+    const fixedRows = readRows_(ss, "Gastos Fijos", 15, MASTER_COLS.CONCEPTO);
+    const recurringRows = readRows_(ss, "Ingresos Recurentes", 15, MASTER_COLS.CONCEPTO);
+    const teamRows = readRows_(ss, "Equipo", 16, 1);
+    const balanceRows = readRows_(ss, "Ajustes de Saldo", 8, BALANCE_COLS.FECHA);
+    const inventoryRows = readRows_(ss, "Inventario", 6, INVENTORY_COLS.FECHA_CIERRE);
+
+    const netRevenueBase = sumSeries_(sales.invoicedBase, refunds.invoicedBase);
+    const netRevenueTax = sumSeries_(sales.invoicedTax, refunds.invoicedTax);
+    const netRevenueTotal = sumSeries_(sales.invoicedTotal, refunds.invoicedTotal);
+    const operatingCostsBase = sumSeries_(purchases.invoicedBase, expenses.invoicedBase);
+    const operatingCostsTax = sumSeries_(purchases.invoicedTax, expenses.invoicedTax);
+    const operatingCostsTotal = sumSeries_(purchases.invoicedTotal, expenses.invoicedTotal);
+
+    const recurringOperating = sumRecurringByMonth_(recurringRows, months, "Operativo");
+    const recurringInvesting = sumRecurringByMonth_(recurringRows, months, "Inversión");
+    const recurringFinancing = sumRecurringByMonth_(recurringRows, months, "Financiación");
+    const recurringTotal = sumSeries_(recurringOperating, recurringInvesting, recurringFinancing);
+    const fixedOperating = sumRecurringByMonth_(fixedRows, months, "Operativo");
+    const fixedInvesting = sumRecurringByMonth_(fixedRows, months, "Inversión");
+    const fixedFinancing = sumRecurringByMonth_(fixedRows, months, "Financiación");
+    const fixedTotal = sumSeries_(fixedOperating, fixedInvesting, fixedFinancing);
+
+    const payrollGross = sumTeamByMonth_(teamRows, months, TEAM_COLS.BRUTO_MENSUAL);
+    const payrollSocialSecurity = sumTeamByMonth_(teamRows, months, TEAM_COLS.BRUTO_MENSUAL, (gross, row) => gross * (Number(row[TEAM_COLS.SS_EMPRESA]) || 0));
+    const payrollNet = sumTeamByMonth_(teamRows, months, TEAM_COLS.NETO_MENSUAL);
+    const payrollCost = sumTeamByMonth_(teamRows, months, TEAM_COLS.COSTE_MENSUAL);
+    const terminationProvision = sumTeamByMonth_(teamRows, months, TEAM_COLS.PROVISION_DESPIDO);
+    const activeEmployees = sumTeamByMonth_(teamRows, months, TEAM_COLS.ACTIVO, () => 1);
+    const fullTimeEquivalent = sumTeamByMonth_(teamRows, months, TEAM_COLS.HORAS_SEMANALES, hours => hours / 40);
+
+    const inventory = buildInventorySeries_(inventoryRows, months);
+    const balance = sumBalanceAdjustments_(balanceRows, timeline, today);
+    const balanceActual = sumSeries_(balance.Operativo.actual, balance.Inversión.actual, balance.Financiación.actual);
+    const balanceForecast = sumSeries_(balance.Operativo.forecast, balance.Inversión.forecast, balance.Financiación.forecast);
+
+    const collectionsActual = sumSeries_(sales.cashActual, refunds.cashActual);
+    const paymentsActual = negateSeries_(sumSeries_(purchases.cashActual, expenses.cashActual));
+    const receivablesForecast = sumSeries_(sales.cashForecast, refunds.cashForecast);
+    const payablesForecast = sumSeries_(purchases.cashForecast, expenses.cashForecast);
+    const receivablesOpen = sumSeries_(sales.pendingByDueDate, refunds.pendingByDueDate);
+    const payablesOpen = sumSeries_(purchases.pendingByDueDate, expenses.pendingByDueDate);
+    const receivablesSnapshot = sumSeries_(sales.openSnapshot, refunds.openSnapshot);
+    const payablesSnapshot = sumSeries_(purchases.openSnapshot, expenses.openSnapshot);
+    const receivablesOverdue = sumSeries_(sales.overdueSnapshot, refunds.overdueSnapshot);
+    const payablesOverdue = sumSeries_(purchases.overdueSnapshot, expenses.overdueSnapshot);
+    const receivablesNotDue = sumSeries_(sales.notDueSnapshot, refunds.notDueSnapshot);
+    const payablesNotDue = sumSeries_(purchases.notDueSnapshot, expenses.notDueSnapshot);
+
+    const cashReceipts = emptySeries_(months.length);
+    const cashPayments = emptySeries_(months.length);
+    for (let index = 0; index < months.length; index++) {
+      const isForecast = index > timeline.currentMonthIndex;
+      const adjustment = isForecast ? balanceForecast[index] : balanceActual[index];
+      cashReceipts[index] = (isForecast ? receivablesForecast[index] + recurringTotal[index] : collectionsActual[index]) + Math.max(0, adjustment);
+      cashPayments[index] = -((isForecast ? payablesForecast[index] + fixedTotal[index] + payrollCost[index] : -paymentsActual[index]) + Math.max(0, -adjustment));
+    }
+
+    const bankBalances = readBankBalances_(ss);
+    const openingDate = parseDateValue_(SettingsReader.get("cash_opening_date", ""));
+    const currentBalanceDate = parseDateValue_(SettingsReader.get("cash_current_balance_date", ""));
+    const firstMonth = months[0];
+    const openingMonthIndex = openingDate
+      ? months.findIndex(month => monthKey_(month) === monthKey_(openingDate))
+      : -1;
+    const openingConfigured = bankBalances.activeAccounts > 0 &&
+      bankBalances.openingAccounts === bankBalances.activeAccounts &&
+      openingDate instanceof Date &&
+      openingDate.getDate() === 1 &&
+      openingDate >= firstMonth &&
+      openingDate <= today;
+    const currentBalanceConfigured = bankBalances.activeAccounts > 0 &&
+      bankBalances.currentAccounts === bankBalances.activeAccounts &&
+      currentBalanceDate instanceof Date &&
+      currentBalanceDate >= firstMonth &&
+      currentBalanceDate <= today;
+    const reconciliationReady = openingConfigured &&
+      currentBalanceConfigured &&
+      currentBalanceDate >= openingDate;
+    const balances = buildAnchoredBalanceSeries_(
+      cashReceipts,
+      cashPayments,
+      openingConfigured ? openingMonthIndex : -1,
+      openingConfigured ? bankBalances.opening : 0
+    );
+
+    let theoreticalAtCurrentDate = 0;
+    let reconciliationDifference = 0;
+    if (reconciliationReady) {
+      theoreticalAtCurrentDate = bankBalances.opening +
+        sumActualTransactionsBetween_(salesRows, openingDate, currentBalanceDate) +
+        sumActualTransactionsBetween_(refundRows, openingDate, currentBalanceDate) -
+        sumActualTransactionsBetween_(purchaseRows, openingDate, currentBalanceDate) -
+        sumActualTransactionsBetween_(expenseRows, openingDate, currentBalanceDate) +
+        sumExternalAdjustmentsBetween_(balanceRows, openingDate, currentBalanceDate);
+      reconciliationDifference = bankBalances.current - theoreticalAtCurrentDate;
+    }
+    const currentBalanceMonthIndex = currentBalanceDate
+      ? months.findIndex(month => monthKey_(month) === monthKey_(currentBalanceDate))
+      : timeline.currentMonthIndex;
+    const operatingCashflow = emptySeries_(months.length);
+    const investingCashflow = emptySeries_(months.length);
+    const financingCashflow = emptySeries_(months.length);
+    for (let index = 0; index < months.length; index++) {
+      if (index <= timeline.currentMonthIndex) {
+        operatingCashflow[index] = collectionsActual[index] + paymentsActual[index] + balance.Operativo.actual[index];
+        investingCashflow[index] = balance.Inversión.actual[index];
+        financingCashflow[index] = balance.Financiación.actual[index];
+      } else {
+        operatingCashflow[index] = receivablesForecast[index] - payablesForecast[index] +
+          recurringOperating[index] - fixedOperating[index] - payrollCost[index] + balance.Operativo.forecast[index];
+        investingCashflow[index] = recurringInvesting[index] - fixedInvesting[index] + balance.Inversión.forecast[index];
+        financingCashflow[index] = recurringFinancing[index] - fixedFinancing[index] + balance.Financiación.forecast[index];
+      }
+    }
+    const freeCashflow = sumSeries_(operatingCashflow, investingCashflow);
+    const documentOperatingResult = sumSeries_(netRevenueBase, negateSeries_(operatingCostsBase), inventory.adjustment);
+    const plannedRecurringResult = sumSeries_(recurringOperating, negateSeries_(fixedOperating), negateSeries_(payrollCost));
+    const operatingResult = documentOperatingResult.map((value, index) =>
+      index <= timeline.currentMonthIndex ? value : plannedRecurringResult[index]
+    );
+    const operatingRevenue = netRevenueBase.map((value, index) =>
+      index <= timeline.currentMonthIndex ? value : recurringOperating[index]
+    );
+    const operatingMargin = ratioSeries_(operatingResult, operatingRevenue);
+    const ivaNet = subtractSeries_(netRevenueTax, operatingCostsTax);
+
+    return [
+      metric_("SALES_INVOICED_BASE", "Facturación", "Ventas facturadas (base)", "Real", "Fecha documento", "currency", sales.invoicedBase),
+      metric_("SALES_INVOICED_TAX", "Facturación", "IVA repercutido en ventas", "Real", "Fecha documento", "currency", sales.invoicedTax),
+      metric_("SALES_INVOICED_TOTAL", "Facturación", "Ventas facturadas (total)", "Real", "Fecha documento", "currency", sales.invoicedTotal),
+      metric_("REFUNDS_INVOICED_BASE", "Facturación", "Abonos emitidos (base)", "Real", "Fecha documento", "currency", refunds.invoicedBase),
+      metric_("NET_REVENUE_BASE", "Facturación", "Facturación neta (base)", "Real", "Fecha documento", "currency", netRevenueBase),
+      metric_("NET_REVENUE_TOTAL", "Facturación", "Facturación neta (total)", "Real", "Fecha documento", "currency", netRevenueTotal),
+      metric_("SALES_DOCUMENT_COUNT", "Facturación", "Número de facturas de venta", "Real", "Fecha documento", "number", sales.documentCount),
+      metric_("REFUND_DOCUMENT_COUNT", "Facturación", "Número de abonos", "Real", "Fecha documento", "number", refunds.documentCount),
+      metric_("AVERAGE_SALE_INVOICE", "Facturación", "Factura media de venta", "Real", "Fecha documento", "currency", ratioSeries_(sales.invoicedTotal, sales.documentCount), "average"),
+
+      metric_("PURCHASES_INVOICED_BASE", "Compras y Gastos", "Facturas de compra (base)", "Real", "Fecha documento", "currency", purchases.invoicedBase),
+      metric_("PURCHASES_INVOICED_TAX", "Compras y Gastos", "IVA de compras", "Real", "Fecha documento", "currency", purchases.invoicedTax),
+      metric_("PURCHASES_INVOICED_TOTAL", "Compras y Gastos", "Facturas de compra (total)", "Real", "Fecha documento", "currency", purchases.invoicedTotal),
+      metric_("EXPENSES_INVOICED_BASE", "Compras y Gastos", "Gastos contabilizados (base)", "Real", "Fecha documento", "currency", expenses.invoicedBase),
+      metric_("EXPENSES_INVOICED_TAX", "Compras y Gastos", "IVA de gastos", "Real", "Fecha documento", "currency", expenses.invoicedTax),
+      metric_("EXPENSES_INVOICED_TOTAL", "Compras y Gastos", "Gastos contabilizados (total)", "Real", "Fecha documento", "currency", expenses.invoicedTotal),
+      metric_("OPERATING_COSTS_BASE", "Compras y Gastos", "Compras y gastos (base)", "Real", "Fecha documento", "currency", operatingCostsBase),
+      metric_("OPERATING_COSTS_TOTAL", "Compras y Gastos", "Compras y gastos (total)", "Real", "Fecha documento", "currency", operatingCostsTotal),
+      metric_("PURCHASE_DOCUMENT_COUNT", "Compras y Gastos", "Número de facturas de compra", "Real", "Fecha documento", "number", purchases.documentCount),
+      metric_("EXPENSE_DOCUMENT_COUNT", "Compras y Gastos", "Número de documentos de gasto", "Real", "Fecha documento", "number", expenses.documentCount),
+
+      metric_("COLLECTIONS_ACTUAL", "Tesorería Real", "Cobros realizados", "Real", "Fecha pago", "currency", collectionsActual),
+      metric_("PURCHASE_PAYMENTS_ACTUAL", "Tesorería Real", "Pagos de compras realizados", "Real", "Fecha pago", "currency", negateSeries_(purchases.cashActual)),
+      metric_("EXPENSE_PAYMENTS_ACTUAL", "Tesorería Real", "Pagos de gastos realizados", "Real", "Fecha pago", "currency", negateSeries_(expenses.cashActual)),
+      metric_("PAYMENTS_ACTUAL", "Tesorería Real", "Pagos realizados", "Real", "Fecha pago", "currency", paymentsActual),
+      metric_("NET_CASHFLOW_ACTUAL", "Tesorería Real", "Flujo neto realizado", "Real", "Fecha pago", "currency", sumSeries_(collectionsActual, paymentsActual)),
+
+      metric_("RECEIVABLES_OPEN", "Capital Circulante", "Pendiente total de cobro", "Pendiente", "Situación actual", "currency", receivablesSnapshot, "current"),
+      metric_("RECEIVABLES_DUE", "Capital Circulante", "Pendiente de cobro por vencimiento", "Pendiente", "Fecha vencimiento", "currency", receivablesOpen),
+      metric_("RECEIVABLES_OVERDUE", "Capital Circulante", "Pendiente de cobro vencido", "Pendiente", "Fecha vencimiento", "currency", receivablesOverdue, "current"),
+      metric_("RECEIVABLES_NOT_DUE", "Capital Circulante", "Pendiente de cobro no vencido", "Pendiente", "Situación actual", "currency", receivablesNotDue, "current"),
+      metric_("PAYABLES_OPEN", "Capital Circulante", "Pendiente total de pago", "Pendiente", "Situación actual", "currency", negateSeries_(payablesSnapshot), "current"),
+      metric_("PAYABLES_DUE", "Capital Circulante", "Pendiente de pago por vencimiento", "Pendiente", "Fecha vencimiento", "currency", negateSeries_(payablesOpen)),
+      metric_("PAYABLES_OVERDUE", "Capital Circulante", "Pendiente de pago vencido", "Pendiente", "Fecha vencimiento", "currency", negateSeries_(payablesOverdue), "current"),
+      metric_("PAYABLES_NOT_DUE", "Capital Circulante", "Pendiente de pago no vencido", "Pendiente", "Situación actual", "currency", negateSeries_(payablesNotDue), "current"),
+
+      metric_("RECURRING_INCOME_OPERATING", "Planificación Recurrente", "Ingresos recurrentes operativos", "Planificado", "Calendario recurrente", "currency", recurringOperating),
+      metric_("RECURRING_INCOME_INVESTING", "Planificación Recurrente", "Ingresos recurrentes de inversión", "Planificado", "Calendario recurrente", "currency", recurringInvesting),
+      metric_("RECURRING_INCOME_FINANCING", "Planificación Recurrente", "Ingresos recurrentes de financiación", "Planificado", "Calendario recurrente", "currency", recurringFinancing),
+      metric_("RECURRING_INCOME_TOTAL", "Planificación Recurrente", "Ingresos recurrentes totales", "Planificado", "Calendario recurrente", "currency", recurringTotal),
+      metric_("FIXED_EXPENSE_OPERATING", "Planificación Recurrente", "Gastos fijos operativos", "Planificado", "Calendario recurrente", "currency", negateSeries_(fixedOperating)),
+      metric_("FIXED_EXPENSE_INVESTING", "Planificación Recurrente", "Gastos fijos de inversión", "Planificado", "Calendario recurrente", "currency", negateSeries_(fixedInvesting)),
+      metric_("FIXED_EXPENSE_FINANCING", "Planificación Recurrente", "Gastos fijos de financiación", "Planificado", "Calendario recurrente", "currency", negateSeries_(fixedFinancing)),
+      metric_("FIXED_EXPENSE_TOTAL", "Planificación Recurrente", "Gastos fijos totales", "Planificado", "Calendario recurrente", "currency", negateSeries_(fixedTotal)),
+
+      metric_("PAYROLL_GROSS", "Personal", "Salario bruto", "Planificado", "Vigencia contractual", "currency", negateSeries_(payrollGross)),
+      metric_("PAYROLL_SOCIAL_SECURITY", "Personal", "Seguridad Social empresa", "Planificado", "Vigencia contractual", "currency", negateSeries_(payrollSocialSecurity)),
+      metric_("PAYROLL_NET", "Personal", "Nómina neta", "Planificado", "Vigencia contractual", "currency", negateSeries_(payrollNet)),
+      metric_("PAYROLL_TOTAL_COST", "Personal", "Coste empresarial total", "Planificado", "Vigencia contractual", "currency", negateSeries_(payrollCost)),
+      metric_("TERMINATION_PROVISION", "Personal", "Provisión por despido", "Planificado", "Vigencia contractual", "currency", negateSeries_(terminationProvision)),
+      metric_("ACTIVE_EMPLOYEES", "Personal", "Personas activas", "Planificado", "Vigencia contractual", "number", activeEmployees, "average"),
+      metric_("FULL_TIME_EQUIVALENT", "Personal", "Plantilla equivalente a jornada completa", "Planificado", "Vigencia contractual", "number", fullTimeEquivalent, "average"),
+
+      metric_("INVENTORY_OPENING", "Inventario", "Inventario inicial", "Real", "Fecha cierre", "currency", inventory.opening, "opening"),
+      metric_("INVENTORY_ADJUSTMENT", "Inventario", "Variación de existencias", "Real", "Fecha cierre", "currency", inventory.adjustment),
+      metric_("INVENTORY_CLOSING", "Inventario", "Inventario final", "Real", "Fecha cierre", "currency", inventory.closing, "ending"),
+
+      metric_("BALANCE_OPERATING_ACTUAL", "Ajustes de Saldo", "Ajustes operativos realizados", "Real", "Fecha movimiento", "currency", balance.Operativo.actual),
+      metric_("BALANCE_INVESTING_ACTUAL", "Ajustes de Saldo", "Ajustes de inversión realizados", "Real", "Fecha movimiento", "currency", balance.Inversión.actual),
+      metric_("BALANCE_FINANCING_ACTUAL", "Ajustes de Saldo", "Ajustes de financiación realizados", "Real", "Fecha movimiento", "currency", balance.Financiación.actual),
+      metric_("BALANCE_FORECAST", "Ajustes de Saldo", "Ajustes externos previstos", "Previsto", "Fecha movimiento", "currency", balanceForecast),
+      metric_("INTERNAL_TRANSFERS", "Ajustes de Saldo", "Traspasos internos informativos", "Informativo", "Fecha movimiento", "currency", balance.internalTransfers),
+
+      metric_("BANK_OPENING_BALANCE", "Conciliación Bancaria", "Saldo inicial declarado", "Declarado", "Fecha saldo inicial", "currency", pointSeries_(months.length, openingMonthIndex, bankBalances.opening), "opening"),
+      metric_("BANK_OPENING_COMPLETENESS", "Conciliación Bancaria", "Cuentas con saldo inicial completo", "Control", "Fecha saldo inicial", "percentage", pointSeries_(months.length, timeline.currentMonthIndex, openingConfigured ? 1 : 0), "current"),
+      metric_("BANK_CURRENT_BALANCE", "Conciliación Bancaria", "Saldo actual declarado", "Declarado", "Fecha saldo actual", "currency", pointSeries_(months.length, currentBalanceMonthIndex, bankBalances.current)),
+      metric_("BANK_CURRENT_COMPLETENESS", "Conciliación Bancaria", "Cuentas con saldo actual completo", "Control", "Fecha saldo actual", "percentage", pointSeries_(months.length, timeline.currentMonthIndex, currentBalanceConfigured ? 1 : 0), "current"),
+      metric_("BANK_RECONCILIATION_READY", "Conciliación Bancaria", "Conciliación disponible", "Control", "Fechas y saldos completos", "percentage", pointSeries_(months.length, timeline.currentMonthIndex, reconciliationReady ? 1 : 0), "current"),
+      metric_("BANK_THEORETICAL_AT_RECONCILIATION", "Conciliación Bancaria", "Saldo teórico en fecha de conciliación", "Calculado", "Desde saldo inicial", "currency", pointSeries_(months.length, currentBalanceMonthIndex, theoreticalAtCurrentDate)),
+      metric_("BANK_RECONCILIATION_DIFFERENCE", "Conciliación Bancaria", "Descuadre bancario", "Control", "Fecha saldo actual", "currency", pointSeries_(months.length, currentBalanceMonthIndex, reconciliationDifference)),
+
+      metric_("RECEIVABLES_FORECAST", "Previsión de Caja", "Cobros pendientes previstos", "Previsto", "Fecha vencimiento", "currency", receivablesForecast),
+      metric_("PAYABLES_FORECAST", "Previsión de Caja", "Pagos pendientes previstos", "Previsto", "Fecha vencimiento", "currency", negateSeries_(payablesForecast)),
+      metric_("MATRIX_COBROS", "Previsión de Caja", "Cobros reales / previstos", "Combinado", "Pago o previsión", "currency", cashReceipts),
+      metric_("MATRIX_PAGOS", "Previsión de Caja", "Pagos reales / previstos", "Combinado", "Pago o previsión", "currency", cashPayments),
+      metric_("MATRIX_FLUJO_NETO", "Previsión de Caja", "Variación mensual de caja", "Combinado", "Pago o previsión", "currency", balances.netCashflow),
+      metric_("MATRIX_SALDO_ANTERIOR", "Previsión de Caja", "Saldo acumulado anterior", "Combinado", "Arrastre mensual", "currency", balances.openingBalance, "opening"),
+      metric_("MATRIX_SALDO", "Previsión de Caja", "Saldo acumulado final", "Combinado", "Arrastre mensual", "currency", balances.closingBalance, "ending"),
+      metric_("CASHFLOW_OPERATING", "Flujo por Actividad", "Flujo de caja operativo", "Combinado", "Real o previsión", "currency", operatingCashflow),
+      metric_("CASHFLOW_INVESTING", "Flujo por Actividad", "Flujo de caja de inversión", "Combinado", "Real o previsión", "currency", investingCashflow),
+      metric_("CASHFLOW_FINANCING", "Flujo por Actividad", "Flujo de caja de financiación", "Combinado", "Real o previsión", "currency", financingCashflow),
+      metric_("FREE_CASHFLOW", "Flujo por Actividad", "Flujo de caja libre", "Combinado", "Real o previsión", "currency", freeCashflow),
+
+      metric_("IVA_NET_MONTH", "Fiscalidad", "Saldo neto de IVA", "Real", "Fecha documento", "currency", ivaNet),
+      metric_("DOCUMENT_OPERATING_RESULT", "Rentabilidad", "Resultado de documentos", "Real", "Devengo", "currency", documentOperatingResult),
+      metric_("PLANNED_RECURRING_RESULT", "Rentabilidad", "Resultado recurrente planificado", "Planificado", "Calendario recurrente", "currency", plannedRecurringResult),
+      metric_("OPERATING_RESULT", "Rentabilidad", "Resultado operativo real / proyectado", "Combinado", "Devengo o planificación", "currency", operatingResult),
+      metric_("OPERATING_MARGIN", "Rentabilidad", "Margen operativo real / proyectado", "Combinado", "Devengo o planificación", "percentage", operatingMargin, "average")
+    ];
+  }
+
+  function ensureSheetSize_(sheet, rowCount, columnCount) {
+    if (sheet.getMaxRows() < rowCount) {
+      sheet.insertRowsAfter(sheet.getMaxRows(), rowCount - sheet.getMaxRows());
+    }
+    if (sheet.getMaxColumns() < columnCount) {
+      sheet.insertColumnsAfter(sheet.getMaxColumns(), columnCount - sheet.getMaxColumns());
+    }
+  }
+
+  function writeMatrix_(sheet, timeline, metrics, generatedAt) {
+    const monthHeaders = timeline.months.map(month => new Date(month.getFullYear(), month.getMonth(), 1));
+    const headers = METADATA_HEADERS.concat(monthHeaders, ["Total", "Promedio Mensual"]);
+    const rows = metrics.map(metric => {
+      const total = aggregateMetric_(metric, timeline.currentMonthIndex);
+      const valuesForAverage = metric.values
+        .filter(value => value !== null && value !== "" && Number.isFinite(Number(value)))
+        .map(Number);
+      const average = metric.aggregation === "current"
+        ? total
+        : valuesForAverage.length === 0
+          ? 0
+          : valuesForAverage.reduce((sum, value) => sum + value, 0) / valuesForAverage.length;
+      return [
+        metric.id,
+        metric.group,
+        metric.label,
+        metric.scenario,
+        metric.criterion,
+        metric.unit
+      ].concat(metric.values, [total, average]);
+    });
+
+    ensureSheetSize_(sheet, rows.length + 3, headers.length);
+    sheet.clear();
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
+    sheet.getRange(rows.length + 3, 1, 1, 6).setValues([[
+      "MATRIX_METADATA",
+      "Sistema",
+      `Generada: ${generatedAt.toISOString()}`,
+      `Histórico: ${timeline.historicalMonths} meses`,
+      `Previsión: ${timeline.forecastMonths} meses`,
+      "v2"
+    ]]);
+
+    sheet.setFrozenRows(1);
+    sheet.setFrozenColumns(METADATA_HEADERS.length);
+    sheet.getRange(1, 1, 1, headers.length)
+      .setBackground("#1f4e78")
+      .setFontColor("#ffffff")
+      .setFontWeight("bold");
+    sheet.getRange(1, METADATA_HEADERS.length + 1, 1, timeline.months.length).setNumberFormat("mmm-yy");
+    sheet.getRange(2, METADATA_HEADERS.length + 1, rows.length, timeline.months.length + 2).setNumberFormat("#,##0.00");
+
+    metrics.forEach((metric, index) => {
+      if (metric.unit === "percentage") {
+        sheet.getRange(index + 2, METADATA_HEADERS.length + 1, 1, timeline.months.length + 2).setNumberFormat("0.00%");
+      } else if (metric.unit === "currency") {
+        sheet.getRange(index + 2, METADATA_HEADERS.length + 1, 1, timeline.months.length + 2).setNumberFormat("#,##0.00 €");
+      } else if (metric.unit === "number") {
+        sheet.getRange(index + 2, METADATA_HEADERS.length + 1, 1, timeline.months.length + 2).setNumberFormat("#,##0.00");
+      }
+    });
+
+    sheet.autoResizeColumns(1, METADATA_HEADERS.length);
+    sheet.setColumnWidths(METADATA_HEADERS.length + 1, timeline.months.length + 2, 85);
+  }
+
   function build(ss) {
     const sheet = ss.getSheetByName("Matriz_Cashflow");
-    if (!sheet) return;
+    if (!sheet) throw new Error("No existe la hoja Matriz_Cashflow.");
 
-    // Autocuración: instalaciones previas a esta versión solo reservaban 3 columnas para esta hoja.
-    const requiredColumns = TOTAL_MONTHS + 1;
-    if (sheet.getMaxColumns() < requiredColumns) sheet.insertColumnsAfter(sheet.getMaxColumns(), requiredColumns - sheet.getMaxColumns());
-
-    const months = buildMonthWindow_();
-    const monthIndexMap = indexByMonth_(months);
-
-    // --- Transacciones reales (Ventas/Abonos/Compras/Gastos) ---
-    const cobrosReal = new Array(TOTAL_MONTHS).fill(0);
-    const pagosReal = new Array(TOTAL_MONTHS).fill(0);
-    const devengo = new Array(TOTAL_MONTHS).fill(0);
-
-    acumularTransacciones_(readTransactionRows_(ss, "Ventas"), monthIndexMap, true, cobrosReal, devengo);
-    acumularTransacciones_(readTransactionRows_(ss, "Abonos"), monthIndexMap, true, cobrosReal, devengo);
-    acumularTransacciones_(readTransactionRows_(ss, "Compras"), monthIndexMap, false, pagosReal, devengo);
-    acumularTransacciones_(readTransactionRows_(ss, "Gastos"), monthIndexMap, false, pagosReal, devengo);
-
-    proyectarFuturo_(cobrosReal);
-    proyectarFuturo_(pagosReal);
-    proyectarFuturo_(devengo);
-
-    // --- Recurrentes (Gastos Fijos / Ingresos Recurentes), mensualizados por su ciclo real ---
-    const fixedExpensesRows = readMasterRows_(ss, "Gastos Fijos", 15, 1);
-    const recurringIncomeRows = readMasterRows_(ss, "Ingresos Recurentes", 15, 1);
-    const teamRows = readMasterRows_(ss, "Equipo", 16, 1);
-    const balanceRows = readMasterRows_(ss, "Ajustes de Saldo", 8, 1);
-    const inventoryRows = readMasterRows_(ss, "Inventario", 6, 0);
-
-    const gastosFijosOp = sumFixedByMonth_(fixedExpensesRows, months, "Operativo");
-    const gastosFijosInv = sumFixedByMonth_(fixedExpensesRows, months, "Inversión");
-    const gastosFijosFin = sumFixedByMonth_(fixedExpensesRows, months, "Financiación");
-    const ingresosFijosOp = sumFixedByMonth_(recurringIncomeRows, months, "Operativo");
-    const ingresosFijosInv = sumFixedByMonth_(recurringIncomeRows, months, "Inversión");
-    const ingresosFijosFin = sumFixedByMonth_(recurringIncomeRows, months, "Financiación");
-    const nominas = sumTeamByMonth_(teamRows, months);
-    const balanceOp = sumBalanceByMonth_(balanceRows, months, "Operativo");
-    const balanceInv = sumBalanceByMonth_(balanceRows, months, "Inversión");
-    const balanceFin = sumBalanceByMonth_(balanceRows, months, "Financiación");
-    const inventoryAdjustments = sumInventoryAdjustmentsByMonth_(inventoryRows, months);
-
-    // --- Flujo por actividad (FCO / FCI / FCF / FCL) ---
-    const fco = sumSeries_(cobrosReal, ingresosFijosOp, balanceOp).map((value, i) => value - pagosReal[i] - gastosFijosOp[i] - nominas[i]);
-    const fci = sumSeries_(ingresosFijosInv, balanceInv).map((value, i) => value - gastosFijosInv[i]);
-    const fcf = sumSeries_(ingresosFijosFin, balanceFin).map((value, i) => value - gastosFijosFin[i]);
-    const fcl = fco.map((value, i) => value + fci[i]);
-    const netoTotal = sumSeries_(fco, fci, fcf);
-
-    // --- Cobros/pagos completos y beneficio por devengo ---
-    // Los flujos de inversión y financiación afectan a caja, pero no al resultado operativo.
-    const recurringIncomeTotal = sumSeries_(ingresosFijosOp, ingresosFijosInv, ingresosFijosFin);
-    const fixedExpenseTotal = sumSeries_(gastosFijosOp, gastosFijosInv, gastosFijosFin);
-    const balanceTotal = sumSeries_(balanceOp, balanceInv, balanceFin);
-    const cobrosTotales = cobrosReal.map((value, i) => value + recurringIncomeTotal[i] + Math.max(0, balanceTotal[i]));
-    const pagosTotales = pagosReal.map((value, i) => value + fixedExpenseTotal[i] + nominas[i] + Math.max(0, -balanceTotal[i]));
-    const beneficio = devengo.map((value, i) => value + ingresosFijosOp[i] - gastosFijosOp[i] - nominas[i] + inventoryAdjustments[i]);
-
-    // --- Saldo acumulado: ancla en el saldo bancario real del mes en curso ---
-    const saldo = new Array(TOTAL_MONTHS).fill(0);
-    saldo[CURRENT_INDEX] = readBankTotal_(ss);
-    for (let i = CURRENT_INDEX - 1; i >= 0; i--) saldo[i] = saldo[i + 1] - netoTotal[i + 1];
-    for (let i = CURRENT_INDEX + 1; i < TOTAL_MONTHS; i++) saldo[i] = saldo[i - 1] + netoTotal[i];
-
-    const matrixRows = [
-      ["MATRIX_COBROS"].concat(cobrosTotales),
-      ["MATRIX_PAGOS"].concat(pagosTotales),
-      ["MATRIX_FLUJO_NETO"].concat(netoTotal),
-      ["MATRIX_SALDO"].concat(saldo),
-      ["MATRIX_BENEFICIO"].concat(beneficio),
-      ["MATRIX_FCO"].concat(fco),
-      ["MATRIX_FCI"].concat(fci),
-      ["MATRIX_FCF"].concat(fcf),
-      ["MATRIX_FCL"].concat(fcl)
-    ];
-
-    sheet.clearContents();
-    sheet.getRange(1, 1, matrixRows.length, TOTAL_MONTHS + 1).setValues(matrixRows);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+    const timeline = buildTimeline_(
+      today,
+      SettingsReader.get("company_creation_date"),
+      SettingsReader.get("sync_history_months", MIN_HISTORY_MONTHS),
+      SettingsReader.get("forecast_horizon", 365)
+    );
+    const metrics = buildMetrics_(ss, timeline, today);
+    writeMatrix_(sheet, timeline, metrics, now);
   }
-
-  // --------------------------------------------------------------------------
-  // CLASIFICADOR AUTOMÁTICO DE "TIPO DE FLUJO" (Gastos Fijos / Ingresos Recurentes)
-  // Solo rellena filas que estén en blanco: nunca pisa una clasificación manual.
-  // --------------------------------------------------------------------------
 
   const FLOW_KEYWORDS = Object.freeze({
     "Financiación": ["prestamo", "credito", "leasing", "renting", "hipoteca", "cuota financ", "interes", "amortizacion prestamo", "capital", "aportacion", "socio", "dividendo", "linea de credito", "poliza de credito"],
     "Inversión": ["inversion", "activo fijo", "inmovilizado", "maquinaria", "mobiliario", "vehiculo", "reforma", "obra", "adquisicion", "equipo informatico", "hardware", "licencia perpetua"]
   });
 
-  /** Quita tildes y pasa a minúsculas para comparar texto de forma robusta. */
   function normalizeText_(text) {
     return String(text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   }
 
-  function inferFlowType_(concepto, categoria) {
-    const text = normalizeText_(concepto) + " " + normalizeText_(categoria);
-    const tieneAlguna = (tipo) => FLOW_KEYWORDS[tipo].some(keyword => text.indexOf(keyword) !== -1);
-    if (tieneAlguna("Financiación")) return "Financiación";
-    if (tieneAlguna("Inversión")) return "Inversión";
+  function inferFlowType_(concept, category) {
+    const text = normalizeText_(concept) + " " + normalizeText_(category);
+    const includesKeyword = type => FLOW_KEYWORDS[type].some(keyword => text.indexOf(keyword) !== -1);
+    if (includesKeyword("Financiación")) return "Financiación";
+    if (includesKeyword("Inversión")) return "Inversión";
     return "Operativo";
   }
 
@@ -303,25 +770,19 @@ const CashflowMatrix = (function () {
     let updated = 0;
 
     values.forEach(row => {
-      const concepto = row[MASTER_COLS.CONCEPTO];
-      if (concepto === "" || concepto == null) return;
-      if (row[MASTER_COLS.TIPO_FLUJO] !== "" && row[MASTER_COLS.TIPO_FLUJO] != null) return; // Ya clasificada manualmente: se respeta.
-      const inferido = inferFlowType_(concepto, row[MASTER_COLS.CATEGORIA]);
-      row[MASTER_COLS.TIPO_FLUJO] = inferido;
+      const concept = row[MASTER_COLS.CONCEPTO];
+      if (concept === "" || concept == null) return;
+      if (row[MASTER_COLS.TIPO_FLUJO] !== "" && row[MASTER_COLS.TIPO_FLUJO] != null) return;
+      const inferred = inferFlowType_(concept, row[MASTER_COLS.CATEGORIA]);
+      row[MASTER_COLS.TIPO_FLUJO] = inferred;
       updated++;
-      details.push(`${concepto} → ${inferido}`);
+      details.push(`${concept} → ${inferred}`);
     });
 
     if (updated > 0) range.setValues(values);
     return { updated, details };
   }
 
-  /**
-   * PÚBLICA: Rellena el "Tipo de Flujo" de las filas en blanco de Gastos Fijos e Ingresos Recurentes
-   * infiriéndolo por palabras clave en el Concepto/Categoría. No modifica filas ya clasificadas.
-   * @param {Spreadsheet} ss Libro activo.
-   * @return {{gastos: {updated:number, details:string[]}, ingresos: {updated:number, details:string[]}}}
-   */
   function classifyFlowTypes(ss) {
     const spreadsheet = ss || SpreadsheetApp.getActiveSpreadsheet();
     return {
@@ -333,6 +794,10 @@ const CashflowMatrix = (function () {
   return Object.freeze({
     build,
     classifyFlowTypes,
-    isChargeMonth: isChargeMonth_
+    isChargeMonth: isChargeMonth_,
+    buildBalanceSeries: buildBalanceSeries_,
+    buildAnchoredBalanceSeries: buildAnchoredBalanceSeries_,
+    buildTimeline: buildTimeline_,
+    dashboardMetricIds: Object.freeze(["MATRIX_COBROS", "MATRIX_PAGOS", "MATRIX_SALDO_ANTERIOR", "MATRIX_SALDO"])
   });
 })();

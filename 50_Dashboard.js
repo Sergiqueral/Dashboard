@@ -553,16 +553,23 @@ const DashboardCore = (function() {
   function appendMatrixGridRequests_(requests, sheetId, widget, ss, hexColor) {
     const r0 = widget.row - 1;
     const c0 = widget.col - 1;
-    const totalMonths = widget.timeAxis.pastMonths + 1 + widget.timeAxis.futureMonths;
-    const minLabelWidth = widget.labelWidth || 4;
-    // Mínimo 1 columna por mes; la columna de etiquetas absorbe el sobrante
-    // para que la matriz llene siempre todo el ancho asignado por el reflujo.
-    const colWidth = Math.max(1, Math.floor((widget.width - minLabelWidth) / totalMonths));
-    const labelWidth = Math.max(minLabelWidth, widget.width - colWidth * totalMonths);
+    const totalMonths = widget.timeAxis.months || 12;
+    const totalWidth = Math.min(widget.totalWidth || 2, Math.max(1, widget.width - totalMonths - 1));
+    const colWidth = Math.max(1, Math.floor((widget.width - (widget.labelWidth || 4) - totalWidth) / totalMonths));
+    const labelWidth = widget.width - totalWidth - colWidth * totalMonths;
 
     let matrizDatos = [];
     const matrizSheet = ss.getSheetByName("Matriz_Cashflow");
     if (matrizSheet) matrizDatos = matrizSheet.getDataRange().getValues();
+    const matrixHeaders = matrizDatos.length > 0 ? matrizDatos[0] : [];
+    const currentYear = new Date().getFullYear();
+    const monthColumnIndexes = new Array(totalMonths).fill(null).map((_, monthIndex) =>
+      matrixHeaders.findIndex(header =>
+        header instanceof Date &&
+        header.getFullYear() === currentYear &&
+        header.getMonth() === monthIndex
+      )
+    );
 
     requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r0 + 1, startColumnIndex: c0, endColumnIndex: c0 + widget.width }, mergeType: "MERGE_ALL" } });
     requests.push({ updateCells: {
@@ -575,22 +582,24 @@ const DashboardCore = (function() {
     } });
 
     let currentCursor = c0 + labelWidth;
-    const baseDate = new Date();
-    baseDate.setDate(1);
-    baseDate.setMonth(baseDate.getMonth() - widget.timeAxis.pastMonths);
-
     const SPANISH_MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    const currentMonthIndex = new Date().getMonth();
 
     for (let i = 0; i < totalMonths; i++) {
-      const isCurrentMonth = (i === widget.timeAxis.pastMonths);
-      const monthLabel = SPANISH_MONTHS[baseDate.getMonth()];
+      const isCurrentMonth = i === currentMonthIndex;
+      const isForecastMonth = i > currentMonthIndex;
+      const background = isCurrentMonth
+        ? Styles.dashboard.matrixGrid.currentMonthBg
+        : isForecastMonth && Styles.dashboard.matrixGrid.forecastMonthBg
+          ? Styles.dashboard.matrixGrid.forecastMonthBg
+          : Styles.dashboard.matrixGrid.defaultMonthBg;
 
       requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r0 + 2, startColumnIndex: currentCursor, endColumnIndex: currentCursor + colWidth }, mergeType: "MERGE_ALL" } });
       requests.push({ updateCells: {
         start: { sheetId, rowIndex: r0 + 1, columnIndex: currentCursor },
         rows: [{ values: [{
-          userEnteredValue: { stringValue: monthLabel.toUpperCase() },
-          userEnteredFormat: { backgroundColor: hexColor(isCurrentMonth ? Styles.dashboard.matrixGrid.currentMonthBg : Styles.dashboard.matrixGrid.defaultMonthBg), textFormat: { bold: true, fontSize: 9 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
+          userEnteredValue: { stringValue: SPANISH_MONTHS[i].toUpperCase() },
+          userEnteredFormat: { backgroundColor: hexColor(background), textFormat: { bold: true, fontSize: 9 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
         }] }],
         fields: "userEnteredValue,userEnteredFormat"
       } });
@@ -603,9 +612,18 @@ const DashboardCore = (function() {
         } });
       }
 
-      baseDate.setMonth(baseDate.getMonth() + 1);
       currentCursor += colWidth;
     }
+
+    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r0 + 2, startColumnIndex: currentCursor, endColumnIndex: currentCursor + totalWidth }, mergeType: "MERGE_ALL" } });
+    requests.push({ updateCells: {
+      start: { sheetId, rowIndex: r0 + 1, columnIndex: currentCursor },
+      rows: [{ values: [{
+        userEnteredValue: { stringValue: "TOTAL" },
+        userEnteredFormat: { backgroundColor: hexColor(Styles.dashboard.matrixGrid.headerBg), textFormat: { foregroundColor: hexColor(Styles.dashboard.matrixGrid.headerText), bold: true, fontSize: 9 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
+      }] }],
+      fields: "userEnteredValue,userEnteredFormat"
+    } });
 
     widget.rows.forEach((rowDef, index) => {
       const rowIdx = r0 + 2 + index;
@@ -621,14 +639,23 @@ const DashboardCore = (function() {
       } });
 
       let filaDatos = [];
+      let totalValue = "";
       if (matrizDatos.length > 0 && rowDef.sourceId) {
-        const foundRow = matrizDatos.find(r => r[0] === rowDef.sourceId);
-        if (foundRow) filaDatos = foundRow.slice(1);
+        const foundRow = matrizDatos.slice(1).find(row => row[0] === rowDef.sourceId);
+        if (foundRow) {
+          filaDatos = monthColumnIndexes.map(columnIndex => columnIndex === -1 ? "" : foundRow[columnIndex]);
+          const numericValues = filaDatos.filter(value => typeof value === "number");
+          totalValue = rowDef.totalMode === "first"
+            ? numericValues[0]
+            : rowDef.totalMode === "last"
+              ? numericValues[numericValues.length - 1]
+              : numericValues.reduce((sum, value) => sum + value, 0);
+        }
       }
 
       currentCursor = c0 + labelWidth;
       for (let i = 0; i < totalMonths; i++) {
-        const valorMes = filaDatos[i] || "";
+        const valorMes = typeof filaDatos[i] === "number" ? filaDatos[i] : "";
 
         requests.push({ mergeCells: { range: { sheetId, startRowIndex: rowIdx, endRowIndex: rowIdx + 1, startColumnIndex: currentCursor, endColumnIndex: currentCursor + colWidth }, mergeType: "MERGE_ALL" } });
         requests.push({ updateCells: {
@@ -646,6 +673,22 @@ const DashboardCore = (function() {
         } });
         currentCursor += colWidth;
       }
+
+      requests.push({ mergeCells: { range: { sheetId, startRowIndex: rowIdx, endRowIndex: rowIdx + 1, startColumnIndex: currentCursor, endColumnIndex: currentCursor + totalWidth }, mergeType: "MERGE_ALL" } });
+      requests.push({ updateCells: {
+        start: { sheetId, rowIndex: rowIdx, columnIndex: currentCursor },
+        rows: [{ values: [{
+          userEnteredValue: typeof totalValue === "number" ? { numberValue: totalValue } : { stringValue: "" },
+          userEnteredFormat: {
+            backgroundColor: hexColor(Styles.dashboard.matrixGrid.defaultMonthBg),
+            numberFormat: getSettingNumberFormat_("currency"),
+            textFormat: { bold: true, fontSize: 9 },
+            horizontalAlignment: "RIGHT",
+            verticalAlignment: "MIDDLE"
+          }
+        }] }],
+        fields: "userEnteredValue,userEnteredFormat(backgroundColor,numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
+      } });
 
       if (rowDef.divider) {
         requests.push({ updateBorders: {

@@ -187,6 +187,47 @@ const DevTests = (function() {
       if (typeof CashflowMatrix !== "undefined") {
         assert(CashflowMatrix.isChargeMonth("Bimestral", "Enero", new Date(2026, 2, 1)), "Una periodicidad bimestral iniciada en enero se aplica en marzo.");
         assert(!CashflowMatrix.isChargeMonth("Bimestral", "Enero", new Date(2026, 1, 1)), "Una periodicidad bimestral iniciada en enero no se aplica en febrero.");
+
+        const timeline = CashflowMatrix.buildTimeline(new Date(2026, 8, 11), new Date(2020, 0, 1), 24, 90);
+        assertEqual(timeline.months.length, 36, "La matriz contiene 24 meses históricos y 12 meses futuros.");
+        assertEqual(timeline.currentMonthIndex, 23, "El mes actual queda después de los 23 meses anteriores.");
+        assertEqual(timeline.months[0].getFullYear(), 2024, "Una fecha de actividad antigua se limita por el histórico configurado.");
+        assertEqual(timeline.months[0].getMonth(), 9, "El histórico de 24 meses comienza en octubre de 2024 para septiembre de 2026.");
+
+        const recentTimeline = CashflowMatrix.buildTimeline(new Date(2026, 8, 11), new Date(2026, 5, 1), 24, 90);
+        assertEqual(recentTimeline.months.length, 36, "Una empresa reciente conserva el mínimo visual de 24 meses históricos.");
+
+        const extendedTimeline = CashflowMatrix.buildTimeline(new Date(2026, 8, 11), new Date(2020, 0, 1), 36, 730);
+        assertEqual(extendedTimeline.months.length, 60, "La matriz respeta históricos y horizontes de previsión superiores al mínimo.");
+
+        const receipts = new Array(36).fill(100);
+        const payments = new Array(36).fill(-40);
+        const balances = CashflowMatrix.buildBalanceSeries(receipts, payments, timeline.currentMonthIndex, 1000);
+        assertEqual(
+          balances.openingBalance[timeline.currentMonthIndex + 1],
+          1000,
+          "La previsión parte del saldo bancario de cierre del mes actual."
+        );
+        assertEqual(
+          balances.closingBalance[timeline.currentMonthIndex + 1],
+          1060,
+          "El saldo previsto suma cobros y pagos con su signo."
+        );
+
+        const anchoredBalances = CashflowMatrix.buildAnchoredBalanceSeries(
+          [100, 100, 100, 100],
+          [-40, -40, -40, -40],
+          1,
+          500
+        );
+        assertEqual(anchoredBalances.openingBalance[0], null, "No se inventan saldos anteriores a la fecha de apertura.");
+        assertEqual(anchoredBalances.openingBalance[1], 500, "El saldo declarado se aplica al inicio del mes de apertura.");
+        assertEqual(anchoredBalances.closingBalance[1], 560, "El cierre se calcula desde el saldo inicial y los movimientos del mes.");
+        assertEqual(anchoredBalances.openingBalance[2], 560, "Cada periodo posterior comienza con el cierre del mes anterior.");
+
+        const unavailableBalances = CashflowMatrix.buildAnchoredBalanceSeries([100, 100], [-40, -40], -1, 0);
+        assertEqual(unavailableBalances.openingBalance[0], null, "Sin fecha y saldos iniciales válidos no se inventa una apertura.");
+        assertEqual(unavailableBalances.closingBalance[1], null, "Sin ancla válida no se proyectan saldos teóricos.");
       }
 
       const recurringIncome = SystemDefinitions.getSystemSheetByKey("recurring_income");
@@ -284,6 +325,20 @@ const DevTests = (function() {
           `[${definition.name}] Las cuentas bancarias demo existen en la hoja Bancos.`
         );
       });
+
+      const banks = SystemDefinitions.getSystemSheetByKey("banks");
+      assertEqual(banks.headers.indexOf("Saldo Inicial"), 4, "Bancos conserva una columna separada para el saldo inicial.");
+      assertEqual(banks.headers.indexOf("Saldo Actual"), 5, "Bancos incorpora el saldo actual manual para conciliación.");
+      assert(
+        MasterSeeds.banks.every(seed => seed.length === banks.headers.length),
+        "Las cuentas demo respetan el nuevo esquema de saldos bancarios."
+      );
+      assert(Boolean(SettingsLayout.getById("cash_opening_date")), "Ajustes declara la fecha común del saldo inicial.");
+      assert(Boolean(SettingsLayout.getById("cash_current_balance_date")), "Ajustes declara la fecha común del saldo actual.");
+      assert(
+        Engine.getById("SALDO_BANCARIO").formula.includes("Bancos!F2:F"),
+        "El saldo bancario actual del dashboard utiliza la nueva columna de conciliación."
+      );
     }
 
     if (typeof Engine !== "undefined" && typeof DashboardLayout !== "undefined") {
@@ -325,6 +380,19 @@ const DevTests = (function() {
       ].forEach(metricId => {
         assert(Boolean(Engine.getById(metricId)), `La métrica ampliada ${metricId} está declarada.`);
       });
+
+      const matrixWidget = DashboardLayout.widgets.find(widget => widget.type === DashboardLayout.types.MATRIX_GRID);
+      assertEqual(matrixWidget.timeAxis.months, 12, "El widget anual consume doce meses de la matriz ampliada.");
+      assertEqual(matrixWidget.rows.length, 4, "El widget anual mantiene sus cuatro líneas de tesorería.");
+      assert(
+        matrixWidget.rows.every(row => CashflowMatrix.dashboardMetricIds.includes(row.sourceId)),
+        "Todas las filas del widget anual existen en el contrato público de Matriz_Cashflow."
+      );
+      assertEqual(
+        matrixWidget.labelWidth + matrixWidget.totalWidth + matrixWidget.timeAxis.months * 2,
+        30,
+        "El widget anual ocupa las 30 columnas útiles del dashboard predeterminado."
+      );
     }
   }
 

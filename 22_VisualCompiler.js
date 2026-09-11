@@ -33,6 +33,38 @@ const VisualCompiler = (function () {
     });
   }
 
+  // Equipo: las columnas derivadas se regeneran para todas las filas, incluidas
+  // las añadidas manualmente y las instalaciones actualizadas desde el esquema anterior.
+  if (!options.formatOnly && definition.key === "team") {
+    const firstDataRow = dataStartRowIndex + 1;
+    [
+      { header: "Coste Mensual", formulaType: "cost" },
+      { header: "Coste por Hora", formulaType: "hourly" },
+      { header: "Provisión Despido", formulaType: "severance" },
+      { header: "Provisión Mensual Pagas Extra", formulaType: "extra" },
+      { header: "Coste Horas Extra/Mes", formulaType: "overtime" }
+    ].forEach(calculated => {
+      const columnIndex = definition.headers.indexOf(calculated.header);
+      requests.push({
+        repeatCell: {
+          range: {
+            sheetId,
+            startRowIndex: dataStartRowIndex,
+            endRowIndex: dataEndRowIndex,
+            startColumnIndex: columnIndex,
+            endColumnIndex: columnIndex + 1
+          },
+          cell: {
+            userEnteredValue: {
+              formulaValue: buildTeamFormula_(definition, firstDataRow, calculated.formulaType)
+            }
+          },
+          fields: "userEnteredValue"
+        }
+      });
+    });
+  }
+
   /**
    * Sustituye la antigua columna Descripción por Cuenta Bancaria sin perder texto:
    * combina la descripción anterior con Notas Internas y libera la columna para la cuenta.
@@ -89,6 +121,21 @@ const VisualCompiler = (function () {
         const hasName = row => row[0] !== "" && row[0] != null;
         sheet.getRange(2, 1, dataRows, 1).setValues(names.map(row => [hasName(row) ? "SÍ" : ""]));
         sheet.getRange(2, 3, dataRows, 1).setValues(names.map(row => [hasName(row) ? "Cuenta Bancaria" : ""]));
+      }
+    }
+
+    // MIGRACIÓN: el importe histórico de Bancos se utilizaba como saldo actual.
+    // Lo trasladamos a la nueva columna Saldo Actual y dejamos Saldo Inicial vacío
+    // para que el usuario configure conscientemente la fecha y el importe de apertura.
+    if (sheet && definition.key === "banks"
+      && ["Saldo", "Saldo Inicial"].includes(sheet.getRange(1, 5).getDisplayValue())
+      && sheet.getRange(1, 6).getDisplayValue() === "Uso") {
+      sheet.insertColumnsAfter(5, 1);
+      const bankDataRows = sheet.getLastRow() - 1;
+      if (bankDataRows > 0) {
+        const previousBalances = sheet.getRange(2, 5, bankDataRows, 1).getValues();
+        sheet.getRange(2, 6, bankDataRows, 1).setValues(previousBalances);
+        sheet.getRange(2, 5, bankDataRows, 1).clearContent();
       }
     }
 
@@ -330,6 +377,9 @@ const VisualCompiler = (function () {
   }
 
   function appendDimensionTrimRequests_(requests, sheetId, maxRows, maxColumns, definition) {
+    // Las hojas derivadas dimensionan su cuerpo dinámicamente (p. ej. Matriz_Cashflow).
+    if (definition.bodyTemplate === "derived") return;
+
     const targetColumns = Math.max(definition.columns, 1);
     if (maxColumns > targetColumns) {
       requests.push({ deleteDimension: { range: { sheetId, dimension: "COLUMNS", startIndex: targetColumns, endIndex: maxColumns } } });
@@ -485,6 +535,31 @@ const VisualCompiler = (function () {
     });
   }
 
+  function buildTeamFormula_(definition, rowNumber, formulaType) {
+    const col = header => columnLetter_(definition.headers.indexOf(header));
+    const activeInputs = `CONTARA(A${rowNumber}:K${rowNumber};Q${rowNumber}:X${rowNumber})`;
+    const gross = `${col("Bruto Mensual")}${rowNumber}`;
+    const socialSecurity = `${col("% SS Empresa")}${rowNumber}`;
+    const extraCount = `${col("Pagas Extra/Año")}${rowNumber}`;
+    const extraAmount = `${col("Importe Paga Extra")}${rowNumber}`;
+    const overtimeHours = `${col("Horas Extra/Mes")}${rowNumber}`;
+    const overtimeRate = `${col("Precio Hora Extra")}${rowNumber}`;
+    const otherCosts = `${col("Otros Costes/Mes")}${rowNumber}`;
+    const extraProvision = `${col("Provisión Mensual Pagas Extra")}${rowNumber}`;
+    const overtimeCost = `${col("Coste Horas Extra/Mes")}${rowNumber}`;
+    const monthlyCost = `${col("Coste Mensual")}${rowNumber}`;
+    const weeklyHours = `${col("Horas Semanales")}${rowNumber}`;
+
+    const formulas = {
+      cost: `=SI(${activeInputs}=0;"";${gross}*(1+${socialSecurity})+${extraProvision}+${overtimeCost}+${otherCosts})`,
+      hourly: `=SI.ERROR(${monthlyCost}/(${weeklyHours}*(433/100));0)`,
+      severance: `=SI(${activeInputs}=0;"";((${gross}*12)+(${extraCount}*${extraAmount}))*33/(365*12))`,
+      extra: `=SI(${activeInputs}=0;"";${extraCount}*${extraAmount}*(1+${socialSecurity})/12)`,
+      overtime: `=SI(${activeInputs}=0;"";${overtimeHours}*${overtimeRate}*(1+${socialSecurity}))`
+    };
+    return formulas[formulaType];
+  }
+
   function appendSeededTableRequests_(requests, sheetId, definition, created, options, hexColor) {
     options = options || {};
     if ((!created && !options.forceReconcile && !options.formatOnly) || definition.bodyTemplate !== "seededTable") return;
@@ -512,18 +587,19 @@ const VisualCompiler = (function () {
                 return { userEnteredValue: { formulaValue: `=${baseCol}${sheetRow}*(1+${ivaCol}${sheetRow}-${retCol}${sheetRow})` } };
               }
               if (value === "[FORMULA_COSTE]") {
-                const brutoCol = columnLetter_(definition.headers.indexOf("Bruto Mensual"));
-                const ssCol = columnLetter_(definition.headers.indexOf("% SS Empresa"));
-                return { userEnteredValue: { formulaValue: `=${brutoCol}${sheetRow}*(1+${ssCol}${sheetRow})` } };
+                return { userEnteredValue: { formulaValue: buildTeamFormula_(definition, sheetRow, "cost") } };
               }
               if (value === "[FORMULA_HORA]") {
-                const costeCol = columnLetter_(definition.headers.indexOf("Coste Mensual"));
-                const horasCol = columnLetter_(definition.headers.indexOf("Horas Semanales"));
-                return { userEnteredValue: { formulaValue: `=SI.ERROR(${costeCol}${sheetRow}/(${horasCol}${sheetRow}*(433/100)); 0)` } };
+                return { userEnteredValue: { formulaValue: buildTeamFormula_(definition, sheetRow, "hourly") } };
               }
               if (value === "[FORMULA_PROVISION]") {
-                const brutoCol = columnLetter_(definition.headers.indexOf("Bruto Mensual"));
-                return { userEnteredValue: { formulaValue: `=${brutoCol}${sheetRow}*(33/365)` } };
+                return { userEnteredValue: { formulaValue: buildTeamFormula_(definition, sheetRow, "severance") } };
+              }
+              if (value === "[FORMULA_EXTRA]") {
+                return { userEnteredValue: { formulaValue: buildTeamFormula_(definition, sheetRow, "extra") } };
+              }
+              if (value === "[FORMULA_HORAS_EXTRA]") {
+                return { userEnteredValue: { formulaValue: buildTeamFormula_(definition, sheetRow, "overtime") } };
               }
               if (value === "[FORMULA_INVENTARIO]") {
                 const valorCol = columnLetter_(definition.headers.indexOf("Valor Contable"));
@@ -604,7 +680,7 @@ const VisualCompiler = (function () {
     const lockedColumns = definition.key === "fixed_expenses" || definition.key === "recurring_income"
       ? [definition.headers.indexOf("Importe Total")]
       : definition.key === "team"
-        ? ["Coste Mensual", "Coste por Hora", "Provisión Despido"].map(header => definition.headers.indexOf(header))
+        ? ["Coste Mensual", "Coste por Hora", "Provisión Despido", "Provisión Mensual Pagas Extra", "Coste Horas Extra/Mes"].map(header => definition.headers.indexOf(header))
         : definition.key === "inventory"
           ? [definition.headers.indexOf("Valor Final")]
           : [];
@@ -627,7 +703,7 @@ const VisualCompiler = (function () {
     }
 
     const dateColumns = { team: [6, 7], balance_adjustments: [0], inventory: [0] }[definition.key] || [];
-    const currencyColumns = { banks: [4], team: [8, 10, 11, 12, 14], balance_adjustments: [6], inventory: [1, 2, 3] }[definition.key] || [];
+    const currencyColumns = { banks: [4, 5], team: [8, 10, 11, 12, 14, 17, 22, 23, 24, 25], balance_adjustments: [6], inventory: [1, 2, 3] }[definition.key] || [];
     const percentageColumns = definition.key === "team" ? [9] : [];
     const bankAccountRange = "='Bancos'!$B$2:$B";
 
@@ -653,6 +729,10 @@ const VisualCompiler = (function () {
       // Contratación (hoja Equipo): alimentan el cómputo de nóminas vigentes y proyecciones
       "Tipo de Contrato": ["Indefinido", "Temporal", "Formación / Prácticas", "Fijo Discontinuo", "Autónomo / Mercantil", "Otro"],
       "Tipo de Jornada": ["Completa", "Parcial", "Por Horas"],
+      "Pagas Extra/Año": ["0", "1", "2"],
+      "Pagas Prorrateadas": ["SÍ", "NO"],
+      "Mes Paga Extra 1": ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
+      "Mes Paga Extra 2": ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
       // Método de valoración de existencias (hoja Inventario)
       "Método": ["PMP", "FIFO", "LIFO", "Precio Estándar", "Otro"],
       // Catálogo compartido para salidas y entradas recurrentes
