@@ -152,100 +152,177 @@ const Engine = (function () {
 
     // ==========================================================================
     // BLOQUE 7: PULSO DEL MES ACTUAL (Caja, Rentabilidad y Solvencia)
-    // Métricas acotadas al mes en curso: caja por Fecha pago (H), devengo por Fecha documento (C).
+    // ==========================================================================
+    // ==========================================================================
+    // 1. CONTEXTO TEMPORAL
     // ==========================================================================
     Object.freeze({
       id: "MES_ACTUAL",
       label: "Mes en curso",
       formula: '=CHOOSE(MONTH(TODAY()), "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre")',
       format: "number",
-      notas: "Devuelve de forma dinámica el nombre del mes en el que nos encontramos. Ideal para contextualizar métricas en tiempo real."
+      notas: "Nombre del mes actual. Útil para dar contexto temporal a los indicadores."
     }),
 
+    // ==========================================================================
+    // 2. CRITERIO DE CAJA (Tesorería). Utiliza Totales con IVA
+    // ==========================================================================
     Object.freeze({
-      id: "COBROS_CLIENTES_MES",
-      label: "Cobros de ventas (Mes actual)",
+      id: "COBROS_VENTAS_MES",
+      label: "Cobros de ventas con IVA (Mes actual)",
       formula: '=SUMIFS(Ventas!G2:G, Ventas!J2:J, "SÍ", Ventas!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!H2:H, "<="&EOMONTH(TODAY(),0))',
       format: "currency",
-      notas: "Total ingresado por facturas de venta cuya fecha de cobro efectiva ha ocurrido dentro del mes en curso."
+      notas: "Entradas reales de liquidez. Dinero ingresado en banco/caja este mes por facturas de venta. Incluye impuestos."
     }),
 
     Object.freeze({
-      id: "PAGOS_CLIENTES_MES",
-      label: "Devoluciones a clientes (Mes actual)",
+      id: "PAGOS_DEVOLUCIONES_MES",
+      label: "Pagos por devoluciones a clientes (Mes actual)",
       formula: '=SUMIFS(Abonos!G2:G, Abonos!J2:J, "SÍ", Abonos!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!H2:H, "<="&EOMONTH(TODAY(),0))',
       format: "currency",
-      notas: "Total reembolsado a clientes por facturas de abono pagadas en el mes actual. Al ser salidas de caja, el sistema las trata como valores negativos."
+      notas: "Salidas reales de liquidez. Dinero devuelto a clientes este mes. Al ser una salida, el sistema la trata como valor negativo."
     }),
 
     Object.freeze({
-      id: "INGRESOS_REALIZADOS_MES",
-      label: "Ingresos netos en caja (Mes actual)",
-      formula: '=COBROS_CLIENTES_MES + PAGOS_CLIENTES_MES',
+      id: "COBROS_TOTALES_MES",
+      label: "Total cobros netos (Mes actual)",
+      formula: '=COBROS_VENTAS_MES + PAGOS_DEVOLUCIONES_MES',
       format: "currency",
-      notas: "Dinero real que ha entrado a la empresa este mes. Consolida los cobros de ventas restando las devoluciones."
+      notas: "Liquidez neta generada por operaciones comerciales en el mes (Cobros de ventas menos el pago de devoluciones)."
     }),
 
     Object.freeze({
       id: "PAGOS_PROVEEDORES_MES",
-      label: "Pagos a proveedores (Mes actual)",
+      label: "Pagos a proveedores con IVA (Mes actual)",
       formula: '=SUMIFS(Compras!G2:G, Compras!J2:J, "SÍ", Compras!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Compras!H2:H, "<="&EOMONTH(TODAY(),0))',
       format: "currency",
-      notas: "Total pagado por facturas de compra (mercancías o servicios) cuya fecha de pago efectiva pertenece al mes en curso."
+      notas: "Salidas reales de liquidez. Dinero pagado a proveedores este mes por compras de mercancías/servicios. Incluye impuestos."
     }),
 
     Object.freeze({
       id: "PAGOS_GASTOS_MES",
-      label: "Pagos de gastos operativos (Mes actual)",
+      label: "Pagos de gastos operativos con IVA (Mes actual)",
       formula: '=SUMIFS(Gastos!G2:G, Gastos!J2:J, "SÍ", Gastos!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Gastos!H2:H, "<="&EOMONTH(TODAY(),0))',
       format: "currency",
-      notas: "Total pagado por tickets, suministros y gastos menores cuya fecha de pago entra dentro del mes en curso."
+      notas: "Salidas reales de liquidez. Dinero pagado este mes en gastos de explotación corrientes (suministros, tickets, etc.)."
     }),
 
     Object.freeze({
-      id: "EGRESOS_REALIZADOS_MES",
-      label: "Egresos totales en caja (Mes actual)",
+      id: "PAGOS_TOTALES_MES",
+      label: "Total pagos realizados (Mes actual)",
       formula: '=PAGOS_PROVEEDORES_MES + PAGOS_GASTOS_MES',
       format: "currency",
-      notas: "Dinero real que ha salido de la empresa este mes. Suma todos los pagos realizados por compras a proveedores y gastos operativos."
+      notas: "Suma de todas las salidas de dinero del mes en concepto de compras a proveedores y gastos."
     }),
 
     Object.freeze({
       id: "FLUJO_CAJA_MES",
-      label: "Flujo de caja real (Mes actual)",
-      formula: "=INGRESOS_REALIZADOS_MES - EGRESOS_REALIZADOS_MES",
+      label: "Flujo de caja libre (Mes actual)",
+      formula: "=COBROS_TOTALES_MES - PAGOS_TOTALES_MES",
       format: "currency",
-      notas: "Diferencia neta entre los ingresos y los egresos de este mes. Si es positivo, la empresa ha generado caja; si es negativo, ha consumido caja."
+      notas: "Variación neta de tesorería del mes. Indica si la actividad comercial ha generado caja (positivo) o consumido caja (negativo)."
     }),
 
+    // ==========================================================================
+    // 3. CRITERIO DE DEVENGO (P&L). Utiliza Bases Imponibles sin IVA
+    // ==========================================================================
     Object.freeze({
-      id: "VENTAS_CLIENTES_MES",
-      label: "Facturas de venta a clientes mes actual",
+      id: "INGRESOS_VENTAS_MES",
+      label: "Ingresos por ventas (Base Imponible)",
       formula: '=SUMIFS(Ventas!E2:E, Ventas!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!C2:C, "<="&EOMONTH(TODAY(),0))',
-      format: "currency"
+      format: "currency",
+      notas: "Volumen de negocio facturado a clientes este mes, sin IVA (Criterio de devengo). Se registra por fecha de factura, independientemente del cobro."
     }),
 
     Object.freeze({
-      id: "ABONOS_CLIENTES_MES",
-      label: "Facturas de abonos a Clientes mes actual",
+      id: "INGRESOS_ABONOS_MES",
+      label: "Abonos emitidos (Base Imponible)",
       formula: '=SUMIFS(Abonos!E2:E, Abonos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!C2:C, "<="&EOMONTH(TODAY(),0))',
-      format: "currency"
+      format: "currency",
+      notas: "Facturación rectificativa o abonos emitidos a clientes este mes, sin IVA. Al reducir la cifra de negocio, se registra en negativo."
     }),
 
     Object.freeze({
-      id: "VENTAS_NETAS_MES",
-      label: "Ventas netas mes actual (Ventas - abonos))",
-      formula: '=SUMIFS(Ventas!E2:E, Ventas!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!C2:C, "<="&EOMONTH(TODAY(),0)) + SUMIFS(Abonos!E2:E, Abonos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!C2:C, "<="&EOMONTH(TODAY(),0))',
-      format: "currency"
+      id: "INCN_MES",
+      label: "Importe Neto de Cifra de Negocios (Mes actual)",
+      formula: '=INGRESOS_VENTAS_MES + INGRESOS_ABONOS_MES',
+      format: "currency",
+      notas: "INCN: Total de ventas brutas menos devoluciones y descuentos en factura (Sin impuestos)."
     }),
 
-    Object.freeze({ id: "AJUSTE_EXISTENCIAS_MES", label: "Variación de Existencias (Mes Actual)", formula: '=SUMIFS(Inventario!C2:C,Inventario!A2:A,">="&(EOMONTH(TODAY(),-1)+1),Inventario!A2:A,"<="&EOMONTH(TODAY(),0))', format: "currency" }),
-    Object.freeze({ id: "RESULTADO_OPERATIVO_MES", label: "Resultado Operativo (Mes Actual)", formula: '=VENTAS_NETAS_MES-SUMIFS(Compras!E2:E,Compras!C2:C,">="&(EOMONTH(TODAY(),-1)+1),Compras!C2:C,"<="&EOMONTH(TODAY(),0))-SUMIFS(Gastos!E2:E,Gastos!C2:C,">="&(EOMONTH(TODAY(),-1)+1),Gastos!C2:C,"<="&EOMONTH(TODAY(),0))+AJUSTE_EXISTENCIAS_MES', format: "currency" }),
-    Object.freeze({ id: "MARGEN_OPERATIVO_MES", label: "Margen Operativo (Mes Actual)", formula: "=IFERROR(RESULTADO_OPERATIVO_MES / VENTAS_NETAS_MES, 0)", format: "percentage" }),
-    Object.freeze({ id: "CONVERSION_CAJA_MES", label: "Conversión de Beneficio a Caja (Mes)", formula: "=IFERROR(FLUJO_CAJA_MES / RESULTADO_OPERATIVO_MES, 0)", format: "percentage" }),
-    Object.freeze({ id: "PUNTO_MUERTO_VENTAS", label: "Punto Muerto (Ventas Mínimas Mensuales)", formula: '=IF(OR(MARGEN_OPERATIVO_MES<=0,COSTE_ESTRUCTURA_MES<=0),0,COSTE_ESTRUCTURA_MES/MARGEN_OPERATIVO_MES)', format: "currency" }),
-    Object.freeze({ id: "SALDO_TRAS_PENDIENTES", label: "Saldo Tras Pendientes", formula: "=SALDO_BANCARIO + POSICION_NETA", format: "currency" })
-  ]);
+    Object.freeze({
+      id: "APROVISIONAMIENTOS_MES",
+      label: "Aprovisionamientos (Base Imponible)",
+      formula: '=SUMIFS(Compras!E2:E, Compras!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Compras!C2:C, "<="&EOMONTH(TODAY(),0))',
+      format: "currency",
+      notas: "Coste de las compras de mercaderías o materias primas facturadas este mes, sin IVA (Criterio de devengo)."
+    }),
+
+    Object.freeze({
+      id: "GASTOS_EXPLOTACION_MES",
+      label: "Gastos de Explotación (Base Imponible)",
+      formula: '=SUMIFS(Gastos!E2:E, Gastos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Gastos!C2:C, "<="&EOMONTH(TODAY(),0))',
+      format: "currency",
+      notas: "Gastos operativos corrientes y servicios exteriores contabilizados este mes, sin IVA (Criterio de devengo)."
+    }),
+
+    Object.freeze({
+      id: "TOTAL_GASTOS_DEVENGADOS_MES",
+      label: "Total Gastos Devengados (Mes actual)",
+      formula: '=APROVISIONAMIENTOS_MES + GASTOS_EXPLOTACION_MES',
+      format: "currency",
+      notas: "Suma de todos los costes y gastos imputables a la cuenta de resultados de este mes, excluyendo los impuestos soportados."
+    }),
+
+    Object.freeze({
+      id: "AJUSTE_EXISTENCIAS_MES",
+      label: "Variación de Existencias (Mes actual)",
+      formula: '=SUMIFS(Inventario!C2:C, Inventario!A2:A, ">="&(EOMONTH(TODAY(),-1)+1), Inventario!A2:A, "<="&EOMONTH(TODAY(),0))',
+      format: "currency",
+      notas: "Ajuste contable del valor del inventario a final de mes (Criterio de devengo). Un saldo positivo indica aumento de stock (se comporta como ingreso para anular el coste de compra), y un saldo negativo indica consumo de stock (actúa como gasto)."
+    }),
+
+    Object.freeze({
+      id: "RESULTADO_OPERATIVO_MES",
+      label: "Resultado Operativo / EBITDA (Mes actual)",
+      formula: '=VENTAS_NETAS_MES - SUMIFS(Compras!E2:E, Compras!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Compras!C2:C, "<="&EOMONTH(TODAY(),0)) - SUMIFS(Gastos!E2:E, Gastos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Gastos!C2:C, "<="&EOMONTH(TODAY(),0)) + AJUSTE_EXISTENCIAS_MES',
+      format: "currency",
+      notas: "Beneficio bruto de explotación (Criterio de devengo). Es la rentabilidad pura del negocio este mes, antes de impuestos, intereses y financiaciones."
+    }),
+
+    Object.freeze({
+      id: "MARGEN_OPERATIVO_MES",
+      label: "Margen Operativo (Mes actual)",
+      formula: "=IFERROR(RESULTADO_OPERATIVO_MES / VENTAS_NETAS_MES, 0)",
+      format: "percentage",
+      notas: "Porcentaje de beneficio que queda por cada euro facturado. Mide la eficiencia y rentabilidad directa de la actividad principal."
+    }),
+
+    Object.freeze({
+      id: "CONVERSION_CAJA_MES",
+      label: "Conversión de Beneficio a Caja (Mes actual)",
+      formula: "=IFERROR(FLUJO_CAJA_MES / RESULTADO_OPERATIVO_MES, 0)",
+      format: "percentage",
+      notas: "Mide qué porcentaje del beneficio contable se ha transformado en liquidez real en el banco. Un valor bajo (ej. < 50%) indica que se está vendiendo pero no cobrando."
+    }),
+
+    Object.freeze({
+      id: "PUNTO_MUERTO_VENTAS",
+      label: "Punto Muerto / Break-even (Mes actual)",
+      formula: '=IF(OR(MARGEN_OPERATIVO_MES<=0, COSTE_ESTRUCTURA_MES<=0), 0, COSTE_ESTRUCTURA_MES / MARGEN_OPERATIVO_MES)',
+      format: "currency",
+      notas: "Facturación mínima que necesita alcanzar la empresa este mes para no tener pérdidas (cubrir costes fijos), asumiendo el margen operativo actual."
+    }),
+
+    Object.freeze({
+      id: "SALDO_TRAS_PENDIENTES",
+      label: "Saldo bancario proyectado (Tras pendientes)",
+      formula: "=SALDO_BANCARIO + POSICION_NETA",
+      format: "currency",
+      notas: "Liquidez teórica que tendría la empresa si en este instante cobrara absolutamente todo lo que le deben y pagara todo lo que debe."
+    })
+  ]); // <-- Cierre del array METRICS
+
 
   // Exponemos la API protegida del motor
   return Object.freeze({
