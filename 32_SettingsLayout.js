@@ -45,7 +45,11 @@ const SettingsLayout = (function () {
 
     // --- SINCRONIZACIÓN Y RENDIMIENTO ---
     Object.freeze({ type: "header", id: "sync_settings", label: "SINCRONIZACIÓN Y RENDIMIENTO" }),
-    Object.freeze({ type: "number", id: "sync_history_months", label: "Histórico a descargar (meses)", defaultValue: 24, description: "Límite de tiempo hacia atrás para la descarga de facturas y recibos." })
+    Object.freeze({ type: "number", id: "sync_history_months", label: "Histórico a descargar (meses)", defaultValue: 24, description: "Límite de tiempo hacia atrás para la descarga de facturas y recibos." }),
+
+    // --- APARIENCIA DEL DASHBOARD ---
+    Object.freeze({ type: "header", id: "dashboard_appearance", label: "APARIENCIA DEL DASHBOARD" }),
+    Object.freeze({ type: "number", id: "dashboard_columns", label: "Columnas del Dashboard", defaultValue: 26, description: "Ancho total del Dashboard en columnas (entre 16 y 40)." })
   ];
 
   /**

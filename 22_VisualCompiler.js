@@ -329,7 +329,7 @@ const VisualCompiler = (function () {
       const valueCell = { userEnteredFormat: valueFormat };
       if (setting.options) valueCell.dataValidation = { condition: { type: "ONE_OF_LIST", values: setting.options.map(option => ({ userEnteredValue: String(option) })) }, strict: true, showCustomUi: true };
       // Las celdas de fecha reciben validación de calendario: al pulsarlas se abre el selector nativo.
-      else if (setting.format === "date") valueCell.dataValidation = { condition: { type: "DATE_IS_VALID_DATE" }, strict: true, showCustomUi: true };
+      else if (setting.format === "date") valueCell.dataValidation = { condition: { type: "DATE_IS_VALID" }, strict: true, showCustomUi: true };
 
       const hasValidation = Boolean(valueCell.dataValidation);
       requests.push({
@@ -555,7 +555,7 @@ const VisualCompiler = (function () {
     requests.push({
       repeatCell: {
         range: { sheetId, startRowIndex, endRowIndex, startColumnIndex: columnIndex, endColumnIndex: columnIndex + 1 },
-        cell: { dataValidation: { condition: { type: "DATE_IS_VALID_DATE" }, strict: true, showCustomUi: true } },
+        cell: { dataValidation: { condition: { type: "DATE_IS_VALID" }, strict: true, showCustomUi: true } },
         fields: "dataValidation"
       }
     });

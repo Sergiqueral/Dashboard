@@ -11,17 +11,17 @@ const UiText = (function () {
     /** Textos para los menús desplegables superiores de Google Sheets. */
     menu: Object.freeze({
       mainLabel: "📊 Panel Financiero",
-      install: "Instalar Dashboard",
-      connectProvider: "Conectar proveedor (ERP)",
-      repair: "Reparar hojas",
-      reconfigure: "Cambiar proveedor",
-      sync: "Sincronizar proveedor activo",
-      dashboard: "Actualizar Dashboard",
-      classifyFlowTypes: "Clasificar Tipo de Flujo (Gastos/Ingresos Recurentes)",
-      superadmin: "Superadmin",
-      resetFormats: "Restablecer formato de las hojas",
-      reset: "Limpiar datos",
-      uninstall: "Desinstalar sistema"
+      install: "🚀 Instalar Dashboard",
+      connectProvider: "🔌 Conectar proveedor",
+      repair: "🛠️ Reparar hojas",
+      reconfigure: "🔀 Cambiar proveedor",
+      sync: "🔁 Sincronizar proveedor activo",
+      dashboard: "📈 Actualizar Dashboard",
+      classifyFlowTypes: "🗂️ Clasificar Tipo de Flujo (Gastos/Ingresos Recurrentes)",
+      superadmin: "🛡️ Superadmin",
+      resetFormats: "🖌️ Restablecer formato de las hojas",
+      reset: "🧹 Limpiar datos",
+      uninstall: "🗑️ Desinstalar sistema"
     }),
 
     /** Textos para ventanas emergentes, confirmaciones y avisos. */

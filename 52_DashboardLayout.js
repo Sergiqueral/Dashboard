@@ -16,7 +16,7 @@ const DashboardLayout = (function () {
     KPI_CARD: "KPI_CARD", // Tarjeta de indicador clave de rendimiento (KPI)
     KPI_COMPARE: "KPI_COMPARE", // Tarjeta KPI comparativa: 2+ métricas componentes en pequeño y el resultado en grande
     DATA_LIST: "DATA_LIST", // Lista de datos en formato tabular
-    PAYMENT_FORECAST: "PAYMENT_FORECAST", // Pagos pendientes agrupados por día de vencimiento (previsión de cargos)
+    PAYMENT_FORECAST: "PAYMENT_FORECAST", // Documentos pendientes agrupados por día de vencimiento (previsión de cargos o ingresos)
     METRIC_LIST: "METRIC_LIST", // Lista de métricas del Engine (etiqueta + valor por fila)
     MATRIX_GRID: "MATRIX_GRID" // Matriz de datos en formato de cuadrícula
   });
@@ -82,13 +82,22 @@ const DashboardLayout = (function () {
     Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Próximos Pagos", sourceSheetKey: "purchases", mode: "upcoming", width: 12, height: 7, columns: [2, 3, 3, 4] }),
     Object.freeze({
       type: WIDGET_TYPES.PAYMENT_FORECAST,
+      title: "Previsión de Cobros · Próximos 5 Ingresos",
+      sourceSheetKeys: ["sales", "refunds"],
+      width: 12, height: 7,
+      columns: [3, 2, 4, 3],
+      headers: ["Vencimiento", "Recibos", "Clientes", "Importe del Día"],
+      columnTypes: ["date", "number", null, "currency"],
+      rightDivider: true
+    }),
+    Object.freeze({
+      type: WIDGET_TYPES.PAYMENT_FORECAST,
       title: "Previsión de Pagos · Próximos 5 Cargos",
       sourceSheetKeys: ["purchases", "expenses"],
       width: 12, height: 7,
       columns: [3, 2, 4, 3],
       headers: ["Vencimiento", "Recibos", "Proveedores", "Importe del Día"],
-      columnTypes: ["date", "number", null, "currency"],
-      rightDivider: true
+      columnTypes: ["date", "number", null, "currency"]
     }),
 
     // ==========================================================================
@@ -153,10 +162,21 @@ const DashboardLayout = (function () {
   const DEFAULT_LAYOUT_CONFIG = Object.freeze({
     startRow: 2,       // Empezamos en la fila 2 (margen superior visual)
     startCol: 2,       // Empezamos en la Columna B (margen izquierdo)
-    maxGridWidth: 26,  // Ancho útil de columnas
+    maxGridWidth: 24,  // Ancho útil = columnas totales (26) menos los 2 márgenes laterales
     gapX: 1,           // 1 columna de separación horizontal (pasillo)
     gapY: 1            // 1 fila de separación vertical
   });
+
+  /**
+   * Construye la configuración del reflujo para un lienzo con el nº total de columnas indicado.
+   * El ancho útil descuenta siempre las dos columnas de margen (izquierda y derecha).
+   * @param {number} totalColumns - Columnas totales de la hoja Dashboard (se acota entre 16 y 40).
+   * @return {Object} Configuración lista para calculateLayout.
+   */
+  function buildLayoutConfig(totalColumns) {
+    const columns = Math.max(16, Math.min(40, Math.round(Number(totalColumns) || 26)));
+    return Object.freeze(Object.assign({}, DEFAULT_LAYOUT_CONFIG, { maxGridWidth: columns - 2 }));
+  }
 
   /**
    * Calcula las coordenadas absolutas (row, col) para cada widget activo.
@@ -177,13 +197,14 @@ const DashboardLayout = (function () {
       if (typeof widget.condition === "function" && !widget.condition()) return layout;
 
       // 2. Salvaguardas dimensionales (evitan NaN si el catálogo está mal configurado)
-      const width = widget.width || 1;
+      // El ancho se acota al ancho útil del lienzo: en lienzos estrechos los widgets anchos se encogen.
+      const width = Math.min(widget.width || 1, config.maxGridWidth);
       const height = widget.height || 1;
       const gapAfter = widget.gapAfter !== undefined ? widget.gapAfter : config.gapX;
 
       // Vía de excepción: Anclaje fijo absoluto
       if (widget.fixedRow) {
-        layout.push(Object.assign({}, widget, { row: widget.fixedRow, col: config.startCol }));
+        layout.push(Object.assign({}, widget, { row: widget.fixedRow, col: config.startCol, width }));
         return layout;
       }
 
@@ -196,7 +217,7 @@ const DashboardLayout = (function () {
       }
 
       // 4. Clonar y asignar coordenadas absolutas
-      layout.push(Object.assign({}, widget, { row: currentRow, col: currentCol }));
+      layout.push(Object.assign({}, widget, { row: currentRow, col: currentCol, width }));
 
       // 5. Actualizar el estado del cursor
       currentCol += width + gapAfter;
@@ -212,6 +233,7 @@ const DashboardLayout = (function () {
   return Object.freeze({
     types: WIDGET_TYPES,
     widgets: DASHBOARD_WIDGETS,
-    calculateLayout
+    calculateLayout,
+    buildLayoutConfig
   });
 })();

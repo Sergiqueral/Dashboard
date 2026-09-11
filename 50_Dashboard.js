@@ -27,6 +27,13 @@ const DashboardCore = (function() {
   }
 
 
+  /** Resuelve el nº total de columnas del Dashboard desde Ajustes (acotado a 16-40; 26 por defecto). */
+  function resolveDashboardTotalColumns_() {
+    const raw = Number(SettingsReader.get("dashboard_columns", 26));
+    if (!Number.isFinite(raw) || raw <= 0) return 26;
+    return Math.max(16, Math.min(40, Math.round(raw)));
+  }
+
   /**
    * PÚBLICA: Función principal que redibuja todo el Dashboard.
    * Es un proceso "Stateless" (Sin Estado): borra todo y lo vuelve a pintar.
@@ -49,11 +56,23 @@ const DashboardCore = (function() {
     CashflowMatrix.build(ss);
 
     const sheetId = dashboard.getSheetId();
+    const totalColumns = resolveDashboardTotalColumns_();
+    const layout = getLayout(widgetsDef, DashboardLayout.buildLayoutConfig(totalColumns));
+
+    // Redimensionado nativo del lienzo ANTES de construir peticiones: los pintores y las
+    // reglas condicionales usan getRange, que exige que filas y columnas ya existan.
+    const currentCols = dashboard.getMaxColumns();
+    if (currentCols < totalColumns) dashboard.insertColumnsAfter(currentCols, totalColumns - currentCols);
+    else if (currentCols > totalColumns) dashboard.deleteColumns(totalColumns + 1, currentCols - totalColumns);
+
+    // En lienzos estrechos el reflujo alarga el Dashboard: garantizamos filas suficientes.
+    const requiredRows = layout.reduce((max, widget) => Math.max(max, widget.row + widget.height + 1), 40);
+    const currentRows = dashboard.getMaxRows();
+    if (currentRows < requiredRows) dashboard.insertRowsAfter(currentRows, requiredRows - currentRows);
+
     const maxRows = dashboard.getMaxRows();
-    const maxCols = dashboard.getMaxColumns();
     const requests = [];
 
-    const layout = getLayout(widgetsDef);
     const lastSync = getLastSuccessfulSync_(ss, getSysSheet);
     const lastSyncFormula = buildLastSyncFormula_(lastSync, ss.getSpreadsheetLocale(), getSysSheet);
 
@@ -70,20 +89,20 @@ const DashboardCore = (function() {
       fields: "pixelSize"
     } });
     requests.push({ updateDimensionProperties: {
-      range: { sheetId, dimension: "COLUMNS", startIndex: 1, endIndex: 25 },
+      range: { sheetId, dimension: "COLUMNS", startIndex: 1, endIndex: totalColumns - 1 },
       properties: { pixelSize: Styles.canvas.gridWidth },
       fields: "pixelSize"
     } });
     requests.push({ updateDimensionProperties: {
-      range: { sheetId, dimension: "COLUMNS", startIndex: 25, endIndex: 26 },
+      range: { sheetId, dimension: "COLUMNS", startIndex: totalColumns - 1, endIndex: totalColumns },
       properties: { pixelSize: Styles.canvas.marginWidth },
       fields: "pixelSize"
     } });
     requests.push({ unmergeCells: {
-      range: { sheetId, startRowIndex: 0, endRowIndex: maxRows, startColumnIndex: 0, endColumnIndex: maxCols }
+      range: { sheetId, startRowIndex: 0, endRowIndex: maxRows, startColumnIndex: 0, endColumnIndex: totalColumns }
     } });
     requests.push({ repeatCell: {
-      range: { sheetId, startRowIndex: 0, endRowIndex: maxRows, startColumnIndex: 0, endColumnIndex: maxCols },
+      range: { sheetId, startRowIndex: 0, endRowIndex: maxRows, startColumnIndex: 0, endColumnIndex: totalColumns },
       cell: { note: "", userEnteredFormat: { backgroundColor: hexColor(Styles.canvas.background) } },
       fields: "userEnteredValue,userEnteredFormat,dataValidation,note"
     } });
@@ -536,7 +555,8 @@ const DashboardCore = (function() {
     const c0 = widget.col - 1;
     const totalMonths = widget.timeAxis.pastMonths + 1 + widget.timeAxis.futureMonths;
     const labelWidth = widget.labelWidth || 4;
-    const colWidth = Math.floor((widget.width - labelWidth) / totalMonths);
+    // Mínimo 1 columna por mes: en lienzos estrechos la matriz se compacta pero nunca degenera
+    const colWidth = Math.max(1, Math.floor((widget.width - labelWidth) / totalMonths));
 
     let matrizDatos = [];
     const matrizSheet = ss.getSheetByName("Matriz_Cashflow");

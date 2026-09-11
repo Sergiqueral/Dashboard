@@ -29,7 +29,7 @@ const Security = (function () {
       destructive: false
     }),
     INSTALL: Object.freeze({
-      label: "Instalar Dashboard",
+      label: "🚀 Instalar Dashboard",
       destructive: true
     }),
     UNINSTALL: Object.freeze({
