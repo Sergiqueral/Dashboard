@@ -59,8 +59,9 @@ const CashflowMatrix = (function () {
   function readBankTotal_(ss) {
     const sheet = ss.getSheetByName("Bancos");
     if (!sheet || sheet.getLastRow() < 2) return 0;
-    const values = sheet.getRange(2, 3, sheet.getLastRow() - 1, 1).getValues();
-    return values.reduce((sum, row) => sum + (Number(row[0]) || 0), 0);
+    // Esquema de tesorería: A=Activo, E=Saldo Inicial. Solo suman las cuentas activas.
+    const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).getValues();
+    return values.reduce((sum, row) => sum + (row[0] === "SÍ" ? (Number(row[4]) || 0) : 0), 0);
   }
 
   /** ¿La partida periódica (Mensual/Trimestral/Anual) se cobra/paga en este mes concreto? */
@@ -75,36 +76,59 @@ const CashflowMatrix = (function () {
     return false;
   }
 
+  // Índices de columna de Gastos Fijos / Ingresos Recurentes (esquema declarado en 21_SystemCatalog)
+  const MASTER_COLS = Object.freeze({ ACTIVO: 0, CONCEPTO: 1, CATEGORIA: 2, TIPO_FLUJO: 3, PERIODICIDAD: 5, MES_PRIMER_CARGO: 6, IMPORTE_TOTAL: 11 });
+
   /** Suma mensualizada de Gastos Fijos / Ingresos Recurentes, filtrando por Activo y Tipo de Flujo. */
   function sumFixedByMonth_(rows, months, tipoFlujo) {
     return months.map(monthDate => rows.reduce((sum, row) => {
-      if (row[0] !== "SÍ") return sum;
-      if ((row[14] || "Operativo") !== tipoFlujo) return sum;
-      if (!isChargeMonth_(row[4], row[5], monthDate)) return sum;
-      return sum + (Number(row[10]) || 0);
+      if (row[MASTER_COLS.ACTIVO] !== "SÍ") return sum;
+      if ((row[MASTER_COLS.TIPO_FLUJO] || "Operativo") !== tipoFlujo) return sum;
+      if (!isChargeMonth_(row[MASTER_COLS.PERIODICIDAD], row[MASTER_COLS.MES_PRIMER_CARGO], monthDate)) return sum;
+      return sum + (Number(row[MASTER_COLS.IMPORTE_TOTAL]) || 0);
     }, 0));
   }
 
-  /** Coste mensual de nóminas activas a fecha de cierre de cada mes. */
+  // Índices de columna de Equipo (esquema declarado en 21_SystemCatalog)
+  const TEAM_COLS = Object.freeze({ ACTIVO: 0, NOMBRE: 1, FECHA_ALTA: 6, FECHA_BAJA: 7, COSTE_MENSUAL: 11 });
+
+  /**
+   * Coste de nóminas computable en cada mes: alta cumplida y sin baja anterior al mes.
+   * Con fecha de baja registrada, las fechas mandan (el histórico se conserva aunque Activo sea "NO");
+   * un empleado con Activo "NO" y sin fecha de baja no computa nunca (descartado/borrador).
+   */
   function sumTeamByMonth_(rows, months) {
     return months.map(monthDate => {
+      const startOfMonth = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
       const endOfMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0);
       return rows.reduce((sum, row) => {
-        const fechaAlta = row[1];
+        const fechaBaja = row[TEAM_COLS.FECHA_BAJA];
+        const tieneBaja = fechaBaja instanceof Date;
+        if (row[TEAM_COLS.ACTIVO] !== "SÍ" && !tieneBaja) return sum;
+        const fechaAlta = row[TEAM_COLS.FECHA_ALTA];
         if (fechaAlta instanceof Date && fechaAlta > endOfMonth) return sum;
-        return sum + (Number(row[4]) || 0);
+        if (tieneBaja && fechaBaja < startOfMonth) return sum;
+        return sum + (Number(row[TEAM_COLS.COSTE_MENSUAL]) || 0);
       }, 0);
     });
   }
 
-  /** Movimientos puntuales de Ajustes de Saldo, agrupados por mes exacto y Tipo de Flujo. */
+  // Índices de columna de Ajustes de Saldo (esquema declarado en 21_SystemCatalog)
+  const BALANCE_COLS = Object.freeze({ FECHA: 0, CATEGORIA: 2, TIPO_FLUJO: 3, CUENTA_ORIGEN: 4, CUENTA_DESTINO: 5, IMPORTE: 6 });
+
+  /**
+   * Movimientos puntuales de Ajustes de Saldo, agrupados por mes exacto y Tipo de Flujo.
+   * Los traspasos internos (origen y destino rellenos) no alteran la caja total y se excluyen.
+   */
   function sumBalanceByMonth_(rows, months, tipoFlujo) {
     return months.map(monthDate => rows.reduce((sum, row) => {
-      const fecha = row[0];
+      const fecha = row[BALANCE_COLS.FECHA];
       if (!(fecha instanceof Date)) return sum;
       if (fecha.getFullYear() !== monthDate.getFullYear() || fecha.getMonth() !== monthDate.getMonth()) return sum;
-      if ((row[5] || "Operativo") !== tipoFlujo) return sum;
-      return sum + (Number(row[2]) || 0);
+      if ((row[BALANCE_COLS.TIPO_FLUJO] || "Operativo") !== tipoFlujo) return sum;
+      const hasValue = value => value !== "" && value != null;
+      if (hasValue(row[BALANCE_COLS.CUENTA_ORIGEN]) && hasValue(row[BALANCE_COLS.CUENTA_DESTINO])) return sum;
+      return sum + (Number(row[BALANCE_COLS.IMPORTE]) || 0);
     }, 0));
   }
 
@@ -174,8 +198,8 @@ const CashflowMatrix = (function () {
     // --- Recurrentes (Gastos Fijos / Ingresos Recurentes), mensualizados por su ciclo real ---
     const fixedExpensesRows = readMasterRows_(ss, "Gastos Fijos", 15, 1);
     const recurringIncomeRows = readMasterRows_(ss, "Ingresos Recurentes", 15, 1);
-    const teamRows = readMasterRows_(ss, "Equipo", 7, 0);
-    const balanceRows = readMasterRows_(ss, "Ajustes de Saldo", 6, 1);
+    const teamRows = readMasterRows_(ss, "Equipo", 16, 1);
+    const balanceRows = readMasterRows_(ss, "Ajustes de Saldo", 8, 1);
 
     const gastosFijosOp = sumFixedByMonth_(fixedExpensesRows, months, "Operativo");
     const gastosFijosInv = sumFixedByMonth_(fixedExpensesRows, months, "Inversión");
@@ -255,11 +279,11 @@ const CashflowMatrix = (function () {
     let updated = 0;
 
     values.forEach(row => {
-      const concepto = row[1];
+      const concepto = row[MASTER_COLS.CONCEPTO];
       if (concepto === "" || concepto == null) return;
-      if (row[14] !== "" && row[14] != null) return; // Ya clasificada manualmente: se respeta.
-      const inferido = inferFlowType_(concepto, row[2]);
-      row[14] = inferido;
+      if (row[MASTER_COLS.TIPO_FLUJO] !== "" && row[MASTER_COLS.TIPO_FLUJO] != null) return; // Ya clasificada manualmente: se respeta.
+      const inferido = inferFlowType_(concepto, row[MASTER_COLS.CATEGORIA]);
+      row[MASTER_COLS.TIPO_FLUJO] = inferido;
       updated++;
       details.push(`${concepto} → ${inferido}`);
     });

@@ -8,39 +8,45 @@
 const MasterSeeds = (function() {
 
   const FIXED_EXPENSES_SEEDS = Object.freeze([
-    Object.freeze(["SÍ", "RLC", "Laboral y Seguridad Social", "Seguridad Social", "Mensual", "Enero", 30, 1450, 0, 0, "[FORMULA]", "Domiciliación bancaria", "Recibo de liquidación de cotizaciones.", "Importe orientativo.", "Operativo"]),
-    Object.freeze(["SÍ", "Alquiler oficina", "Inmuebles", "Arrendador oficina", "Mensual", "Enero", 5, 1200, 0.21, 0, "[FORMULA]", "Transferencia", "Alquiler mensual del despacho.", "Revisar actualización anual.", "Operativo"]),
-    Object.freeze(["SÍ", "Gestoría fiscal", "Servicios profesionales", "Gestoría de confianza", "Mensual", "Enero", 10, 250, 0.21, 0.15, "[FORMULA]", "Domiciliación bancaria", "Asesoramiento contable y fiscal.", "", "Operativo"]),
-    Object.freeze(["SÍ", "Seguro responsabilidad civil", "Seguros", "Aseguradora profesional", "Anual", "Marzo", 15, 480, 0, 0, "[FORMULA]", "Domiciliación bancaria", "Póliza anual de responsabilidad civil.", "Renovar antes del vencimiento.", "Operativo"]),
-    Object.freeze(["SÍ", "Software de gestión", "Tecnología", "Proveedor SaaS", "Mensual", "Enero", 1, 89, 0.21, 0, "[FORMULA]", "Tarjeta de crédito", "Licencia principal de gestión financiera.", "", "Operativo"]),
-    Object.freeze(["NO", "Mantenimiento informático", "Tecnología", "Servicio técnico", "Trimestral", "Febrero", 20, 300, 0.21, 0, "[FORMULA]", "Transferencia", "Bolsa de soporte y mantenimiento.", "Activar cuando sea necesario.", "Operativo"]),
-    Object.freeze(["SÍ", "Seguro multirriesgo", "Seguros", "Aseguradora oficina", "Anual", "Junio", 10, 650, 0, 0, "[FORMULA]", "Domiciliación bancaria", "Cobertura multirriesgo del local.", "Revisar coberturas cada renovación.", "Operativo"])
+    Object.freeze(["SÍ", "RLC", "Laboral y Seguridad Social", "Operativo", "Seguridad Social", "Mensual", "Enero", 30, 1450, 0, 0, "[FORMULA]", "Domiciliación bancaria", "Recibo de liquidación de cotizaciones.", "Importe orientativo."]),
+    Object.freeze(["SÍ", "Alquiler oficina", "Inmuebles", "Operativo", "Arrendador oficina", "Mensual", "Enero", 5, 1200, 0.21, 0, "[FORMULA]", "Transferencia", "Alquiler mensual del despacho.", "Revisar actualización anual."]),
+    Object.freeze(["SÍ", "Gestoría fiscal", "Servicios profesionales", "Operativo", "Gestoría de confianza", "Mensual", "Enero", 10, 250, 0.21, 0.15, "[FORMULA]", "Domiciliación bancaria", "Asesoramiento contable y fiscal.", ""]),
+    Object.freeze(["SÍ", "Seguro responsabilidad civil", "Seguros", "Operativo", "Aseguradora profesional", "Anual", "Marzo", 15, 480, 0, 0, "[FORMULA]", "Domiciliación bancaria", "Póliza anual de responsabilidad civil.", "Renovar antes del vencimiento."]),
+    Object.freeze(["SÍ", "Software de gestión", "Tecnología", "Operativo", "Proveedor SaaS", "Mensual", "Enero", 1, 89, 0.21, 0, "[FORMULA]", "Tarjeta de crédito", "Licencia principal de gestión financiera.", ""]),
+    Object.freeze(["NO", "Mantenimiento informático", "Tecnología", "Operativo", "Servicio técnico", "Trimestral", "Febrero", 20, 300, 0.21, 0, "[FORMULA]", "Transferencia", "Bolsa de soporte y mantenimiento.", "Activar cuando sea necesario."]),
+    Object.freeze(["SÍ", "Seguro multirriesgo", "Seguros", "Operativo", "Aseguradora oficina", "Anual", "Junio", 10, 650, 0, 0, "[FORMULA]", "Domiciliación bancaria", "Cobertura multirriesgo del local.", "Revisar coberturas cada renovación."])
   ]);
 
   const RECURRING_INCOME_SEEDS = Object.freeze([
-    Object.freeze(["SÍ", "Iguala mensual asesoría", "Servicios profesionales", "Cliente asesoría", "Mensual", "Enero", 1, 500, 0.21, 0.15, "[FORMULA]", "Transferencia", "Servicio recurrente de asesoramiento.", "Revisar condiciones anualmente.", "Operativo"]),
-    Object.freeze(["SÍ", "Suscripción SaaS Pro", "Tecnología", "Cliente SaaS Pro", "Mensual", "Enero", 15, 99, 0.21, 0, "[FORMULA]", "Stripe", "Suscripción mensual al plan Pro.", "", "Operativo"]),
-    Object.freeze(["SÍ", "Alquiler subarrendado", "Inmuebles", "Arrendatario local", "Mensual", "Enero", 5, 300, 0.21, 0.19, "[FORMULA]", "Domiciliación bancaria", "Ingreso por subarrendamiento de espacio.", "Revisar contrato y retención.", "Operativo"])
+    Object.freeze(["SÍ", "Iguala mensual asesoría", "Servicios profesionales", "Operativo", "Cliente asesoría", "Mensual", "Enero", 1, 500, 0.21, 0.15, "[FORMULA]", "Transferencia", "Servicio recurrente de asesoramiento.", "Revisar condiciones anualmente."]),
+    Object.freeze(["SÍ", "Suscripción SaaS Pro", "Tecnología", "Operativo", "Cliente SaaS Pro", "Mensual", "Enero", 15, 99, 0.21, 0, "[FORMULA]", "Stripe", "Suscripción mensual al plan Pro.", ""]),
+    Object.freeze(["SÍ", "Alquiler subarrendado", "Inmuebles", "Operativo", "Arrendatario local", "Mensual", "Enero", 5, 300, 0.21, 0.19, "[FORMULA]", "Domiciliación bancaria", "Ingreso por subarrendamiento de espacio.", "Revisar contrato y retención."])
   ]);
 
   const BANKS_SEEDS = Object.freeze([
-    Object.freeze(["Cuenta Operativa Demo", "ES00 0000 0000 0000 0000 0000", 18500, "Cobros y pagos", ""]),
-    Object.freeze(["Cuenta Reserva", "ES11 1111 1111 1111 1111 1111", 12000, "Colchón de tesorería", ""]),
-    Object.freeze(["Cuenta Impuestos", "ES22 2222 2222 2222 2222 2222", 4500, "Reservas fiscales", ""])
+    Object.freeze(["SÍ", "Cuenta Operativa Demo", "Cuenta Bancaria", "ES00 0000 0000 0000 0000 0000", 18500, "Operativo (cobros y pagos)", ""]),
+    Object.freeze(["SÍ", "Cuenta Reserva", "Cuenta Bancaria", "ES11 1111 1111 1111 1111 1111", 12000, "Reserva / Colchón", "Colchón de tesorería."]),
+    Object.freeze(["SÍ", "Cuenta Impuestos", "Cuenta Bancaria", "ES22 2222 2222 2222 2222 2222", 4500, "Impuestos", "Reservas fiscales."]),
+    Object.freeze(["SÍ", "Caja de la oficina", "Caja Física", "—", 350, "Operativo (cobros y pagos)", "Efectivo para pequeños gastos."]),
+    Object.freeze(["SÍ", "Stripe", "Pasarela de Pago", "acct_demo_stripe", 980, "Operativo (cobros y pagos)", "Saldo pendiente de transferir al banco."]),
+    Object.freeze(["SÍ", "Tarjeta de crédito empresa", "Tarjeta de Crédito", "**** 4321", -640, "Operativo (cobros y pagos)", "Saldo dispuesto pendiente de liquidar (en negativo)."])
   ]);
 
   const TEAM_SEEDS = Object.freeze([
-    Object.freeze(["Alba Martín", "14/02/2022", 2400, 0.31, "[FORMULA_COSTE]", "[FORMULA_PROVISION]", ""]),
-    Object.freeze(["Bruno Sánchez", "01/06/2023", 2100, 0.31, "[FORMULA_COSTE]", "[FORMULA_PROVISION]", "Media jornada."]),
-    Object.freeze(["Carla Ruiz", "10/09/2024", 2800, 0.31, "[FORMULA_COSTE]", "[FORMULA_PROVISION]", ""])
+    Object.freeze(["SÍ", "Alba Martín", "Administración", "Indefinido", "Completa", 40, "14/02/2022", "", 2400, 0.31, 1890, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", ""]),
+    Object.freeze(["SÍ", "Bruno Sánchez", "Producción / Operaciones", "Indefinido", "Parcial", 20, "01/06/2023", "", 1050, 0.31, 860, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "Media jornada."]),
+    Object.freeze(["SÍ", "Carla Ruiz", "Comercial", "Temporal", "Completa", 40, "10/09/2024", "", 2800, 0.31, 2150, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", ""]),
+    Object.freeze(["NO", "Daniel Vega", "Tecnología", "Temporal", "Completa", 40, "01/03/2024", "30/06/2025", 2500, 0.31, 1950, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "Baja: fin de contrato. Computa solo hasta su fecha de baja."])
   ]);
 
   const BALANCE_ADJUSTMENTS_SEEDS = Object.freeze([
-    Object.freeze(["01/01/2026", "Aportación inicial socios", 10000, "Capital", "", "Financiación"])
+    Object.freeze(["01/01/2026", "Aportación inicial socios", "Aportación de Socios", "Financiación", "", "Cuenta Operativa Demo", 10000, "Capital inicial. Origen en blanco = entra dinero de fuera del sistema."]),
+    Object.freeze(["05/01/2026", "Traspaso a caja de la oficina", "Traspaso Interno", "Operativo", "Cuenta Operativa Demo", "Caja de la oficina", 350, "Efectivo para gastos menores. Origen y destino rellenos = no altera la caja total."]),
+    Object.freeze(["31/01/2026", "Liquidación tarjeta de crédito", "Traspaso Interno", "Operativo", "Cuenta Operativa Demo", "Tarjeta de crédito empresa", 640, "Pago del saldo dispuesto de la tarjeta."])
   ]);
 
   const INVENTORY_SEEDS = Object.freeze([
-    Object.freeze(["31/01/2026", 8100, 100, "PMP", "Cierre inicial"])
+    Object.freeze(["31/01/2026", 8100, 100, "[FORMULA_INVENTARIO]", "PMP", "Cierre inicial"])
   ]);
 
   // Exponemos un mapa de las semillas por su clave de hoja

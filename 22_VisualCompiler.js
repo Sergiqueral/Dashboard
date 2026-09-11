@@ -7,6 +7,32 @@
 
 const VisualCompiler = (function () {
 
+  /** Convierte un índice de columna (0-based) en su letra A1 (válido hasta la Z). */
+  function columnLetter_(index) {
+    return String.fromCharCode(65 + index);
+  }
+
+  /**
+   * MIGRACIÓN: reordena las columnas de una hoja existente para que coincidan con el catálogo,
+   * arrastrando los datos del usuario. Solo actúa si las cabeceras son las mismas en otro orden.
+   */
+  function migrateColumnOrder_(sheet, definition) {
+    const expected = definition.headers;
+    if (!expected || expected.length === 0 || Array.isArray(expected[0])) return;
+    if (sheet.getLastColumn() < expected.length || sheet.getLastRow() < 1) return;
+
+    const current = sheet.getRange(1, 1, 1, expected.length).getDisplayValues()[0];
+    if (JSON.stringify(current) === JSON.stringify(expected)) return;
+    if (!expected.every(header => current.includes(header))) return; // Cabeceras distintas: lo resolverá la reconciliación normal
+
+    expected.forEach((header, targetIndex) => {
+      const headersNow = sheet.getRange(1, 1, 1, expected.length).getDisplayValues()[0];
+      const fromIndex = headersNow.indexOf(header);
+      if (fromIndex === -1 || fromIndex === targetIndex) return;
+      sheet.moveColumns(sheet.getRange(1, fromIndex + 1, 1, 1), targetIndex + 1);
+    });
+  }
+
   function ensureSystemSheet(definition, spreadsheet, options) {
     const buildOptions = options || {};
     let sheet = spreadsheet.getSheetByName(definition.name);
@@ -19,6 +45,84 @@ const VisualCompiler = (function () {
       sheet.setFrozenRows(0); // Liberamos la congelación para poder eliminar la fila 1 sin errores
       sheet.deleteRow(1);
       sheet.setFrozenRows(1);
+    }
+
+    // MIGRACIÓN: esquema antiguo de Bancos (Nombre/IBAN/...) → tesorería multi-tipo.
+    // Inserta las columnas Activo y Tipo, y las rellena para las cuentas ya existentes.
+    if (sheet && definition.key === "banks"
+      && sheet.getRange(1, 1).getDisplayValue() === "Nombre" && sheet.getRange(1, 2).getDisplayValue() === "IBAN") {
+      sheet.insertColumnsBefore(1, 1); // Nueva col A: Activo (Nombre pasa a B)
+      sheet.insertColumnsAfter(2, 1);  // Nueva col C: Tipo (IBAN pasa a D)
+      const dataRows = sheet.getLastRow() - 1;
+      if (dataRows > 0) {
+        const names = sheet.getRange(2, 2, dataRows, 1).getValues();
+        const hasName = row => row[0] !== "" && row[0] != null;
+        sheet.getRange(2, 1, dataRows, 1).setValues(names.map(row => [hasName(row) ? "SÍ" : ""]));
+        sheet.getRange(2, 3, dataRows, 1).setValues(names.map(row => [hasName(row) ? "Cuenta Bancaria" : ""]));
+      }
+    }
+
+    // MIGRACIÓN: esquema antiguo de Equipo (7 columnas) → contabilidad de contratación (16 columnas).
+    // Reubica los datos existentes en el nuevo orden y repone las fórmulas calculadas.
+    if (sheet && definition.key === "team"
+      && sheet.getRange(1, 1).getDisplayValue() === "Nombre" && sheet.getRange(1, 2).getDisplayValue() === "Fecha Alta") {
+      const teamDataRows = sheet.getLastRow() - 1;
+      const oldTeamValues = teamDataRows > 0 ? sheet.getRange(2, 1, teamDataRows, 7).getValues() : [];
+      if (sheet.getMaxColumns() < 16) sheet.insertColumnsAfter(sheet.getMaxColumns(), 16 - sheet.getMaxColumns());
+
+      if (teamDataRows > 0) {
+        // [Nombre, Fecha Alta, Bruto, %SS, Coste, Provisión, Notas] → nuevo esquema (Coste/Provisión se recalculan)
+        const migrated = oldTeamValues.map(row => {
+          const hasData = row[0] !== "" && row[0] != null;
+          if (!hasData) return new Array(16).fill("");
+          return ["SÍ", row[0], "", "", "", "", row[1], "", row[2], row[3], "", "", "", "", "", row[6]];
+        });
+        sheet.getRange(2, 1, teamDataRows, 16).setValues(migrated);
+
+        migrated.forEach((row, index) => {
+          if (row[1] === "" || row[1] == null) return;
+          const rowNumber = 2 + index;
+          sheet.getRange(rowNumber, 12).setFormula(`=I${rowNumber}*(1+J${rowNumber})`);
+          sheet.getRange(rowNumber, 13).setFormula(`=IFERROR(L${rowNumber}/(F${rowNumber}*4.33), 0)`);
+          sheet.getRange(rowNumber, 15).setFormula(`=I${rowNumber}*(33/365)`);
+        });
+      }
+    }
+
+    // MIGRACIÓN: esquema antiguo de Ajustes de Saldo (6 col) → movimientos con origen/destino (8 col).
+    if (sheet && definition.key === "balance_adjustments"
+      && sheet.getRange(1, 3).getDisplayValue() === "Importe" && sheet.getRange(1, 6).getDisplayValue() === "Tipo de Flujo") {
+      const adjDataRows = sheet.getLastRow() - 1;
+      const oldAdjValues = adjDataRows > 0 ? sheet.getRange(2, 1, adjDataRows, 6).getValues() : [];
+      if (sheet.getMaxColumns() < 8) sheet.insertColumnsAfter(sheet.getMaxColumns(), 8 - sheet.getMaxColumns());
+      if (adjDataRows > 0) {
+        // [Fecha, Concepto, Importe, Categoría, Notas, Tipo de Flujo] → [Fecha, Concepto, Categoría, Tipo de Flujo, Origen, Destino, Importe, Notas]
+        const migrated = oldAdjValues.map(row => {
+          const hasData = (row[0] !== "" && row[0] != null) || (row[1] !== "" && row[1] != null);
+          return hasData ? [row[0], row[1], row[3], row[5], "", "", row[2], row[4]] : new Array(8).fill("");
+        });
+        sheet.getRange(2, 1, adjDataRows, 8).setValues(migrated);
+      }
+    }
+
+    // MIGRACIÓN: esquema antiguo de Inventario (5 col, sin Valor Final) → 6 columnas con fórmula.
+    if (sheet && definition.key === "inventory" && sheet.getRange(1, 4).getDisplayValue() === "Método") {
+      sheet.insertColumnsAfter(3, 1); // Nueva col D: Valor Final (Método pasa a E, Notas a F)
+      const invDataRows = sheet.getLastRow() - 1;
+      if (invDataRows > 0) {
+        const closeDates = sheet.getRange(2, 1, invDataRows, 1).getValues();
+        closeDates.forEach((row, index) => {
+          if (row[0] === "" || row[0] == null) return;
+          const rowNumber = 2 + index;
+          sheet.getRange(rowNumber, 4).setFormula(`=B${rowNumber}+C${rowNumber}`);
+        });
+      }
+    }
+
+    // MIGRACIÓN: si el catálogo reordenó las columnas de una tabla maestra, la hoja existente
+    // se reordena por nombre de cabecera para no desalinear los datos del usuario.
+    if (sheet && (definition.key === "fixed_expenses" || definition.key === "recurring_income")) {
+      migrateColumnOrder_(sheet, definition);
     }
 
     if (created) {
@@ -352,22 +456,48 @@ const VisualCompiler = (function () {
 
   function appendSeededTableRequests_(requests, sheetId, definition, created, options, hexColor) {
     options = options || {};
-    if ((!created && !options.formatOnly) || definition.bodyTemplate !== "seededTable" || (!options.formatOnly && options.seedSampleData === false)) return;
+    if ((!created && !options.formatOnly) || definition.bodyTemplate !== "seededTable") return;
     const seeds = MasterSeeds[definition.key] || [];
 
     const maxRows = Math.max((options && options.metadata && options.metadata.maxRows) || definition.rows, definition.rows);
     const dataStartRowIndex = 1;
     const dataEndRowIndex = maxRows;
 
-    if (!options.formatOnly && seeds.length > 0) {
+    // Los VALORES de muestra solo se escriben si la instalación los pidió (modo demo).
+    // Los formatos, bandas de color y desplegables se aplican SIEMPRE a las 50 filas,
+    // aunque la hoja se cree vacía (instalación limpia).
+    if (!options.formatOnly && options.seedSampleData !== false && seeds.length > 0) {
       requests.push({
         updateCells: {
           rows: seeds.map((seed, rowIdx) => ({
             values: seed.map(value => {
               const sheetRow = rowIdx + 2;
-              if (value === "[FORMULA]") return { userEnteredValue: { formulaValue: `=H${sheetRow}*(1+I${sheetRow}-J${sheetRow})` } };
-              if (value === "[FORMULA_COSTE]") return { userEnteredValue: { formulaValue: `=C${sheetRow}*(1+D${sheetRow})` } };
-              if (value === "[FORMULA_PROVISION]") return { userEnteredValue: { formulaValue: `=C${sheetRow}*(33/365)` } };
+              if (value === "[FORMULA]") {
+                // Letras derivadas del catálogo: la fórmula sobrevive a reordenaciones de columnas
+                const baseCol = columnLetter_(definition.headers.indexOf("Importe Base"));
+                const ivaCol = columnLetter_(definition.headers.indexOf("% IVA"));
+                const retCol = columnLetter_(definition.headers.indexOf("% Ret. IRPF"));
+                return { userEnteredValue: { formulaValue: `=${baseCol}${sheetRow}*(1+${ivaCol}${sheetRow}-${retCol}${sheetRow})` } };
+              }
+              if (value === "[FORMULA_COSTE]") {
+                const brutoCol = columnLetter_(definition.headers.indexOf("Bruto Mensual"));
+                const ssCol = columnLetter_(definition.headers.indexOf("% SS Empresa"));
+                return { userEnteredValue: { formulaValue: `=${brutoCol}${sheetRow}*(1+${ssCol}${sheetRow})` } };
+              }
+              if (value === "[FORMULA_HORA]") {
+                const costeCol = columnLetter_(definition.headers.indexOf("Coste Mensual"));
+                const horasCol = columnLetter_(definition.headers.indexOf("Horas Semanales"));
+                return { userEnteredValue: { formulaValue: `=IFERROR(${costeCol}${sheetRow}/(${horasCol}${sheetRow}*4.33), 0)` } };
+              }
+              if (value === "[FORMULA_PROVISION]") {
+                const brutoCol = columnLetter_(definition.headers.indexOf("Bruto Mensual"));
+                return { userEnteredValue: { formulaValue: `=${brutoCol}${sheetRow}*(33/365)` } };
+              }
+              if (value === "[FORMULA_INVENTARIO]") {
+                const valorCol = columnLetter_(definition.headers.indexOf("Valor Contable"));
+                const ajusteCol = columnLetter_(definition.headers.indexOf("Ajuste"));
+                return { userEnteredValue: { formulaValue: `=${valorCol}${sheetRow}+${ajusteCol}${sheetRow}` } };
+              }
               if (typeof value === "number") return { userEnteredValue: { numberValue: value } };
               // Las semillas con fecha "dd/mm/aaaa" se escriben como fecha real (número de serie),
               // no como texto: así el formato de fecha aplica y el calendario funciona.
@@ -407,7 +537,13 @@ const VisualCompiler = (function () {
       }
     });
 
-    const lockedColumns = definition.key === "fixed_expenses" || definition.key === "recurring_income" ? [10] : definition.key === "team" ? [4, 5] : [];
+    const lockedColumns = definition.key === "fixed_expenses" || definition.key === "recurring_income"
+      ? [definition.headers.indexOf("Importe Total")]
+      : definition.key === "team"
+        ? ["Coste Mensual", "Coste por Hora", "Provisión Despido"].map(header => definition.headers.indexOf(header))
+        : definition.key === "inventory"
+          ? [definition.headers.indexOf("Valor Final")]
+          : [];
     const lockedStyle = Styles.cells.description;
 
     // 3. Columna K: Aplicamos el texto gris/cursiva, pero NO le ponemos fondo blanco para que las filas alternas sigan viéndose perfectas.
@@ -421,14 +557,14 @@ const VisualCompiler = (function () {
 
     if (definition.key === "fixed_expenses" || definition.key === "recurring_income") {
       [
-        { columnIndex: 7, format: "currency" }, { columnIndex: 10, format: "currency" },
-        { columnIndex: 8, format: "percentage" }, { columnIndex: 9, format: "percentage" }
+        { columnIndex: definition.headers.indexOf("Importe Base"), format: "currency" }, { columnIndex: definition.headers.indexOf("Importe Total"), format: "currency" },
+        { columnIndex: definition.headers.indexOf("% IVA"), format: "percentage" }, { columnIndex: definition.headers.indexOf("% Ret. IRPF"), format: "percentage" }
       ].forEach(item => appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, item.columnIndex, item.format));
     }
 
-    const dateColumns = { team: [1], balance_adjustments: [0], inventory: [0] }[definition.key] || [];
-    const currencyColumns = { banks: [2], team: [2, 4, 5], balance_adjustments: [2], inventory: [1, 2] }[definition.key] || [];
-    const percentageColumns = definition.key === "team" ? [3] : [];
+    const dateColumns = { team: [6, 7], balance_adjustments: [0], inventory: [0] }[definition.key] || [];
+    const currencyColumns = { banks: [4], team: [8, 10, 11, 12, 14], balance_adjustments: [6], inventory: [1, 2, 3] }[definition.key] || [];
+    const percentageColumns = definition.key === "team" ? [9] : [];
 
     dateColumns.forEach(columnIndex => {
       appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "date");
@@ -446,7 +582,14 @@ const VisualCompiler = (function () {
       "Activo": ["SÍ", "NO"],
       "Periodicidad": ["Mensual", "Trimestral", "Anual", "Bienal"],
       "Mes 1er Cargo": ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
-      "Tipo de Flujo": ["Operativo", "Inversión", "Financiación"]
+      "Tipo de Flujo": ["Operativo", "Inversión", "Financiación"],
+      // Tipo de cuenta de tesorería (hoja Bancos): alimenta el filtro de saldos del Engine
+      "Tipo": ["Cuenta Bancaria", "Caja Física", "Tarjeta de Crédito", "Pasarela de Pago", "Depósito / Ahorro", "Otro"],
+      // Contratación (hoja Equipo): alimentan el cómputo de nóminas vigentes y proyecciones
+      "Tipo de Contrato": ["Indefinido", "Temporal", "Formación / Prácticas", "Fijo Discontinuo", "Autónomo / Mercantil", "Otro"],
+      "Tipo de Jornada": ["Completa", "Parcial", "Por Horas"],
+      // Método de valoración de existencias (hoja Inventario)
+      "Método": ["PMP", "FIFO", "LIFO", "Precio Estándar", "Otro"]
     });
 
     Object.keys(RESTRICTED_COLUMN_OPTIONS).forEach(headerName => {
@@ -460,6 +603,91 @@ const VisualCompiler = (function () {
         }
       });
     });
+
+    // Categoría: desplegable orientativo (no estricto) para homogeneizar la clasificación.
+    // El usuario puede seguir escribiendo categorías propias sin que se rechacen.
+    const SUGGESTED_CATEGORIES = ["Laboral y Seguridad Social", "Inmuebles", "Servicios profesionales", "Seguros", "Tecnología", "Suministros", "Marketing", "Transporte", "Financiación", "Inversión", "Otros"];
+    const SUGGESTED_ADJUSTMENT_CATEGORIES = ["Aportación de Socios", "Retirada / Dividendos", "Préstamo Recibido", "Amortización de Préstamo", "Traspaso Interno", "Corrección / Regularización", "Otro"];
+    const categoryOptionsByKey = { fixed_expenses: SUGGESTED_CATEGORIES, recurring_income: SUGGESTED_CATEGORIES, balance_adjustments: SUGGESTED_ADJUSTMENT_CATEGORIES };
+    const categoryOptions = categoryOptionsByKey[definition.key];
+    const categoryColumnIndex = categoryOptions ? definition.headers.indexOf("Categoría") : -1;
+    if (categoryColumnIndex !== -1) {
+      requests.push({
+        repeatCell: {
+          range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: categoryColumnIndex, endColumnIndex: categoryColumnIndex + 1 },
+          cell: { dataValidation: { condition: { type: "ONE_OF_LIST", values: categoryOptions.map(option => ({ userEnteredValue: option })) }, strict: false, showCustomUi: true } },
+          fields: "dataValidation"
+        }
+      });
+    }
+
+    // Uso (hoja Bancos): define para qué se destina cada cuenta de tesorería.
+    // Desplegable orientativo (no estricto): admite usos personalizados.
+    const SUGGESTED_USES = ["Operativo (cobros y pagos)", "Reserva / Colchón", "Impuestos", "Nóminas", "Otro"];
+    const useColumnIndex = definition.key === "banks" ? definition.headers.indexOf("Uso") : -1;
+    if (useColumnIndex !== -1) {
+      requests.push({
+        repeatCell: {
+          range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: useColumnIndex, endColumnIndex: useColumnIndex + 1 },
+          cell: { dataValidation: { condition: { type: "ONE_OF_LIST", values: SUGGESTED_USES.map(option => ({ userEnteredValue: option })) }, strict: false, showCustomUi: true } },
+          fields: "dataValidation"
+        }
+      });
+    }
+
+    // Departamento (hoja Equipo): desplegable orientativo (no estricto)
+    const SUGGESTED_DEPARTMENTS = ["Dirección", "Administración", "Comercial", "Producción / Operaciones", "Tecnología", "Marketing", "Otro"];
+    const departmentColumnIndex = definition.key === "team" ? definition.headers.indexOf("Departamento") : -1;
+    if (departmentColumnIndex !== -1) {
+      requests.push({
+        repeatCell: {
+          range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: departmentColumnIndex, endColumnIndex: departmentColumnIndex + 1 },
+          cell: { dataValidation: { condition: { type: "ONE_OF_LIST", values: SUGGESTED_DEPARTMENTS.map(option => ({ userEnteredValue: option })) }, strict: false, showCustomUi: true } },
+          fields: "dataValidation"
+        }
+      });
+    }
+
+    // Ajustes de Saldo: origen/destino del movimiento y semáforo de importes.
+    if (definition.key === "balance_adjustments") {
+      // Cuenta Origen / Cuenta Destino: desplegable alimentado por los nombres de la hoja Bancos.
+      // En blanco = movimiento externo (entra o sale dinero del sistema);
+      // ambas rellenas = traspaso interno entre cuentas (no altera la caja total).
+      ["Cuenta Origen", "Cuenta Destino"].forEach(headerName => {
+        const accountColumnIndex = definition.headers.indexOf(headerName);
+        if (accountColumnIndex === -1) return;
+        requests.push({
+          repeatCell: {
+            range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: accountColumnIndex, endColumnIndex: accountColumnIndex + 1 },
+            cell: { dataValidation: { condition: { type: "ONE_OF_RANGE", values: [{ userEnteredValue: "='Bancos'!$B$2:$B$50" }] }, strict: false, showCustomUi: true } },
+            fields: "dataValidation"
+          }
+        });
+      });
+
+      // Semáforo del Importe: positivo en verde (entra dinero), negativo en rojo (sale dinero)
+      const importeColumnIndex = definition.headers.indexOf("Importe");
+      if (importeColumnIndex !== -1) {
+        const trafficLight = Styles.dashboard.trafficLight;
+        [
+          { type: "NUMBER_GREATER", style: trafficLight.success, ruleIndex: 0 },
+          { type: "NUMBER_LESS", style: trafficLight.danger, ruleIndex: 1 }
+        ].forEach(({ type, style, ruleIndex }) => {
+          requests.push({
+            addConditionalFormatRule: {
+              rule: {
+                ranges: [{ sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: importeColumnIndex, endColumnIndex: importeColumnIndex + 1 }],
+                booleanRule: {
+                  condition: { type, values: [{ userEnteredValue: "0" }] },
+                  format: { backgroundColor: hexColor(style.background), textFormat: { foregroundColor: hexColor(style.foreground), bold: true } }
+                }
+              },
+              index: ruleIndex
+            }
+          });
+        });
+      }
+    }
     // NUEVO: Formato condicional para la columna "Activo" (SÍ / NO)
     const activoColumnIndex = definition.headers.indexOf("Activo");
     if (activoColumnIndex !== -1) {

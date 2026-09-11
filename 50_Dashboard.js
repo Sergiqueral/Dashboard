@@ -554,9 +554,11 @@ const DashboardCore = (function() {
     const r0 = widget.row - 1;
     const c0 = widget.col - 1;
     const totalMonths = widget.timeAxis.pastMonths + 1 + widget.timeAxis.futureMonths;
-    const labelWidth = widget.labelWidth || 4;
-    // Mínimo 1 columna por mes: en lienzos estrechos la matriz se compacta pero nunca degenera
-    const colWidth = Math.max(1, Math.floor((widget.width - labelWidth) / totalMonths));
+    const minLabelWidth = widget.labelWidth || 4;
+    // Mínimo 1 columna por mes; la columna de etiquetas absorbe el sobrante
+    // para que la matriz llene siempre todo el ancho asignado por el reflujo.
+    const colWidth = Math.max(1, Math.floor((widget.width - minLabelWidth) / totalMonths));
+    const labelWidth = Math.max(minLabelWidth, widget.width - colWidth * totalMonths);
 
     let matrizDatos = [];
     const matrizSheet = ss.getSheetByName("Matriz_Cashflow");

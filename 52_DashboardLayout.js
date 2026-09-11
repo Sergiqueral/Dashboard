@@ -27,16 +27,16 @@ const DashboardLayout = (function () {
     // ==========================================================================
     // CABECERA DEL DASHBOARD
     // ==========================================================================
-    Object.freeze({ type: WIDGET_TYPES.LAST_SYNC, width: 24, height: 1, fixedRow: 1 }),
+    Object.freeze({ type: WIDGET_TYPES.LAST_SYNC, height: 1, fixedRow: 1 }),
 
     // ==========================================================================
     // SECCIÓN 1: LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)
     // ==========================================================================
-    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)", width: 24, height: 1 }),
+    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)", height: 1 }),
     Object.freeze({
       type: WIDGET_TYPES.KPI_COMPARE, metricId: "DESCUADRE_CAJA", width: 8, height: 5, thresholdValue: 0,
       components: [
-        { metricId: "SALDO_BANCARIO", label: "Saldo Real Bancos" },
+        { metricId: "SALDO_BANCARIO", label: "Saldo Real Tesorería" },
         { metricId: "CAJA_TEORICA", label: "Caja Teórica Calculada" }
       ],
       note: "Diferencia entre el banco real y nuestra caja teórica. Debería ser 0: si no lo es, faltan movimientos por registrar."
@@ -49,7 +49,7 @@ const DashboardLayout = (function () {
     // ==========================================================================
     // SECCIÓN 2: SALUD DEL NEGOCIO Y RENTABILIDAD
     // ==========================================================================
-    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "SALUD DEL NEGOCIO Y RENTABILIDAD", width: 24, height: 1 }),
+    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "SALUD DEL NEGOCIO Y RENTABILIDAD", height: 1 }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "VENTAS_NETAS", width: 6, height: 3, thresholdValue: 0, note: "Ingresos netos acumulados de ventas y abonos." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "RESULTADO_OPERATIVO", width: 6, height: 3, thresholdValue: 0, note: "EBITDA: Resultado acumulado antes de financiación e impuestos." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "MARGEN_OPERATIVO", width: 6, height: 3, dangerThresholdValue: 0, thresholdKey: "margin_target", note: "Rentabilidad operativa frente al objetivo definido en Ajustes." }),
@@ -59,7 +59,7 @@ const DashboardLayout = (function () {
     // ==========================================================================
     // SECCIÓN 3: CAPITAL CIRCULANTE (DEUDAS Y COMPROMISOS)
     // ==========================================================================
-    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "DEUDAS Y COMPROMISOS (CAPITAL CIRCULANTE)", width: 24, height: 1 }),
+    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "DEUDAS Y COMPROMISOS (CAPITAL CIRCULANTE)", height: 1 }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "PENDIENTE_COBRO", width: 6, height: 3, thresholdValue: 0, note: "Dinero total que los clientes nos deben (está vencido o no)." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "MOROSIDAD_CLIENTES", width: 6, height: 3, dangerThresholdValue: 1, thresholdValue: 0, invertColorLogic: true, note: "Facturas de clientes cuya fecha de vencimiento ya ha pasado." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "RATIO_MOROSIDAD", width: 6, height: 3, dangerThresholdValue: 0.15, thresholdValue: 0.05, invertColorLogic: true, note: "Porcentaje de la deuda que ya está vencida (>15% requiere acción)." }),
@@ -68,7 +68,7 @@ const DashboardLayout = (function () {
     // ==========================================================================
     // SECCIÓN 3B: FLUJO DE CAJA POR ACTIVIDAD (FCO / FCI / FCF / FCL)
     // ==========================================================================
-    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "FLUJO DE CAJA POR ACTIVIDAD (FCO · FCI · FCF · FCL)", width: 24, height: 1 }),
+    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "FLUJO DE CAJA POR ACTIVIDAD (FCO · FCI · FCF · FCL)", height: 1 }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FCO", width: 6, height: 3, thresholdValue: 0, note: "Flujo de Caja Operativo: liquidez generada por ventas y abonos cobrados, menos compras y gastos pagados, gastos fijos operativos y nóminas. Positivo = el negocio genera caja con su actividad principal." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FCI", width: 6, height: 3, note: "Flujo de Caja de Inversión: movimientos de gastos/ingresos fijos y ajustes de saldo clasificados como 'Inversión'. Negativo = se está invirtiendo (normal en fases de crecimiento); positivo = desinversión." }),
     Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FCF", width: 6, height: 3, note: "Flujo de Caja de Financiación: préstamos, aportaciones de capital o devoluciones clasificados como 'Financiación' en Gastos Fijos, Ingresos Recurentes y Ajustes de Saldo." }),
@@ -77,7 +77,7 @@ const DashboardLayout = (function () {
     // ==========================================================================
     // SECCIÓN 4: ACCIÓN INMEDIATA (LISTAS DE DATOS)
     // ==========================================================================
-    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "ACCIÓN INMEDIATA", width: 24, height: 1 }),
+    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "ACCIÓN INMEDIATA", height: 1 }),
     Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Clientes Morosos", sourceSheetKey: "sales", mode: "overdue", width: 12, height: 7, columns: [2, 3, 3, 4], rightDivider: true }),
     Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Próximos Pagos", sourceSheetKey: "purchases", mode: "upcoming", width: 12, height: 7, columns: [2, 3, 3, 4] }),
     Object.freeze({
@@ -103,7 +103,7 @@ const DashboardLayout = (function () {
     // ==========================================================================
     // SECCIÓN 4B: PULSO DEL MES (FLUJO DE CAJA Y LIQUIDEZ)
     // ==========================================================================
-    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "PULSO DEL MES · FLUJO DE CAJA Y LIQUIDEZ", width: 24, height: 1 }),
+    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "PULSO DEL MES · FLUJO DE CAJA Y LIQUIDEZ", height: 1 }),
     Object.freeze({
       type: WIDGET_TYPES.METRIC_LIST,
       title: "FLUJO DE CAJA · Mes actual",
@@ -123,7 +123,7 @@ const DashboardLayout = (function () {
       title: "LIQUIDEZ Y SOLVENCIA · Colchón, deuda y vencimientos",
       width: 12, height: 8, labelColumns: 8,
       rows: [
-        { metricId: "SALDO_BANCARIO", label: "Saldo Bancario Actual", note: "Suma de los saldos registrados en la hoja Bancos." },
+        { metricId: "SALDO_BANCARIO", label: "Saldo de Tesorería Actual", note: "Suma de los saldos de las cuentas activas de la hoja Bancos: bancos, cajas físicas, pasarelas de pago y tarjetas (en negativo)." },
         { metricId: "SALDO_TRAS_PENDIENTES", label: "Saldo Tras Pendientes", note: "Saldo bancario si se cobrara y pagara hoy todo lo pendiente." },
         { metricId: "COBROS_CLIENTES_MES", label: "Cobros de Clientes · Mes", note: "Total cobrado de clientes (ventas + abonos) con fecha de pago dentro del mes actual." },
         { metricId: "PAGOS_REALIZADOS_MES", label: "Pagos Realizados · Mes", note: "Total pagado (compras + gastos) con fecha de pago dentro del mes actual." },
@@ -136,11 +136,10 @@ const DashboardLayout = (function () {
     // ==========================================================================
     // SECCIÓN 5: PROYECCIÓN Y TESORERÍA (CASHFLOW MATRICIAL)
     // ==========================================================================
-    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "PROYECCIÓN Y TESORERÍA (CASHFLOW)", width: 24, height: 1 }),
+    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "PROYECCIÓN Y TESORERÍA (CASHFLOW)", height: 1 }),
     Object.freeze({
       type: WIDGET_TYPES.MATRIX_GRID,
-      title: "HISTÓRICO Y PROYECCIÓN (5 meses atrás + actual + 4 meses adelante)",
-      width: 24,
+      title: "HISTÓRICO Y PROYECCIÓN (5 meses atrás + actual + 4 meses adelante)",
       height: 11,
       labelWidth: 4, // 4 columnas para los títulos de la izquierda
       timeAxis: { pastMonths: 5, futureMonths: 4 }, // 10 meses en total * 2 columnas c/u = 20 columnas
@@ -157,6 +156,16 @@ const DashboardLayout = (function () {
       ]
     })
   ]);
+
+  // 2B. REGLAS ESTRUCTURALES POR TIPO
+  // Los divisores de sección y los widgets de ancho completo siempre comienzan en la
+  // columna inicial (rompen la fila en curso) y se estiran al ancho útil del lienzo.
+  // Cada widget puede sobreescribirlas declarando sus propios breakBefore/stretch.
+  const TYPE_LAYOUT_RULES = Object.freeze({
+    [WIDGET_TYPES.SECTION_TITLE]: Object.freeze({ breakBefore: true, stretch: true }),
+    [WIDGET_TYPES.LAST_SYNC]: Object.freeze({ stretch: true }),
+    [WIDGET_TYPES.MATRIX_GRID]: Object.freeze({ breakBefore: true, stretch: true })
+  });
 
   // 3. CONFIGURACIÓN DEL MOTOR DE REFLUJO
   const DEFAULT_LAYOUT_CONFIG = Object.freeze({
@@ -196,9 +205,14 @@ const DashboardLayout = (function () {
       // 1. Filtrar widgets inactivos (condicionales)
       if (typeof widget.condition === "function" && !widget.condition()) return layout;
 
-      // 2. Salvaguardas dimensionales (evitan NaN si el catálogo está mal configurado)
-      // El ancho se acota al ancho útil del lienzo: en lienzos estrechos los widgets anchos se encogen.
-      const width = Math.min(widget.width || 1, config.maxGridWidth);
+      // 2. Reglas estructurales: las del tipo, con posible override declarado en el widget
+      const rules = TYPE_LAYOUT_RULES[widget.type] || {};
+      const breakBefore = widget.breakBefore !== undefined ? widget.breakBefore === true : rules.breakBefore === true;
+      const stretch = widget.stretch !== undefined ? widget.stretch === true : rules.stretch === true;
+
+      // 3. Salvaguardas dimensionales (evitan NaN si el catálogo está mal configurado)
+      // Los widgets "stretch" ocupan todo el ancho útil; el resto se acota a ese ancho.
+      const width = stretch ? config.maxGridWidth : Math.min(widget.width || 1, config.maxGridWidth);
       const height = widget.height || 1;
       const gapAfter = widget.gapAfter !== undefined ? widget.gapAfter : config.gapX;
 
@@ -208,18 +222,18 @@ const DashboardLayout = (function () {
         return layout;
       }
 
-      // 3. Comprobar si cabe en la fila actual (Retorno de carro)
+      // 4. Retorno de carro: por salto estructural (divisor de sección) o por falta de espacio
       const availableSpace = (config.startCol + config.maxGridWidth) - currentCol;
-      if (width > availableSpace) {
+      if ((breakBefore && currentCol !== config.startCol) || width > availableSpace) {
         currentRow += currentRowHeight + config.gapY;
         currentCol = config.startCol;
         currentRowHeight = 0;
       }
 
-      // 4. Clonar y asignar coordenadas absolutas
+      // 5. Clonar y asignar coordenadas absolutas
       layout.push(Object.assign({}, widget, { row: currentRow, col: currentCol, width }));
 
-      // 5. Actualizar el estado del cursor
+      // 6. Actualizar el estado del cursor
       currentCol += width + gapAfter;
       if (height > currentRowHeight) {
         currentRowHeight = height;
