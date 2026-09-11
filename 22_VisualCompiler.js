@@ -674,11 +674,11 @@ const VisualCompiler = (function () {
 
     // Categoría: desplegable orientativo (no estricto) para homogeneizar la clasificación.
     // El usuario puede seguir escribiendo categorías propias sin que se rechacen.
-    const SUGGESTED_CATEGORIES = [
+    const SUGGESTED_FIXED_EXPENSE_CATEGORIES = [
       "Aprovisionamientos y Compras",
       "Seguridad Social y Cuota de Autónomos",
       "Gastos de Personal",
-      "Suscripciones y Software (SaaS)",
+      "Suscripciones y Software",
       "Arrendamientos y Cánones",
       "Servicios de Profesionales Independientes",
       "Suministros",
@@ -693,8 +693,24 @@ const VisualCompiler = (function () {
       "Inversiones y Amortizaciones",
       "Otros Servicios Exteriores"
     ];
+    const SUGGESTED_RECURRING_INCOME_CATEGORIES = [
+      "Suscripciones",
+      "Contratos de Mantenimiento",
+      "Membresías",
+      "Comisiones",
+      "Consumo Medio",
+      "Ventas Recurrentes",
+      "Cuotas Periódicas",
+      "Servicios Recurrentes",
+      "Licencias",
+      "Otros Ingresos Recurrentes"
+    ];
     const SUGGESTED_ADJUSTMENT_CATEGORIES = ["Aportación de Socios", "Retirada / Dividendos", "Préstamo Recibido", "Amortización de Préstamo", "Traspaso Interno", "Corrección / Regularización", "Otro"];
-    const categoryOptionsByKey = { fixed_expenses: SUGGESTED_CATEGORIES, recurring_income: SUGGESTED_CATEGORIES, balance_adjustments: SUGGESTED_ADJUSTMENT_CATEGORIES };
+    const categoryOptionsByKey = {
+      fixed_expenses: SUGGESTED_FIXED_EXPENSE_CATEGORIES,
+      recurring_income: SUGGESTED_RECURRING_INCOME_CATEGORIES,
+      balance_adjustments: SUGGESTED_ADJUSTMENT_CATEGORIES
+    };
     const categoryOptions = categoryOptionsByKey[definition.key];
     const categoryColumnIndex = categoryOptions ? definition.headers.indexOf("Categoría") : -1;
     if (categoryColumnIndex !== -1) {
