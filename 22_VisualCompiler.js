@@ -622,7 +622,10 @@ const VisualCompiler = (function () {
       "Tipo de Contrato": ["Indefinido", "Temporal", "Formación / Prácticas", "Fijo Discontinuo", "Autónomo / Mercantil", "Otro"],
       "Tipo de Jornada": ["Completa", "Parcial", "Por Horas"],
       // Método de valoración de existencias (hoja Inventario)
-      "Método": ["PMP", "FIFO", "LIFO", "Precio Estándar", "Otro"]
+      "Método": ["PMP", "FIFO", "LIFO", "Precio Estándar", "Otro"],
+      // Catálogo compartido para salidas y entradas recurrentes
+      "Forma de Pago": SystemDefinitions.valueCatalogs.paymentMethods,
+      "Forma de Cobro": SystemDefinitions.valueCatalogs.paymentMethods
     });
 
     Object.keys(RESTRICTED_COLUMN_OPTIONS).forEach(headerName => {

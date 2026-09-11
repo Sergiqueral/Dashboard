@@ -24,6 +24,21 @@ const SystemDefinitions = (function () {
     log: Object.freeze({ headerRows: 1, dataStartRow: 2, frozenRows: 1, filter: true, colorFromTab: true })
   });
 
+  const SYSTEM_VALUE_CATALOGS = Object.freeze({
+    paymentMethods: Object.freeze([
+      "Domiciliación bancaria",
+      "Transferencia",
+      "Tarjeta de crédito",
+      "Tarjeta de débito",
+      "Efectivo",
+      "Cheque",
+      "PayPal",
+      "Stripe",
+      "Bizum",
+      "Otro"
+    ])
+  });
+
   const SYSTEM_HEADER_SCHEMAS = Object.freeze({
     config: Object.freeze(["Parámetro", "Valor", "Descripción"]),
     data: Object.freeze(["ID registro", "Referencia", "Fecha documento", "Concepto", "Base", "IVA", "Total", "Fecha pago", "Vencimiento", "Pagado", "Tercero", "Categoria", "Estado", "Proveedor"]),
@@ -117,6 +132,7 @@ const SystemDefinitions = (function () {
     formats: DATA_SHEET_FORMATS,
     headerTemplates: SYSTEM_HEADER_TEMPLATES,
     headerSchemas: SYSTEM_HEADER_SCHEMAS,
+    valueCatalogs: SYSTEM_VALUE_CATALOGS,
     columnWidths: SYSTEM_COLUMN_WIDTHS,
     mappings: Object.freeze({
       log: LOG_FIELD_MAPPINGS,

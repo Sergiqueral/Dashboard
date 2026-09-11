@@ -168,6 +168,48 @@ const DevTests = (function() {
         '=SI(CONTARA(A2:K2)=0;"";I2*(1+J2-K2))',
         "La fórmula de Importe Total usa funciones y separadores en español."
       );
+
+      [
+        { key: "fixed_expenses", header: "Forma de Pago" },
+        { key: "recurring_income", header: "Forma de Cobro" }
+      ].forEach(({ key, header }) => {
+        const definition = SystemDefinitions.getSystemSheetByKey(key);
+        const methodColumnIndex = definition.headers.indexOf(header);
+        const requests = VisualCompiler.buildConfiguredSheet(null, definition, {
+          created: false,
+          forceReconcile: true,
+          seedSampleData: false,
+          metadata: {
+            sheetId: 999,
+            index: definition.order - 1,
+            maxRows: definition.rows,
+            maxColumns: definition.columns,
+            hidden: !definition.visible,
+            hasFilter: true,
+            hasSystemProtection: true
+          }
+        });
+        const methodValidation = requests.find(request =>
+          request.repeatCell &&
+          request.repeatCell.fields === "dataValidation" &&
+          request.repeatCell.range.startColumnIndex === methodColumnIndex
+        );
+        const validation = methodValidation && methodValidation.repeatCell.cell.dataValidation;
+        const actualOptions = validation
+          ? validation.condition.values.map(value => value.userEnteredValue)
+          : [];
+
+        assert(Boolean(validation && validation.strict), `[${definition.name}] ${header} usa una lista cerrada.`);
+        assertEqual(
+          JSON.stringify(actualOptions),
+          JSON.stringify(SystemDefinitions.valueCatalogs.paymentMethods),
+          `[${definition.name}] ${header} reutiliza el catálogo común.`
+        );
+        assert(
+          MasterSeeds[key].every(seed => SystemDefinitions.valueCatalogs.paymentMethods.includes(seed[methodColumnIndex])),
+          `[${definition.name}] Las formas de pago/cobro demo pertenecen al catálogo común.`
+        );
+      });
     }
   }
 
