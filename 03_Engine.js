@@ -174,7 +174,7 @@ const Engine = (function () {
     Object.freeze({
       id: "INGRESOS_CLIENTES_MES",
       label: "Ingresos mes Actual (Cobrado - Abonado)",
-      formula: '=SUMIFS(Ventas!G2:G, Ventas!J2:J, "SÍ", Ventas!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!H2:H, "<="&EOMONTH(TODAY(),0)) + SUMIFS(Abonos!G2:G, Abonos!J2:J, "SÍ", Abonos!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!H2:H, "<="&EOMONTH(TODAY(),0))',
+      formula: '=COBROS_CLIENTES_MES + ABONOS_CLIENTES_MES',
       format: "currency",
       notas: "Esta fórmula calcula el total neto cobrado durante el mes actual, sumando los cobros de la hoja Ventas y consolidándolos con los movimientos de la hoja Abonos (devoluciones o reembolsos) correspondientes al presente mes."
     }),
