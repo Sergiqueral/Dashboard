@@ -554,8 +554,11 @@ const DashboardCore = (function() {
     const r0 = widget.row - 1;
     const c0 = widget.col - 1;
     const totalMonths = widget.timeAxis.months || 12;
-    const totalWidth = Math.min(widget.totalWidth || 2, Math.max(1, widget.width - totalMonths - 1));
-    const colWidth = Math.max(1, Math.floor((widget.width - (widget.labelWidth || 4) - totalWidth) / totalMonths));
+    const preferredLabelWidth = widget.labelWidth || 4;
+    const minLabelWidth = Math.min(preferredLabelWidth, Math.max(1, widget.width - totalMonths - 1));
+    const availableTotalWidth = Math.max(1, widget.width - minLabelWidth - totalMonths);
+    const totalWidth = Math.min(widget.totalWidth || 2, availableTotalWidth);
+    const colWidth = Math.max(1, Math.floor((widget.width - minLabelWidth - totalWidth) / totalMonths));
     const labelWidth = widget.width - totalWidth - colWidth * totalMonths;
 
     let matrizDatos = [];
