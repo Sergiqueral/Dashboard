@@ -147,7 +147,7 @@ const Engine = (function () {
     Object.freeze({ id: "FCL", label: "Flujo de Caja Libre (FCL)", formula: "=FCO + FCI", format: "currency" }),
 
     Object.freeze({
-      id: "SEPARADOR_6",
+      id: "MES_ACTUAL",
       label: "", // Déjalo en blanco o pon "----------------"
       formula: '=""', // Fórmula inofensiva que devuelve una celda vacía
       format: "number",
@@ -159,7 +159,21 @@ const Engine = (function () {
     // ==========================================================================
     Object.freeze({
       id: "COBROS_CLIENTES_MES",
-      label: "Cobros mes Actual (Cobrado - Abonado)",
+      label: "Cobros mes Actual (Recibos ventas cobrados)",
+      formula: '=SUMIFS(Ventas!G2:G, Ventas!J2:J, "SÍ", Ventas!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!H2:H, "<="&EOMONTH(TODAY(),0))',
+      format: "currency",
+      notas: "Esta fórmula calcula el total neto cobrado durante el mes actual, sumando los cobros de la hoja Ventas correspondientes al presente mes."
+    }),
+    Object.freeze({
+      id: "ABONOS_CLIENTES_MES",
+      label: "Abonos mes Actual (Recibos abono pagados)",
+      formula: '=SUMIFS(Abonos!G2:G, Abonos!J2:J, "SÍ", Abonos!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!H2:H, "<="&EOMONTH(TODAY(),0))',
+      format: "currency",
+      notas: "Esta fórmula calcula el total neto abonado durante el mes actual, sumando los abonos de la hoja Abonos correspondientes al presente mes."
+    }),
+    Object.freeze({
+      id: "INGRESOS_CLIENTES_MES",
+      label: "Ingresos mes Actual (Cobrado - Abonado)",
       formula: '=SUMIFS(Ventas!G2:G, Ventas!J2:J, "SÍ", Ventas!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!H2:H, "<="&EOMONTH(TODAY(),0)) + SUMIFS(Abonos!G2:G, Abonos!J2:J, "SÍ", Abonos!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!H2:H, "<="&EOMONTH(TODAY(),0))',
       format: "currency",
       notas: "Esta fórmula calcula el total neto cobrado durante el mes actual, sumando los cobros de la hoja Ventas y consolidándolos con los movimientos de la hoja Abonos (devoluciones o reembolsos) correspondientes al presente mes."

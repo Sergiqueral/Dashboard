@@ -83,7 +83,7 @@ const SystemDefinitions = (function () {
     }),
     balance_adjustments: Object.freeze({ Fecha: 100, Concepto: 220, "Categoría": 170, "Tipo de Flujo": 120, "Cuenta Origen": 180, "Cuenta Destino": 180, Importe: 120, Notas: 280 }),
     inventory: Object.freeze({ "Fecha Cierre": 110, "Valor Contable": 120, Ajuste: 120, "Valor Final": 120, Método: 140, Notas: 300 }),
-    engine: Object.freeze({ "ID Métrica": 200, "Descripción": 300, "Valor Calculado": 150, "Notas": 300 }),
+    engine: Object.freeze({ "ID Métrica": 200, "Descripción": 300, "Valor Calculado": 150, "Notas": 500 }),
     data: Object.freeze({ "ID registro": 110, Referencia: 120, "Fecha documento": 110, Concepto: 220, Base: 100, IVA: 100, Total: 100, "Fecha pago": 110, Vencimiento: 110, Pagado: 90, Tercero: 180, Categoria: 140, Estado: 110, Proveedor: 160 }),
     log: Object.freeze({ Fecha: 150, Resultado: 100, Accion: 220, Registros: 100, "Duracion ms": 110, Detalles: 400 })
   });
