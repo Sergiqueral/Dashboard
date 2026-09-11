@@ -55,7 +55,7 @@ const MenuBuilder = (function() {
     Object.freeze({
       type: "item",
       textKey: "dashboard",
-      handler: "refreshDashboard", // Se enlazará al wrapper global o nativo
+      handler: "uiRefreshDashboard", // Wrapper de UI con confirmación y aviso de resultado
       condition: () => isInstalled()
     }),
     Object.freeze({

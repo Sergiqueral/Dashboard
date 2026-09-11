@@ -10,8 +10,8 @@ const UiText = (function () {
 
     /** Textos para los menús desplegables superiores de Google Sheets. */
     menu: Object.freeze({
-      mainLabel: "Panel Financiero",
-      install: "Instalar sistema",
+      mainLabel: "📊 Panel Financiero",
+      install: "Instalar Dashboard",
       connectProvider: "Conectar proveedor (ERP)",
       repair: "Reparar hojas",
       reconfigure: "Cambiar proveedor",

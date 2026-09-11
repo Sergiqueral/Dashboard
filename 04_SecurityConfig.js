@@ -6,7 +6,7 @@
  * Patrón: Namespace (IIFE) para evitar la contaminación del ámbito global.
  */
 
-const Security = (function() {
+const Security = (function () {
   /**
    * Configuración general de seguridad (nombres de propiedades y valores por defecto).
    */
@@ -29,11 +29,11 @@ const Security = (function() {
       destructive: false
     }),
     INSTALL: Object.freeze({
-      label: "Instalar sistema",
+      label: "Instalar Dashboard",
       destructive: true
     }),
     UNINSTALL: Object.freeze({
-      label: "Desinstalar sistema",
+      label: "Desinstalar Dashboard",
       destructive: true
     })
   });

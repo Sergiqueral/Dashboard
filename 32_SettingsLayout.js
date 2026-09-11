@@ -30,7 +30,7 @@ const SettingsLayout = (function () {
     Object.freeze({ type: "header", id: "cash_forecast", label: "PREVISIÓN Y TESORERÍA" }),
     Object.freeze({ type: "number", id: "margin_target", label: "Margen de Ganancia Objetivo", defaultValue: 0.25, format: "percentage", description: "Margen mínimo objetivo para las operaciones." }),
     Object.freeze({ type: "number", id: "min_cash", label: "Saldo colchón mínimo", defaultValue: 12000, format: "currency", description: "Caja de seguridad recomendada." }),
-    Object.freeze({ type: "number", id: "min_cash_protected", label: "Umbral caja protegida", defaultValue: 0, format: "currency", description: "Umbral mínimo intocable bajo ninguna circunstancia." }),
+    Object.freeze({ type: "number", id: "min_cash_protected", label: "Umbral caja protegida", defaultValue: 2000, format: "currency", description: "Umbral mínimo intocable bajo ninguna circunstancia." }),
     Object.freeze({ type: "number", id: "alert_iva_threshold", label: "Umbral alerta IVA", defaultValue: 5000, format: "currency", description: "Notificar si la reserva de IVA trimestral supera este importe." }),
     Object.freeze({ type: "number", id: "payroll_day", label: "Día habitual de nóminas", defaultValue: 28, description: "Día del mes previsto para el pago de salarios." }),
     Object.freeze({ type: "number", id: "forecast_horizon", label: "Horizonte de previsión (días)", defaultValue: 90, description: "Número de días a futuro incluidos en el flujo de caja." }),

@@ -328,11 +328,14 @@ const VisualCompiler = (function () {
 
       const valueCell = { userEnteredFormat: valueFormat };
       if (setting.options) valueCell.dataValidation = { condition: { type: "ONE_OF_LIST", values: setting.options.map(option => ({ userEnteredValue: String(option) })) }, strict: true, showCustomUi: true };
+      // Las celdas de fecha reciben validación de calendario: al pulsarlas se abre el selector nativo.
+      else if (setting.format === "date") valueCell.dataValidation = { condition: { type: "DATE_IS_VALID_DATE" }, strict: true, showCustomUi: true };
 
+      const hasValidation = Boolean(valueCell.dataValidation);
       requests.push({
         repeatCell: {
           range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 1, endColumnIndex: 2 },
-          cell: valueCell, fields: `userEnteredFormat(backgroundColor,textFormat${setting.format ? ",numberFormat" : ""})${setting.options ? ",dataValidation" : ""}`
+          cell: valueCell, fields: `userEnteredFormat(backgroundColor,textFormat${setting.format ? ",numberFormat" : ""})${hasValidation ? ",dataValidation" : ""}`
         }
       });
 
@@ -366,6 +369,12 @@ const VisualCompiler = (function () {
               if (value === "[FORMULA_COSTE]") return { userEnteredValue: { formulaValue: `=C${sheetRow}*(1+D${sheetRow})` } };
               if (value === "[FORMULA_PROVISION]") return { userEnteredValue: { formulaValue: `=C${sheetRow}*(33/365)` } };
               if (typeof value === "number") return { userEnteredValue: { numberValue: value } };
+              // Las semillas con fecha "dd/mm/aaaa" se escriben como fecha real (número de serie),
+              // no como texto: así el formato de fecha aplica y el calendario funciona.
+              if (typeof value === "string" && /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(value)) {
+                const [day, month, year] = value.split("/").map(Number);
+                return { userEnteredValue: { numberValue: toSheetsSerialDate_(year, month, day) } };
+              }
               return { userEnteredValue: { stringValue: String(value) } };
             })
           })),
@@ -421,7 +430,11 @@ const VisualCompiler = (function () {
     const currencyColumns = { banks: [2], team: [2, 4, 5], balance_adjustments: [2], inventory: [1, 2] }[definition.key] || [];
     const percentageColumns = definition.key === "team" ? [3] : [];
 
-    dateColumns.forEach(columnIndex => appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "date"));
+    dateColumns.forEach(columnIndex => {
+      appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "date");
+      // Selector de calendario también en las fechas de las tablas maestras (Equipo, Ajustes de Saldo, Inventario)
+      appendDateValidationRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex);
+    });
     currencyColumns.forEach(columnIndex => appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "currency"));
     percentageColumns.forEach(columnIndex => appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "percentage"));
 
@@ -532,6 +545,22 @@ const VisualCompiler = (function () {
     // Ahora los rangos se crearán de forma segura y nativa en 41_Core.js
   }
 
+  /** Convierte una fecha (año, mes 1-12, día) al número de serie de Google Sheets (época 30/12/1899). */
+  function toSheetsSerialDate_(year, month, day) {
+    return Math.round((Date.UTC(year, month - 1, day) - Date.UTC(1899, 11, 30)) / 86400000);
+  }
+
+  /** Valida una columna/rango como fecha: al pulsar la celda aparece el selector de calendario nativo. */
+  function appendDateValidationRequest_(requests, sheetId, startRowIndex, endRowIndex, columnIndex) {
+    requests.push({
+      repeatCell: {
+        range: { sheetId, startRowIndex, endRowIndex, startColumnIndex: columnIndex, endColumnIndex: columnIndex + 1 },
+        cell: { dataValidation: { condition: { type: "DATE_IS_VALID_DATE" }, strict: true, showCustomUi: true } },
+        fields: "dataValidation"
+      }
+    });
+  }
+
   /**
    * Lee los valores actuales de la hoja de Ajustes indexados por su etiqueta (columna A).
    * Devuelve null si la hoja no es legible o está vacía.
@@ -555,11 +584,22 @@ const VisualCompiler = (function () {
 
     // Si existe un valor previo del usuario para esta etiqueta, prevalece sobre el valor por defecto.
     const preserved = preservedValues ? preservedValues[setting.label] : undefined;
-    const rawValue = preserved !== undefined ? preserved : setting.defaultValue;
+    let rawValue = preserved !== undefined ? preserved : setting.defaultValue;
 
-    const value = typeof rawValue === "number"
-      ? { numberValue: rawValue }
-      : { stringValue: String(rawValue) };
+    // AUTOCURACIÓN: fechas guardadas como texto (ej. "Mon Mar 15 2021 00:00:00 GMT+0100...")
+    // se reconvierten a fecha real para que la celda vuelva a ser seleccionable con el calendario.
+    if (setting.format === "date" && typeof rawValue === "string") {
+      const parsed = new Date(rawValue);
+      if (!isNaN(parsed.getTime())) rawValue = parsed;
+    }
+
+    // Las fechas se escriben como número de serie de Sheets: con el formato "date" de la celda
+    // se muestran como dd/mm/yyyy y el usuario puede editarlas con el selector de calendario.
+    const value = rawValue instanceof Date
+      ? { numberValue: toSheetsSerialDate_(rawValue.getFullYear(), rawValue.getMonth() + 1, rawValue.getDate()) }
+      : typeof rawValue === "number"
+        ? { numberValue: rawValue }
+        : { stringValue: String(rawValue) };
     return [
       { userEnteredValue: { stringValue: setting.label } },
       { userEnteredValue: value },
@@ -600,6 +640,10 @@ const VisualCompiler = (function () {
           fields: "userEnteredFormat.numberFormat"
         }
       });
+      // Las columnas de fecha se validan para que el usuario pueda editar con el calendario nativo.
+      if (numberFormat.type === "DATE") {
+        appendDateValidationRequest_(requests, sheetId, template.dataStartRow - 1, maxRows, column);
+      }
     });
   }
 

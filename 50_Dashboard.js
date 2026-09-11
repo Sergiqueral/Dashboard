@@ -110,6 +110,16 @@ const DashboardCore = (function() {
         }
         const filteredRows = selectDashboardDataListRows_(memoryCache[widget.sourceSheetKey], widget.mode, today);
         appendDataListRequests_(requests, sheetId, widget, filteredRows, hexColor);
+      },
+      [widgetTypes.PAYMENT_FORECAST]: widget => {
+        // Fusiona los pendientes de varias hojas (Compras + Gastos) y los agrupa por día de vencimiento
+        const mergedRows = (widget.sourceSheetKeys || []).reduce((allRows, sheetKey) => {
+          if (!memoryCache[sheetKey]) {
+            memoryCache[sheetKey] = getDashboardDataListRows_(ss, { sourceSheetKey: sheetKey }, getSysSheet);
+          }
+          return allRows.concat(memoryCache[sheetKey]);
+        }, []);
+        appendDataListRequests_(requests, sheetId, widget, selectUpcomingPaymentGroups_(mergedRows, today), hexColor);
       }
     };
 
@@ -376,13 +386,40 @@ const DashboardCore = (function() {
       .map(row => [row[1], row[10], row[8], row[6]]);
   }
 
+  /**
+   * Agrupa los pagos pendientes por fecha de vencimiento futura (incluida hoy).
+   * Devuelve hasta 5 grupos: [fecha, nº de recibos, proveedores del día, importe total del día].
+   */
+  function selectUpcomingPaymentGroups_(rows, today) {
+    const groups = {};
+
+    rows
+      .filter(row => row[9] === "NO" && row[8] instanceof Date && row[8] >= today)
+      .forEach(row => {
+        const key = row[8].getTime();
+        if (!groups[key]) groups[key] = { date: row[8], receipts: 0, total: 0, providers: {} };
+        groups[key].receipts += 1;
+        groups[key].total += Number(row[6]) || 0;
+        const provider = String(row[10] || "").trim();
+        if (provider) groups[key].providers[provider] = true;
+      });
+
+    return Object.keys(groups)
+      .map(key => groups[key])
+      .sort((left, right) => left.date.getTime() - right.date.getTime())
+      .slice(0, 5)
+      .map(group => [group.date, group.receipts, Object.keys(group.providers).join(", "), group.total]);
+  }
+
   function appendDataListRequests_(requests, sheetId, widget, rows, hexColor) {
     const r0 = widget.row - 1;
     const c0 = widget.col - 1;
     const r1 = r0 + widget.height;
     const c1 = c0 + widget.width;
     const columns = widget.columns || [2, 4, 3, 3];
-    const headers = ["Referencia", "Tercero", "Vencimiento", "Importe Total"];
+    const headers = widget.headers || ["Referencia", "Tercero", "Vencimiento", "Importe Total"];
+    // Tipos por columna: "currency" y "number" se alinean a la derecha; "currency" además formatea en euros.
+    const columnTypes = widget.columnTypes || [null, null, "date", "currency"];
     const headerStyle = Styles.headers.data;
     const cellStyle = Styles.cells.label;
     let columnStart = c0;
@@ -398,11 +435,13 @@ const DashboardCore = (function() {
       fields: "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)"
     } });
 
+    const isNumericColumn = index => columnTypes[index] === "currency" || columnTypes[index] === "number";
+
     columns.forEach((width, index) => {
       requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r0 + 2, startColumnIndex: columnStart, endColumnIndex: columnStart + width }, mergeType: "MERGE_ALL" } });
       requests.push({ updateCells: {
         start: { sheetId, rowIndex: r0 + 1, columnIndex: columnStart },
-        rows: [{ values: [{ userEnteredValue: { stringValue: headers[index] }, userEnteredFormat: { backgroundColor: hexColor(headerStyle.background), textFormat: { foregroundColor: hexColor(headerStyle.foreground), bold: headerStyle.weight === "bold" }, horizontalAlignment: index === 3 ? "RIGHT" : "LEFT" } }] }],
+        rows: [{ values: [{ userEnteredValue: { stringValue: headers[index] }, userEnteredFormat: { backgroundColor: hexColor(headerStyle.background), textFormat: { foregroundColor: hexColor(headerStyle.foreground), bold: headerStyle.weight === "bold" }, horizontalAlignment: isNumericColumn(index) ? "RIGHT" : "LEFT" } }] }],
         fields: "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)"
       } });
       columnStart += width;
@@ -413,9 +452,10 @@ const DashboardCore = (function() {
       columnStart = c0;
       columns.forEach((width, index) => {
         const value = row[index];
-        const userEnteredValue = index === 3 && typeof value === "number"
+        const isCurrency = columnTypes[index] === "currency";
+        const userEnteredValue = isNumericColumn(index) && typeof value === "number"
           ? { numberValue: value }
-          : { stringValue: index === 2 && value instanceof Date ? Utilities.formatDate(value, Session.getScriptTimeZone(), "dd/MM/yyyy") : String(value || "") };
+          : { stringValue: value instanceof Date ? Utilities.formatDate(value, Session.getScriptTimeZone(), "dd/MM/yyyy") : String(value || "") };
 
         requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 2 + rowOffset, endRowIndex: r0 + 3 + rowOffset, startColumnIndex: columnStart, endColumnIndex: columnStart + width }, mergeType: "MERGE_ALL" } });
         requests.push({ updateCells: {
@@ -425,11 +465,11 @@ const DashboardCore = (function() {
             userEnteredFormat: {
               backgroundColor: hexColor(cellStyle.background),
               textFormat: { foregroundColor: hexColor(cellStyle.foreground), bold: cellStyle.weight === "bold", italic: cellStyle.italic === true },
-              horizontalAlignment: index === 3 ? "RIGHT" : "LEFT",
-              numberFormat: index === 3 ? getSettingNumberFormat_("currency") : undefined
+              horizontalAlignment: isNumericColumn(index) ? "RIGHT" : "LEFT",
+              numberFormat: isCurrency ? getSettingNumberFormat_("currency") : undefined
             }
           }] }],
-          fields: index === 3 ? "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,numberFormat)" : "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)"
+          fields: isCurrency ? "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,numberFormat)" : "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)"
         } });
         columnStart += width;
       });

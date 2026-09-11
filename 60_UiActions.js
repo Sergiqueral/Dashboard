@@ -225,6 +225,27 @@ const UiActions = (function () {
     });
   }
 
+  /** Recalcula y repinta el Dashboard con confirmación previa y aviso de resultado. */
+  function refreshDashboard() {
+    if (!getSafeUi()) return false;
+
+    if (!Core.isSystemInstalled()) {
+      showInfo(UiText.dialogs.nothingToResetTitle, UiText.dialogs.nothingToResetMessage);
+      return false;
+    }
+
+    if (!confirm(UiText.dialogs.refreshDashboardTitle, UiText.dialogs.refreshDashboardPrompt)) return false;
+
+    try {
+      DashboardCore.refreshDashboard();
+      showToast(UiText.toasts.dashboardRefreshed, UiText.toasts.dashboardTitle, Styles.ux.toastDurationSeconds);
+      return true;
+    } catch (error) {
+      showInfo("Error al actualizar el Dashboard", error.message);
+      return false;
+    }
+  }
+
   function syncProvider() {
     if (!getSafeUi()) return false;
 
@@ -242,6 +263,10 @@ const UiActions = (function () {
 
     try {
       const provider = ProviderGateway.getProvider();
+
+      // Confirmación explícita antes de tocar los datos importados
+      if (!confirm(UiText.dialogs.syncConfirmTitle, UiText.format(UiText.dialogs.syncConfirmPrompt, { provider: provider.label }))) return false;
+
       const credentials = ProviderGateway.getCredentials(provider);
 
       if (!credentials) return false;
@@ -301,6 +326,8 @@ const UiActions = (function () {
       return false;
     }
 
+    if (!confirm(UiText.dialogs.classifyFlowTypesTitle, UiText.dialogs.classifyFlowTypesPrompt)) return false;
+
     const result = CashflowMatrix.classifyFlowTypes(SpreadsheetApp.getActiveSpreadsheet());
     const details = result.gastos.details.concat(result.ingresos.details);
 
@@ -320,6 +347,7 @@ const UiActions = (function () {
     repairSystem,
     reconfigureSystem,
     resetFormats,
+    refreshDashboard,
     syncProvider,
     resetData,
     uninstallSystem,
@@ -348,6 +376,7 @@ function uiInstallSystem() { return UiActions.installSystem(); }
 function uiRepairSystem() { return UiActions.repairSystem(); }
 function uiReconfigureSystem() { return UiActions.reconfigureSystem(); }
 function uiResetFormats() { return UiActions.resetFormats(); }
+function uiRefreshDashboard() { return UiActions.refreshDashboard(); }
 function uiSyncProvider() { return UiActions.syncProvider(); }
 function uiResetData() { return UiActions.resetData(); }
 function uiUninstallSystem() { return UiActions.uninstallSystem(); }

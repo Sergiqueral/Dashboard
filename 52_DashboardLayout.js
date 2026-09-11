@@ -16,6 +16,7 @@ const DashboardLayout = (function () {
     KPI_CARD: "KPI_CARD", // Tarjeta de indicador clave de rendimiento (KPI)
     KPI_COMPARE: "KPI_COMPARE", // Tarjeta KPI comparativa: 2+ métricas componentes en pequeño y el resultado en grande
     DATA_LIST: "DATA_LIST", // Lista de datos en formato tabular
+    PAYMENT_FORECAST: "PAYMENT_FORECAST", // Pagos pendientes agrupados por día de vencimiento (previsión de cargos)
     METRIC_LIST: "METRIC_LIST", // Lista de métricas del Engine (etiqueta + valor por fila)
     MATRIX_GRID: "MATRIX_GRID" // Matriz de datos en formato de cuadrícula
   });
@@ -79,6 +80,16 @@ const DashboardLayout = (function () {
     Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "ACCIÓN INMEDIATA", width: 24, height: 1 }),
     Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Clientes Morosos", sourceSheetKey: "sales", mode: "overdue", width: 12, height: 7, columns: [2, 3, 3, 4], rightDivider: true }),
     Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Próximos Pagos", sourceSheetKey: "purchases", mode: "upcoming", width: 12, height: 7, columns: [2, 3, 3, 4] }),
+    Object.freeze({
+      type: WIDGET_TYPES.PAYMENT_FORECAST,
+      title: "Previsión de Pagos · Próximos 5 Cargos",
+      sourceSheetKeys: ["purchases", "expenses"],
+      width: 12, height: 7,
+      columns: [3, 2, 4, 3],
+      headers: ["Vencimiento", "Recibos", "Proveedores", "Importe del Día"],
+      columnTypes: ["date", "number", null, "currency"],
+      rightDivider: true
+    }),
 
     // ==========================================================================
     // SECCIÓN 4B: PULSO DEL MES (FLUJO DE CAJA Y LIQUIDEZ)
