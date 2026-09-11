@@ -8,10 +8,12 @@
 
 const StelOrderProvider = (function() {
   const SETTINGS = Object.freeze({
-    // Paginación: 200 balancea el uso de llamadas API (menos peticiones)
-    // con el límite de memoria RAM de Google Apps Script.
-    pageSize: 200,
-    maxPages: 100, // Safeguard contra bucles infinitos (máx 20.000 registros por endpoint)
+    // Paginación: 500 es el máximo real admitido por la API de Stel Order
+    // (confirmado en su OpenAPI: "limited to 100 items per request by default
+    // but can be increased to 500 using limit clause"). Usar el máximo reduce
+    // drásticamente el número de llamadas necesarias frente al histórico anterior (200).
+    pageSize: 500,
+    maxPages: 100, // Safeguard contra bucles infinitos (máx 50.000 registros por endpoint)
 
     // Metadatos para un futuro Rate Limiter global en el sistema
     rateLimits: Object.freeze({
@@ -67,37 +69,18 @@ const StelOrderProvider = (function() {
     const documentQuery = `start-date=${encodeURIComponent(isoDateFilter)}`;
     const receiptQuery = `start-payment-term-date=${encodeURIComponent(isoDateFilter)}`;
 
-    const fiscalMap = buildFiscalMap_(credentials, startedAt, documentQuery);
     const endpoints = SETTINGS.endpoints;
 
-    const sales = fetchAndCrossReceipts_(endpoints.salesReceipts, "sales", fiscalMap, credentials, startedAt, receiptQuery);
-    const purchases = fetchAndCrossReceipts_(endpoints.purchasesReceipts, "purchases", fiscalMap, credentials, startedAt, receiptQuery);
-    const refunds = fetchAndCrossReceipts_(endpoints.refundsReceipts, "refunds", fiscalMap, credentials, startedAt, receiptQuery);
-
-    const expenses = fetchStelPaginated_(endpoints.expenses, credentials, startedAt, documentQuery,
-      page => page.map(expense => translateBasicRecord_(expense, "expenses")));
-
-    return {
-      sales: sales,
-      purchases: purchases,
-      refunds: refunds,
-      expenses: expenses
-    };
-  }
-
-  /**
-   * Descarga las cabeceras de todas las facturas y construye un diccionario O(1).
-   * Indexa cada lote (página) al vuelo: nunca retiene en memoria el conjunto completo de facturas en crudo.
-   */
-  function buildFiscalMap_(credentials, startedAt, queryString) {
-    const endpoints = SETTINGS.endpoints;
+    // 2. FASE FISCAL + ATÍPICOS EN PARALELO
+    // Facturas (ventas/compras/abonos) y Gastos son independientes entre sí:
+    // se piden concurrentemente vía UrlFetchApp.fetchAll() en vez de en serie,
+    // reduciendo la latencia total sin aumentar el número de llamadas a la API.
     const normalizeNum = Converters.normalizeNumber;
-
-    const map = {};
+    const fiscalMap = {};
     const indexInvoicePage_ = (page) => {
       page.forEach(inv => {
         if (inv.id) {
-          map[inv.id] = {
+          fiscalMap[inv.id] = {
             total: normalizeNum(inv.total || inv.amount || inv["total-amount"], 0),
             tax: normalizeNum(inv.tax || inv["tax-amount"] || inv["tax-total-amount"], 0),
             date: inv.date || inv["invoice-date"]
@@ -107,17 +90,29 @@ const StelOrderProvider = (function() {
       return []; // El lote ya está indexado: no hace falta acumular los registros crudos.
     };
 
-    fetchStelPaginated_(endpoints.salesInvoices, credentials, startedAt, queryString, indexInvoicePage_);
-    fetchStelPaginated_(endpoints.purchasesInvoices, credentials, startedAt, queryString, indexInvoicePage_);
-    fetchStelPaginated_(endpoints.refundsInvoices, credentials, startedAt, queryString, indexInvoicePage_);
+    const fiscalResults = fetchStelMultiPaginated_([
+      { endpoint: endpoints.salesInvoices, queryString: documentQuery, transformPage: indexInvoicePage_ },
+      { endpoint: endpoints.purchasesInvoices, queryString: documentQuery, transformPage: indexInvoicePage_ },
+      { endpoint: endpoints.refundsInvoices, queryString: documentQuery, transformPage: indexInvoicePage_ },
+      { endpoint: endpoints.expenses, queryString: documentQuery, transformPage: page => page.map(expense => translateBasicRecord_(expense, "expenses")) }
+    ], credentials, startedAt);
+    const expenses = fiscalResults[3];
 
-    return map;
-  }
+    // 3. FASE DE TESORERÍA (RECIBOS) EN PARALELO
+    // Depende de que fiscalMap ya esté completo (cruce de impuestos), pero los 3 tipos
+    // de recibo (ventas/compras/abonos) son independientes entre sí.
+    const receiptResults = fetchStelMultiPaginated_([
+      { endpoint: endpoints.salesReceipts, queryString: receiptQuery, transformPage: page => page.map(receipt => translateReceiptWithTax_(receipt, "sales", fiscalMap)) },
+      { endpoint: endpoints.purchasesReceipts, queryString: receiptQuery, transformPage: page => page.map(receipt => translateReceiptWithTax_(receipt, "purchases", fiscalMap)) },
+      { endpoint: endpoints.refundsReceipts, queryString: receiptQuery, transformPage: page => page.map(receipt => translateReceiptWithTax_(receipt, "refunds", fiscalMap)) }
+    ], credentials, startedAt);
 
-  function fetchAndCrossReceipts_(endpoint, kind, fiscalMap, credentials, startedAt, queryString) {
-    // Traducimos cada página según llega en vez de acumular todo el crudo y mapear al final.
-    return fetchStelPaginated_(endpoint, credentials, startedAt, queryString,
-      page => page.map(receipt => translateReceiptWithTax_(receipt, kind, fiscalMap)));
+    return {
+      sales: receiptResults[0],
+      purchases: receiptResults[1],
+      refunds: receiptResults[2],
+      expenses: expenses
+    };
   }
 
   function translateReceiptWithTax_(receipt, kind, fiscalMap) {
@@ -184,6 +179,71 @@ const StelOrderProvider = (function() {
   }
 
   /**
+   * Descarga en PARALELO las páginas de varios endpoints INDEPENDIENTES entre sí,
+   * usando UrlFetchApp.fetchAll() (vía Http.fetchJsonBatch) en vez de peticiones en serie.
+   * En cada "ronda" se piden a la vez las páginas pendientes de todos los endpoints que
+   * aún no han agotado su paginación; los endpoints que ya terminaron se excluyen de
+   * las siguientes rondas. Esto reduce la latencia total sin aumentar el nº de llamadas.
+   * @param {Array<{endpoint:string, queryString?:string, transformPage?:Function}>} endpointConfigs
+   * @return {Array<Array>} Un array de resultados, en el mismo orden que `endpointConfigs`.
+   */
+  function fetchStelMultiPaginated_(endpointConfigs, credentials, startedAt) {
+    const pageSize = SETTINGS.pageSize;
+    const maxPages = SETTINGS.maxPages;
+
+    const buildUrl_ = (cfg, page) => {
+      const start = page * pageSize;
+      const filterStr = cfg.queryString ? `&${cfg.queryString}` : '';
+      return `${credentials.baseUrl}/${cfg.endpoint}?start=${start}&limit=${pageSize}${filterStr}`;
+    };
+
+    const results = endpointConfigs.map(() => []);
+    const done = endpointConfigs.map(() => false);
+
+    let page = 0;
+    while (page < maxPages && done.some(isDone => !isDone)) {
+      const pendingIdx = [];
+      const requests = [];
+
+      endpointConfigs.forEach((cfg, i) => {
+        if (!done[i]) {
+          pendingIdx.push(i);
+          requests.push({
+            url: buildUrl_(cfg, page),
+            headers: { APIKEY: credentials.apiKey, Accept: "application/json" }
+          });
+        }
+      });
+
+      const payloads = fetchStelBatchWithTranslation_(requests, credentials, startedAt);
+
+      payloads.forEach((payload, k) => {
+        const i = pendingIdx[k];
+        const cfg = endpointConfigs[i];
+
+        if (!Array.isArray(payload)) {
+          throw new SystemError(`Stel Order devolvió una respuesta no tabular al consultar: ${cfg.endpoint}.`, ErrorCodes.VALIDATION);
+        }
+
+        results[i].push(...(cfg.transformPage ? cfg.transformPage(payload) : payload));
+
+        if (payload.length < pageSize) {
+          done[i] = true;
+        }
+      });
+
+      page += 1;
+    }
+
+    if (page >= maxPages && done.some(isDone => !isDone)) {
+      const pendingEndpoints = endpointConfigs.filter((_, i) => !done[i]).map(cfg => cfg.endpoint).join(", ");
+      throw new SystemError(`Se superó el límite de seguridad de ${maxPages} páginas al consultar: ${pendingEndpoints}. Sincroniza un rango de fechas menor.`, ErrorCodes.VALIDATION);
+    }
+
+    return results;
+  }
+
+  /**
    * Descarga por páginas y procesa cada lote al vuelo (chunks) mediante `transformPage`,
    * evitando retener el payload crudo completo del endpoint en memoria a la vez.
    * @param {Function=} transformPage Recibe el lote crudo de una página y devuelve el array a acumular.
@@ -222,21 +282,42 @@ const StelOrderProvider = (function() {
       });
 
     } catch (originalError) {
-      // Clasificamos por código estandarizado (SystemError) en vez de comparar texto del mensaje.
-      const code = originalError.code;
-
-      if (code === ErrorCodes.AUTH) {
-        throw new SystemError("Acceso denegado: Comprueba que tu API KEY de Stel Order sea correcta y tenga permisos.", ErrorCodes.AUTH, originalError.context);
-      }
-      if (code === ErrorCodes.RATE_LIMIT) {
-        throw new SystemError("Límite de la API alcanzado: Stel Order ha pausado las descargas por seguridad. Por favor, espera un par de minutos antes de volver a sincronizar.", ErrorCodes.RATE_LIMIT, originalError.context);
-      }
-      if (code === ErrorCodes.SERVER) {
-        throw new SystemError("Los servidores de Stel Order están experimentando problemas o no responden. Inténtalo más tarde.", ErrorCodes.SERVER, originalError.context);
-      }
-
-      throw new SystemError(`Error al conectar con Stel Order: ${originalError.message}`, code || ErrorCodes.NETWORK);
+      throw translateStelHttpError_(originalError);
     }
+  }
+
+  /**
+   * Igual que fetchStelApiWithTranslation_ pero para varias peticiones independientes
+   * resueltas en paralelo (Http.fetchJsonBatch -> UrlFetchApp.fetchAll).
+   * @param {Array<{url:string, headers?:Object}>} requests
+   * @return {Array<Object>} Los payloads JSON, en el mismo orden que `requests`.
+   */
+  function fetchStelBatchWithTranslation_(requests, credentials, startedAt) {
+    try {
+      return Http.fetchJsonBatch(requests, { startedAt: startedAt });
+    } catch (originalError) {
+      throw translateStelHttpError_(originalError);
+    }
+  }
+
+  /**
+   * Traduce un error HTTP genérico a un SystemError con mensaje orientado al usuario final,
+   * clasificado por código estandarizado (evita comparar texto del mensaje).
+   */
+  function translateStelHttpError_(originalError) {
+    const code = originalError.code;
+
+    if (code === ErrorCodes.AUTH) {
+      return new SystemError("Acceso denegado: Comprueba que tu API KEY de Stel Order sea correcta y tenga permisos.", ErrorCodes.AUTH, originalError.context);
+    }
+    if (code === ErrorCodes.RATE_LIMIT) {
+      return new SystemError("Límite de la API alcanzado: Stel Order ha pausado las descargas por seguridad. Por favor, espera un par de minutos antes de volver a sincronizar.", ErrorCodes.RATE_LIMIT, originalError.context);
+    }
+    if (code === ErrorCodes.SERVER) {
+      return new SystemError("Los servidores de Stel Order están experimentando problemas o no responden. Inténtalo más tarde.", ErrorCodes.SERVER, originalError.context);
+    }
+
+    return new SystemError(`Error al conectar con Stel Order: ${originalError.message}`, code || ErrorCodes.NETWORK);
   }
 
   // Exponemos ÚNICAMENTE el contrato público (El Adaptador)

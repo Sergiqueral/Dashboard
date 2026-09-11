@@ -62,6 +62,84 @@ const Http = (function() {
   // Exponemos únicamente la función principal orquestadora
   return Object.freeze({
     /**
+     * Orquesta un LOTE de peticiones HTTP independientes en paralelo (UrlFetchApp.fetchAll),
+     * conservando la misma resiliencia (reintentos + backoff) que fetchJson pero reduciendo
+     * drásticamente la latencia de red cuando varias peticiones no dependen entre sí
+     * (p.ej. varios endpoints o varias páginas de un mismo endpoint).
+     * @param {Array<{url:string, method?:string, headers?:Object}>} requests Peticiones a resolver.
+     * @param {Object} options Opciones compartidas (attempts, startedAt, deadlineMs).
+     * @return {Array<Object>} Los payloads JSON parseados, en el mismo orden que `requests`.
+     */
+    fetchJsonBatch: (requests, options = {}) => {
+      if (!Array.isArray(requests) || requests.length === 0) return [];
+
+      const attempts = options.attempts || CONFIG.httpAttempts;
+      const startedAt = options.startedAt || Date.now();
+      const deadlineMs = options.deadlineMs || CONFIG.executionBudgetMs;
+
+      const results = new Array(requests.length);
+      let pending = requests.map((req, index) => ({ index, req }));
+
+      for (let attempt = 1; attempt <= attempts && pending.length > 0; attempt++) {
+        if (typeof enforceExecutionBudget === "function") {
+          enforceExecutionBudget(startedAt, deadlineMs);
+        }
+
+        const fetchRequests = pending.map(item => ({
+          url: item.req.url,
+          method: item.req.method || "get",
+          headers: item.req.headers || {},
+          muteHttpExceptions: true
+        }));
+
+        const responses = UrlFetchApp.fetchAll(fetchRequests);
+        const nextPending = [];
+        let maxDelayMs = 0;
+        let firstError = null;
+
+        responses.forEach((response, i) => {
+          const item = pending[i];
+          const status = response.getResponseCode();
+
+          if (status >= 200 && status < 300) {
+            results[item.index] = parseJsonResponse_(response);
+            return;
+          }
+
+          if (attempt < attempts && isRetryableStatus_(status)) {
+            maxDelayMs = Math.max(maxDelayMs, calculateBackoffDelay_(attempt, response));
+            nextPending.push(item);
+            return;
+          }
+
+          if (!firstError) {
+            firstError = new SystemError(`La petición HTTP respondió con estado ${status}.`, classifyHttpStatus_(status), { status, url: item.req.url });
+          }
+        });
+
+        // Fallo no recuperable en alguna petición del lote: abortamos igual que fetchJson (fail-fast).
+        if (firstError) throw firstError;
+
+        pending = nextPending;
+
+        if (pending.length > 0) {
+          if (typeof enforceExecutionBudget === "function") {
+            enforceExecutionBudget(startedAt, deadlineMs, maxDelayMs);
+          }
+          if (typeof Utilities !== "undefined" && Utilities.sleep) {
+            Utilities.sleep(maxDelayMs);
+          }
+        }
+      }
+
+      if (pending.length > 0) {
+        throw new SystemError("La petición HTTP agotó sus reintentos.", ErrorCodes.NETWORK);
+      }
+
+      return results;
+    },
+
+    /**
      * Orquesta una petición HTTP con reintentos y control de tiempo.
      * @param {string} url La dirección del endpoint.
      * @param {Object} options Opciones de la petición (method, headers, etc.).

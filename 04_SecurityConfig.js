@@ -41,7 +41,7 @@ const Security = (function () {
       destructive: false
     }),
     UNINSTALL: Object.freeze({
-      label: "Desinstalar Dashboard",
+      label: "Para desinstalar el sistema necesitas privilegios de Administrador. \nPor favor, introduce tu contraseña.",
       destructive: true
     })
   });
