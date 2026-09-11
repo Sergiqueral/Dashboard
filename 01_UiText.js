@@ -27,114 +27,114 @@ const UiText = (function () {
     /** Textos para ventanas emergentes, confirmaciones y avisos. */
     dialogs: Object.freeze({
       // Instalación
-      installTitle: "Instalación del Dashboard",
-      installQuestion: "¿Deseas crear las hojas del Dashboard?",
-      installDone: "Dashboard instalado",
-      installDoneMessage: "Configura tu proveedor y sincroniza los datos.",
-      reinstallTitle: "Dashboard ya instalado",
-      reinstallPrompt: "El Dashboard ya está funcionando.\n\nEscribe 1 para REPARAR (restaurar hojas, formatos y fórmulas borradas).\nEscribe 2 para RECONFIGURAR (cambiar de proveedor o de API Key).",
-      invalidOption: "Opción no válida.",
+      installTitle: "🚀 Instalación del Dashboard",
+      installQuestion: "Vas a iniciar la instalación del sistema base.\n\n¿Deseas continuar y crear las hojas necesarias?",
+      installDone: "✅ Dashboard instalado",
+      installDoneMessage: "El sistema base está listo. El siguiente paso es configurar tu proveedor y sincronizar los datos.",
+      reinstallTitle: "ℹ️ Dashboard ya instalado",
+      reinstallPrompt: "El Dashboard ya está funcionando en este documento.\n\nOpciones disponibles:\nEscribe 1 - REPARAR (restaura hojas, formatos y fórmulas borradas).\nEscribe 2 - RECONFIGURAR (cambia de proveedor o de API Key).",
+      invalidOption: "Opción no válida. Por seguridad, se ha cancelado la operación.",
 
       // Selección del modo de instalación
       installModeTitle: "🚀 Modo de instalación",
-      installModePrompt: "Elige cómo quieres preparar el Dashboard escribiendo su número:\n\n1. Instalación limpia — sin datos de ejemplo ni proveedor conectado. Tú decides más adelante cómo conectarlo.\n2. Con datos de ejemplo — crea una empresa demo con datos de muestra (ventas, compras, gastos, equipo, bancos...) sin conectar a ningún ERP real.\n3. Sincronizar con Stel Order — conecta con tu cuenta real de Stel Order y descarga tus datos reales.",
-      installModeInvalid: "Opción no válida. Instalación cancelada.",
-      installCleanDoneTitle: "Instalación limpia completada",
-      installCleanDoneMessage: "El Dashboard se ha instalado sin datos de ejemplo ni proveedor conectado.\n\nCuando quieras, usa «Conectar proveedor» para conectar un ERP real y sincronizar tus datos.",
+      installModePrompt: "Elige el modo de instalación escribiendo su número:\n\n1. Instalación limpia: Sin datos ni proveedor. Lo configurarás tú más adelante.\n2. Con datos de ejemplo: Crea una empresa demo para probar el sistema (sin conectar a un ERP real).\n3. Sincronizar con Stel Order: Conecta tu cuenta y descarga tus datos reales al instante.",
+      installModeInvalid: "Opción no válida. Se ha cancelado la instalación.",
+      installCleanDoneTitle: "✅ Instalación limpia completada",
+      installCleanDoneMessage: "El Dashboard está instalado y vacío.\n\nCuando estés listo, ve al menú y usa «Conectar proveedor» para vincular tu ERP y descargar datos.",
 
       // Credenciales
       apiKeyTitle: "🔑 API KEY activa",
-      apiKeyPrompt: "Credenciales del proveedor",
+      apiKeyPrompt: "Introduce las credenciales de acceso de tu proveedor:",
 
       // Seguridad y Autorización
       authorizationTitle: "🔒 CONTRASEÑA",
-      authorizationPrompt: "{action}",
-      accessDeniedTitle: "Acceso denegado",
-      accessDeniedMessage: "La contraseña introducida no es correcta.",
+      authorizationPrompt: "Esta es una acción protegida.\n\n{action}",
+      accessDeniedTitle: "❌ Acceso denegado",
+      accessDeniedMessage: "La contraseña introducida es incorrecta. Vuelve a intentarlo.",
       setPasswordTitle: "🔒 Crear contraseña de superadmin",
-      setPasswordPrompt: "Define la contraseña que protegerá las acciones (reparar, reconfigurar, borrar datos, desinstalar).",
-      setPasswordEmpty: "La contraseña no puede estar vacía. Instalación cancelada.",
+      setPasswordPrompt: "Define una contraseña maestra. Te servirá para proteger acciones críticas como reparar, reconfigurar o borrar el sistema.",
+      setPasswordEmpty: "La contraseña no puede estar vacía. Se ha cancelado la instalación.",
       confirmPasswordTitle: "🔒 Confirmar contraseña",
-      confirmPasswordPrompt: "Vuelve a escribir la misma contraseña para confirmarla.",
-      passwordMismatch: "Las dos contraseñas no coinciden. Instalación cancelada.",
+      confirmPasswordPrompt: "Vuelve a escribir la misma contraseña para verificarla.",
+      passwordMismatch: "Las contraseñas no coinciden. Se ha cancelado la instalación.",
 
       // Sincronización inicial (tras instalar/reparar)
-      initialSyncQuestion: "¿Quieres sincronizar ahora con {provider} para descargar los datos?",
-      initialSyncDoneTitle: "Sincronización completada",
-      initialSyncDoneMessage: "{records} registros importados desde {provider} y Dashboard actualizado.",
-      initialSyncFailedTitle: "Sincronización pendiente",
-      initialSyncFailedMessage: "La instalación finalizó correctamente, pero la sincronización falló: {error}. Puedes reintentarla desde el menú.",
+      initialSyncQuestion: "¿Deseas descargar los datos de {provider} ahora para poblar el Dashboard?",
+      initialSyncDoneTitle: "✅ Sincronización completada",
+      initialSyncDoneMessage: "Se han importado {records} registros desde {provider} y el Dashboard está actualizado.",
+      initialSyncFailedTitle: "⚠️ Sincronización pendiente",
+      initialSyncFailedMessage: "La instalación terminó bien, pero hubo un problema al sincronizar: {error}.\n\nRevisa tus credenciales en Ajustes y vuelve a intentarlo desde el menú «Sincronizar proveedor activo».",
 
       // Restablecimiento visual
-      resetFormatsTitle: "Restablecer formato",
-      resetFormatsPrompt: "Se restaurará el formato visual de todas las hojas del Dashboard.\n\nSe conservarán los datos, fórmulas, semillas modificadas y todas las entradas manuales de Ajustes. ¿Continuar?",
-      resetFormatsDoneTitle: "Formato restablecido",
-      resetFormatsDoneMessage: "El formato de las hojas del Dashboard se ha restaurado sin modificar los datos introducidos.",
+      resetFormatsTitle: "🖌️ Restablecer formato",
+      resetFormatsPrompt: "Se restaurará el diseño original de todas las hojas del Dashboard.\n\nNo perderás información: tus datos, fórmulas, semillas y entradas manuales se conservarán intactos.\n\n¿Deseas continuar?",
+      resetFormatsDoneTitle: "✅ Formato restablecido",
+      resetFormatsDoneMessage: "El diseño de las hojas ha vuelto a su estado original sin afectar a tus datos.",
 
       // Limpieza de datos
       resetTitle: "⚠️ BORRAR DATOS",
-      resetPrompt: "Se vaciarán los datos importados (tus hojas están a salvo).\n\nEscribe exactamente: BORRAR DATOS",
-      resetDoneTitle: "Datos eliminados",
-      resetDoneMessage: "Las hojas del Dashboard se han limpiado correctamente.",
-      nothingToResetTitle: "Acción no disponible",
-      nothingToResetMessage: "El Dashboard no está instalado todavía.",
+      resetPrompt: "Se eliminarán permanentemente todos los datos importados del ERP (las hojas que creaste a mano están a salvo).\n\nPara confirmar, escribe exactamente: BORRAR DATOS",
+      resetDoneTitle: "✅ Datos eliminados",
+      resetDoneMessage: "El sistema ha vaciado correctamente todos los datos importados.",
+      nothingToResetTitle: "ℹ️ Acción no disponible",
+      nothingToResetMessage: "El Dashboard todavía no está instalado, por lo que no hay datos que borrar.",
 
       // Desinstalación
       uninstallTitle: "🛑 BORRAR TODO: ACCIÓN IRREVERSIBLE",
-      uninstallPrompt: "Estás a punto de desinstalar el Dashboard. Esta acción no se puede deshacer.\n\n💥 Qué se elimina: Se borrarán permanentemente todas las hojas del Dashboard, configuraciones, formatos y datos vinculados. Todo el progreso se perderá.\n🛡️ Qué está a salvo: Las hojas y pestañas que tú hayas creado de forma manual NO se verán afectadas y permanecerán en este documento.\n\nPara confirmar que entiendes las consecuencias, escribe exactamente: BORRAR TODO",
+      uninstallPrompt: "Vas a eliminar el Dashboard completo. Esta acción no se puede deshacer.\n\n💥 Qué se destruye: Hojas del sistema, configuraciones, formatos y datos vinculados.\n🛡️ Qué se conserva: Únicamente las hojas y pestañas que hayas creado tú manualmente.\n\nSi entiendes las consecuencias, escribe exactamente: BORRAR TODO",
       uninstallDoneTitle: "✅ Dashboard desinstalado",
-      uninstallDoneMessage: "El Dashboard y todas sus configuraciones han sido eliminados por completo. Tal y como solicitaste, tus hojas manuales se han conservado intactas.",
-      alreadyUninstalledTitle: "Acción no disponible",
-      alreadyUninstalledMessage: "El Dashboard ya está desinstalado.",
+      uninstallDoneMessage: "El Dashboard y sus configuraciones se han eliminado correctamente. Tus hojas manuales se conservan intactas.",
+      alreadyUninstalledTitle: "ℹ️ Acción no disponible",
+      alreadyUninstalledMessage: "El Dashboard no se encuentra en este documento, ya está desinstalado.",
 
       // Confirmaciones de operaciones diarias
-      refreshDashboardTitle: "Actualizar Dashboard",
-      refreshDashboardPrompt: "Se recalculará y repintará el Dashboard completo (KPIs, listas y matriz de tesorería) con los datos actuales de las hojas.\n\nNo se modifica ningún dato: es una operación visual y puede tardar unos segundos. ¿Continuar?",
-      syncConfirmTitle: "Sincronizar proveedor",
-      syncConfirmPrompt: "Se descargarán los datos de {provider}, se reemplazará el contenido importado de Ventas, Compras, Abonos y Gastos (con copia de seguridad y reversión automática si algo falla) y se actualizará el Dashboard al terminar.\n\n¿Continuar?",
+      refreshDashboardTitle: "📈 Actualizar Dashboard",
+      refreshDashboardPrompt: "Se recalculará visualmente todo el panel (KPIs y tesorería) usando los datos que tienes ahora mismo en las hojas.\n\nEsta operación no modifica tus datos, pero puede tardar unos segundos.\n\n¿Deseas continuar?",
+      syncConfirmTitle: "🔁 Sincronizar proveedor",
+      syncConfirmPrompt: "Se descargarán los datos más recientes de {provider} para actualizar el Dashboard.\n\nEsto reemplazará el contenido actual de Ventas, Compras, Abonos y Gastos (se creará una copia de seguridad automática por precaución).\n\n¿Deseas continuar?",
 
       // Prevención de errores
-      alreadyInstalledTitle: "El Dashboard ya está activo",
-      alreadyInstalledMessage: "Utiliza «Actualizar Dashboard», «Reparar hojas» o «Cambiar proveedor» según lo que necesites.",
+      alreadyInstalledTitle: "ℹ️ El Dashboard ya está activo",
+      alreadyInstalledMessage: "El sistema ya está funcionando. Ve al menú y utiliza «Actualizar Dashboard», «Reparar hojas» o «Cambiar proveedor» según lo que necesites.",
 
       // Estado sin proveedor conectado (instalación limpia)
-      noProviderTitle: "Sin proveedor conectado",
-      noProviderMessage: "No hay ningún proveedor de datos conectado. Usa «Conectar proveedor» del menú para configurarlo y poder sincronizar.",
-      repairNoProviderDoneTitle: "Operación completada",
-      repairNoProviderDoneMessage: "Las hojas del Dashboard se han reconstruido correctamente.\n\nNo hay proveedor conectado: usa «Conectar proveedor» cuando quieras sincronizar datos reales.",
-      repairDoneTitle: "Reparación completada",
-      repairDoneMessage: "Las hojas del Dashboard se han reconstruido correctamente.\n\nNo se ha sincronizado con ningún proveedor; si necesitas actualizar datos reales, usa «Sincronizar proveedor activo».",
-      reconfigureDoneTitle: "Proveedor actualizado",
-      reconfigureDoneMessage: "Conectado a {provider}.\n\nSe han vaciado los datos importados y el Dashboard se ha actualizado. Ejecuta «Sincronizar proveedor activo» para descargar los datos del nuevo proveedor.",
+      noProviderTitle: "🔌 Sin proveedor conectado",
+      noProviderMessage: "Actualmente no tienes ningún origen de datos vinculado. Ve al menú y selecciona «Conectar proveedor» para configurarlo.",
+      repairNoProviderDoneTitle: "✅ Operación completada",
+      repairNoProviderDoneMessage: "Las hojas del Dashboard se han reconstruido con éxito.\n\nComo no hay proveedor conectado, recuerda usar «Conectar proveedor» cuando quieras bajar datos reales.",
+      repairDoneTitle: "✅ Reparación completada",
+      repairDoneMessage: "Las hojas del Dashboard se han reconstruido con éxito.\n\nPara actualizar los datos con tu ERP, ve al menú y haz clic en «Sincronizar proveedor activo».",
+      reconfigureDoneTitle: "✅ Proveedor actualizado",
+      reconfigureDoneMessage: "Te has conectado correctamente a {provider}.\n\nSe han limpiado los datos anteriores. Para descargar la nueva información, ejecuta «Sincronizar proveedor activo».",
 
       // Clasificación de Tipo de Flujo
-      classifyFlowTypesTitle: "Clasificación de Flujo de Caja",
-      classifyFlowTypesPrompt: "Se rellenará automáticamente la columna «Tipo de Flujo» de las filas en blanco de Gastos Fijos e Ingresos Recurrentes según palabras clave de su Concepto/Categoría, y se actualizará el Dashboard.\n\nLas filas ya clasificadas no se modifican y podrás corregir cualquier resultado con el desplegable. ¿Continuar?",
-      classifyFlowTypesNothingToDo: "Todas las partidas de Gastos Fijos e Ingresos Recurrentes ya tienen un Tipo de Flujo asignado. Ábrelas y usa el desplegable si quieres reclasificar alguna manualmente.",
-      classifyFlowTypesDone: "Se han clasificado {count} partidas automáticamente según su Concepto/Categoría:\n\n{details}\n\nRevisa la columna \"Tipo de Flujo\" en Gastos Fijos e Ingresos Recurrentes y corrígela con el desplegable si alguna no es correcta."
+      classifyFlowTypesTitle: "🗂️ Clasificación de Flujo de Caja",
+      classifyFlowTypesPrompt: "El sistema buscará palabras clave en el Concepto de tus Gastos Fijos e Ingresos Recurrentes para asignarles automáticamente un «Tipo de Flujo» si la celda está vacía.\n\nLas filas que ya clasificaste no se tocarán.\n\n¿Deseas continuar?",
+      classifyFlowTypesNothingToDo: "ℹ️ No hay nada que clasificar. Todas tus partidas ya tienen un Tipo de Flujo asignado. Puedes cambiarlas a mano usando los desplegables de las celdas.",
+      classifyFlowTypesDone: "✅ Se han clasificado {count} partidas automáticamente:\n\n{details}\n\nPor favor, revisa la columna «Tipo de Flujo» y usa los desplegables si necesitas corregir alguna."
     }),
 
     /** Mensajes de excepciones para capturar errores de ejecución. */
     errors: Object.freeze({
-      syncInProgress: "Sincronización en curso. Espera unos segundos.",
-      apiKeyEmpty: "La API Key no puede estar vacía.",
-      unknownProvider: "Proveedor no registrado: {provider}.",
-      unknownInstallMode: "Modo de instalación no reconocido: {mode}.",
-      unknownProtectedAction: "Acción no reconocida: {action}."
+      syncInProgress: "⏳ Ya hay una sincronización en curso. Espera unos segundos y vuelve a intentarlo.",
+      apiKeyEmpty: "❌ La API Key no puede estar vacía. Revisa la pestaña de Ajustes o consulta la guía del usuario.",
+      unknownProvider: "❌ El proveedor indicado no está registrado ({provider}). Verifica la configuración en la pestaña de Ajustes.",
+      unknownInstallMode: "❌ Modo de instalación no reconocido ({mode}). Por favor, elige una de las opciones del menú.",
+      unknownProtectedAction: "❌ Acción protegida no reconocida ({action}). Si el problema persiste, contacta con soporte."
     }),
 
     /** Notificaciones efímeras que aparecen en la esquina inferior de la pantalla. */
     toasts: Object.freeze({
-      syncTitle: "Sincronización completada",
-      syncComplete: "Se han sincronizado {records} registros y se ha actualizado el Dashboard.",
-      dashboardTitle: "Dashboard actualizado",
-      dashboardRefreshed: "El Dashboard se ha recalculado con los datos actuales."
+      syncTitle: "✅ Sincronización completada",
+      syncComplete: "Se han actualizado {records} registros con éxito.",
+      dashboardTitle: "📈 Dashboard actualizado",
+      dashboardRefreshed: "El panel ya muestra los datos más recientes."
     })
   });
 
   /**
-   * Motor de plantillas ligero para interpolar variables dinámicas en los textos.
-   * Reemplaza las etiquetas entre llaves (ej. {variable}) por el valor correspondiente.
+   * Motor de plantillas avanzado para interpolar variables dinámicas en los textos.
+   * Aplica formato humano a los números (ej. 15000 -> 15.000) automáticamente.
    *
    * @param {string} template - La cadena de texto original.
    * @param {Object} values - Diccionario de variables.
@@ -142,10 +142,17 @@ const UiText = (function () {
    */
   const formatText = (template, values) => {
     if (typeof template !== "string") return "";
-    return Object.keys(values || {}).reduce(
-      (text, key) => text.replace(new RegExp(`\\{${key}\\}`, "g"), values[key]),
-      template
-    );
+
+    return Object.keys(values || {}).reduce((text, key) => {
+      let value = values[key];
+
+      // Si la variable es un número, le aplicamos formato legible (con separador de miles)
+      if (typeof value === "number") {
+        value = value.toLocaleString("es-ES");
+      }
+
+      return text.replace(new RegExp(`\\{${key}\\}`, "g"), value);
+    }, template);
   };
 
   // Exponemos el diccionario y la función formateadora en un solo objeto global "UiText"
