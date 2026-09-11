@@ -141,7 +141,10 @@ const Engine = (function () {
     Object.freeze({ id: "BALANCE_INVERSION_ACUM", label: "Ajustes de Inversión Externos (Mes)", formula: balanceAdjustmentFormula_("Inversión"), format: "currency" }),
     Object.freeze({ id: "BALANCE_FINANCIACION_ACUM", label: "Ajustes de Financiación Externos (Mes)", formula: balanceAdjustmentFormula_("Financiación"), format: "currency" }),
 
-    Object.freeze({ id: "FCO", label: "Flujo de Caja Operativo Estimado (Mes)", formula: "=FLUJO_CAJA_MES+INGRESOS_FIJOS_MES_OPERATIVO-GASTOS_FIJOS_MES_OPERATIVO-NOMINAS_MES+BALANCE_OPERATIVO_MES", format: "currency" }),
+    Object.freeze({
+      id: "FCO",
+      label: "Flujo de Caja Operativo Estimado (Mes)", formula: "=FLUJO_CAJA_MES+INGRESOS_FIJOS_MES_OPERATIVO-GASTOS_FIJOS_MES_OPERATIVO-NOMINAS_MES+BALANCE_OPERATIVO_MES", format: "currency"
+    }),
     Object.freeze({ id: "FCI", label: "Flujo de Caja de Inversión (FCI)", formula: "=INGRESOS_FIJOS_MES_INVERSION - GASTOS_FIJOS_MES_INVERSION + BALANCE_INVERSION_ACUM", format: "currency" }),
     Object.freeze({ id: "FCF", label: "Flujo de Caja de Financiación (FCF)", formula: "=INGRESOS_FIJOS_MES_FINANCIACION - GASTOS_FIJOS_MES_FINANCIACION + BALANCE_FINANCIACION_ACUM", format: "currency" }),
     Object.freeze({ id: "FCL", label: "Flujo de Caja Libre (FCL)", formula: "=FCO + FCI", format: "currency" }),
@@ -153,57 +156,82 @@ const Engine = (function () {
     // ==========================================================================
     Object.freeze({
       id: "MES_ACTUAL",
-      label: "",
-      formula: '=CHOOSE(MONTH(TODAY()), "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre")', format: "number",
-      notas: ""
+      label: "Mes en curso",
+      formula: '=CHOOSE(MONTH(TODAY()), "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre")',
+      format: "number",
+      notas: "Devuelve de forma dinámica el nombre del mes en el que nos encontramos. Ideal para contextualizar métricas en tiempo real."
     }),
 
     Object.freeze({
       id: "COBROS_CLIENTES_MES",
-      label: "Ventas cobradas el mes actual (Recibos ventas cobrados)",
+      label: "Cobros de ventas (Mes actual)",
       formula: '=SUMIFS(Ventas!G2:G, Ventas!J2:J, "SÍ", Ventas!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!H2:H, "<="&EOMONTH(TODAY(),0))',
       format: "currency",
-      notas: "Esta fórmula calcula el total neto cobrado durante el mes actual, sumando los cobros de la hoja Ventas correspondientes al presente mes."
+      notas: "Total ingresado por facturas de venta cuya fecha de cobro efectiva ha ocurrido dentro del mes en curso."
     }),
 
     Object.freeze({
       id: "PAGOS_CLIENTES_MES",
-      label: "Abonos pagados el mes actual (Recibos abono pagados)",
+      label: "Devoluciones a clientes (Mes actual)",
       formula: '=SUMIFS(Abonos!G2:G, Abonos!J2:J, "SÍ", Abonos!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!H2:H, "<="&EOMONTH(TODAY(),0))',
       format: "currency",
-      notas: "Esta fórmula calcula el total neto abonado durante el mes actual, sumando los abonos de la hoja Abonos correspondientes al presente mes."
+      notas: "Total reembolsado a clientes por facturas de abono pagadas en el mes actual. Al ser salidas de caja, el sistema las trata como valores negativos."
     }),
 
     Object.freeze({
       id: "INGRESOS_REALIZADOS_MES",
-      label: "Ingresos del mes actual (Cobros - Abonos)",
+      label: "Ingresos netos en caja (Mes actual)",
       formula: '=COBROS_CLIENTES_MES + PAGOS_CLIENTES_MES',
       format: "currency",
-      notas: "Esta fórmula calcula el total neto cobrado durante el mes actual, sumando los cobros de la hoja Ventas y consolidándolos con los movimientos de la hoja Abonos (devoluciones o reembolsos) correspondientes al presente mes."
+      notas: "Dinero real que ha entrado a la empresa este mes. Consolida los cobros de ventas restando las devoluciones."
     }),
 
     Object.freeze({
       id: "PAGOS_PROVEEDORES_MES",
-      label: "Compras pagadas en el mes actual (Recibos proveedor pagados)",
+      label: "Pagos a proveedores (Mes actual)",
       formula: '=SUMIFS(Compras!G2:G, Compras!J2:J, "SÍ", Compras!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Compras!H2:H, "<="&EOMONTH(TODAY(),0))',
-      format: "currency"
+      format: "currency",
+      notas: "Total pagado por facturas de compra (mercancías o servicios) cuya fecha de pago efectiva pertenece al mes en curso."
     }),
 
     Object.freeze({
       id: "PAGOS_GASTOS_MES",
-      label: "Gastos pagados en el mes actual (Gastos pagados)",
+      label: "Pagos de gastos operativos (Mes actual)",
       formula: '=SUMIFS(Gastos!G2:G, Gastos!J2:J, "SÍ", Gastos!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Gastos!H2:H, "<="&EOMONTH(TODAY(),0))',
-      format: "currency"
+      format: "currency",
+      notas: "Total pagado por tickets, suministros y gastos menores cuya fecha de pago entra dentro del mes en curso."
     }),
 
     Object.freeze({
       id: "EGRESOS_REALIZADOS_MES",
-      label: "Pagos Realizados (Mes Actual)",
+      label: "Egresos totales en caja (Mes actual)",
       formula: '=PAGOS_PROVEEDORES_MES + PAGOS_GASTOS_MES',
+      format: "currency",
+      notas: "Dinero real que ha salido de la empresa este mes. Suma todos los pagos realizados por compras a proveedores y gastos operativos."
+    }),
+
+    Object.freeze({
+      id: "FLUJO_CAJA_MES",
+      label: "Flujo de caja real (Mes actual)",
+      formula: "=INGRESOS_REALIZADOS_MES - EGRESOS_REALIZADOS_MES",
+      format: "currency",
+      notas: "Diferencia neta entre los ingresos y los egresos de este mes. Si es positivo, la empresa ha generado caja; si es negativo, ha consumido caja."
+    }),
+
+    Object.freeze({
+      id: "VENTAS_CLIENTES_MES",
+      label: "Facturas de venta a clientes mes actual",
+      formula: '=SUMIFS(Ventas!E2:E, Ventas!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!C2:C, "<="&EOMONTH(TODAY(),0))',
       format: "currency"
     }),
 
-    Object.freeze({ id: "FLUJO_CAJA_MES", label: "Flujo de Caja (Mes Actual)", formula: "=VENTAS_CLIENTES_MES - EGRESOS_REALIZADOS_MES", format: "currency" }),
+    Object.freeze({
+      id: "ABONOS_CLIENTES_MES",
+      label: "Facturas de abonos a Clientes mes actual",
+      formula: '=SUMIFS(Abonos!E2:E, Abonos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!C2:C, "<="&EOMONTH(TODAY(),0))',
+      format: "currency"
+    }),
+
     Object.freeze({ id: "VENTAS_NETAS_MES", label: "Ventas Netas (Mes Actual)", formula: '=SUMIFS(Ventas!E2:E, Ventas!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!C2:C, "<="&EOMONTH(TODAY(),0)) + SUMIFS(Abonos!E2:E, Abonos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!C2:C, "<="&EOMONTH(TODAY(),0))', format: "currency" }),
     Object.freeze({ id: "AJUSTE_EXISTENCIAS_MES", label: "Variación de Existencias (Mes Actual)", formula: '=SUMIFS(Inventario!C2:C,Inventario!A2:A,">="&(EOMONTH(TODAY(),-1)+1),Inventario!A2:A,"<="&EOMONTH(TODAY(),0))', format: "currency" }),
     Object.freeze({ id: "RESULTADO_OPERATIVO_MES", label: "Resultado Operativo (Mes Actual)", formula: '=VENTAS_NETAS_MES-SUMIFS(Compras!E2:E,Compras!C2:C,">="&(EOMONTH(TODAY(),-1)+1),Compras!C2:C,"<="&EOMONTH(TODAY(),0))-SUMIFS(Gastos!E2:E,Gastos!C2:C,">="&(EOMONTH(TODAY(),-1)+1),Gastos!C2:C,"<="&EOMONTH(TODAY(),0))+AJUSTE_EXISTENCIAS_MES', format: "currency" }),
