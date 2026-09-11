@@ -215,7 +215,7 @@ const DevTests = (function() {
         '=SI(CONTARA(A2:K2;Q2:X2)=0;"";V2*W2*(1+J2))',
         "Las horas extra incorporan la Seguridad Social empresarial."
       );
-      ["Pagas Extra/Año", "Pagas Prorrateadas", "Mes Paga Extra 1", "Mes Paga Extra 2"].forEach(header => {
+      ["Pagas Prorrateadas", "Mes Paga Extra 1", "Mes Paga Extra 2"].forEach(header => {
         const columnIndex = team.headers.indexOf(header);
         assert(
           teamRepairRequests.some(request =>
@@ -226,6 +226,15 @@ const DevTests = (function() {
           `Equipo instala el desplegable de ${header}.`
         );
       });
+      const extraPaymentsColumn = team.headers.indexOf("Pagas Extra/Año");
+      assert(
+        !teamRepairRequests.some(request =>
+          request.repeatCell &&
+          request.repeatCell.fields === "dataValidation" &&
+          request.repeatCell.range.startColumnIndex === extraPaymentsColumn
+        ),
+        "El desplegable de Pagas Extra/Año se instala después del lote para normalizar valores numéricos existentes."
+      );
 
       const periodicityColumnIndex = fixedExpenses.headers.indexOf("Periodicidad");
       const periodicityValidationRequest = repairRequests.find(request =>

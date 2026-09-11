@@ -729,7 +729,6 @@ const VisualCompiler = (function () {
       // Contratación (hoja Equipo): alimentan el cómputo de nóminas vigentes y proyecciones
       "Tipo de Contrato": ["Indefinido", "Temporal", "Formación / Prácticas", "Fijo Discontinuo", "Autónomo / Mercantil", "Otro"],
       "Tipo de Jornada": ["Completa", "Parcial", "Por Horas"],
-      "Pagas Extra/Año": ["0", "1", "2"],
       "Pagas Prorrateadas": ["SÍ", "NO"],
       "Mes Paga Extra 1": ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
       "Mes Paga Extra 2": ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
@@ -923,6 +922,29 @@ const VisualCompiler = (function () {
         sheet.getRange(2, column, rowCount, 1).setDataValidation(validation);
       });
     });
+
+    const teamDefinition = SystemDefinitions.getSystemSheetByKey("team");
+    const teamSheet = spreadsheet.getSheetByName(teamDefinition.name);
+    if (!teamSheet) throw new Error(`No existe la hoja requerida para validaciones: ${teamDefinition.name}.`);
+
+    const extraPaymentsColumn = teamDefinition.headers.indexOf("Pagas Extra/Año") + 1;
+    const teamRowCount = Math.max(teamSheet.getMaxRows() - 1, 1);
+    const extraPaymentsRange = teamSheet.getRange(2, extraPaymentsColumn, teamRowCount, 1);
+    const currentValues = extraPaymentsRange.getValues();
+    let normalized = false;
+    const normalizedValues = currentValues.map(row => {
+      const value = row[0];
+      if (typeof value !== "number" || ![0, 1, 2].includes(value)) return [value];
+      normalized = true;
+      return [String(value)];
+    });
+    if (normalized) extraPaymentsRange.setValues(normalizedValues);
+
+    const extraPaymentsValidation = SpreadsheetApp.newDataValidation()
+      .requireValueInList(["0", "1", "2"], true)
+      .setAllowInvalid(false)
+      .build();
+    extraPaymentsRange.setDataValidation(extraPaymentsValidation);
   }
 
   function appendEngineRequests_(requests, sheetId, definition, created, options, hexColor) {
