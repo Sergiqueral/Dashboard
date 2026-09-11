@@ -169,6 +169,64 @@ const DevTests = (function() {
         "La fórmula de Importe Total usa funciones y separadores en español."
       );
 
+      const team = SystemDefinitions.getSystemSheetByKey("team");
+      assertEqual(team.headers.length, 26, "Equipo incorpora diez campos de costes variables sin desplazar las columnas existentes.");
+      assertEqual(team.headers.indexOf("Coste Mensual"), 11, "Coste Mensual conserva su posición para mantener compatibilidad.");
+      assertEqual(team.headers.indexOf("Provisión Despido"), 14, "Provisión Despido conserva su posición para mantener compatibilidad.");
+      assert(
+        MasterSeeds.team.every(seed => seed.length === team.headers.length),
+        "Todos los ejemplos de Equipo tienen el nuevo esquema completo."
+      );
+      const teamRepairRequests = VisualCompiler.buildConfiguredSheet(null, team, {
+        created: false,
+        forceReconcile: true,
+        seedSampleData: false,
+        metadata: {
+          sheetId: 997,
+          index: team.order - 1,
+          maxRows: team.rows,
+          maxColumns: team.columns,
+          hidden: !team.visible,
+          hasFilter: true,
+          hasSystemProtection: true
+        }
+      });
+      const teamFormula = header => {
+        const columnIndex = team.headers.indexOf(header);
+        const request = teamRepairRequests.find(candidate =>
+          candidate.repeatCell &&
+          candidate.repeatCell.fields === "userEnteredValue" &&
+          candidate.repeatCell.range.startColumnIndex === columnIndex
+        );
+        return request && request.repeatCell.cell.userEnteredValue.formulaValue;
+      };
+      assertEqual(
+        teamFormula("Coste Mensual"),
+        '=SI(CONTARA(A2:K2;Q2:X2)=0;"";I2*(1+J2)+Y2+Z2+X2)',
+        "Coste Mensual suma salario, SS, pagas extra, horas extra y otros costes."
+      );
+      assertEqual(
+        teamFormula("Provisión Mensual Pagas Extra"),
+        '=SI(CONTARA(A2:K2;Q2:X2)=0;"";Q2*R2*(1+J2)/12)',
+        "La provisión mensual distribuye el coste empresarial anual de pagas extra."
+      );
+      assertEqual(
+        teamFormula("Coste Horas Extra/Mes"),
+        '=SI(CONTARA(A2:K2;Q2:X2)=0;"";V2*W2*(1+J2))',
+        "Las horas extra incorporan la Seguridad Social empresarial."
+      );
+      ["Pagas Extra/Año", "Pagas Prorrateadas", "Mes Paga Extra 1", "Mes Paga Extra 2"].forEach(header => {
+        const columnIndex = team.headers.indexOf(header);
+        assert(
+          teamRepairRequests.some(request =>
+            request.repeatCell &&
+            request.repeatCell.fields === "dataValidation" &&
+            request.repeatCell.range.startColumnIndex === columnIndex
+          ),
+          `Equipo instala el desplegable de ${header}.`
+        );
+      });
+
       const periodicityColumnIndex = fixedExpenses.headers.indexOf("Periodicidad");
       const periodicityValidationRequest = repairRequests.find(request =>
         request.repeatCell &&
@@ -228,6 +286,34 @@ const DevTests = (function() {
         const unavailableBalances = CashflowMatrix.buildAnchoredBalanceSeries([100, 100], [-40, -40], -1, 0);
         assertEqual(unavailableBalances.openingBalance[0], null, "Sin fecha y saldos iniciales válidos no se inventa una apertura.");
         assertEqual(unavailableBalances.closingBalance[1], null, "Sin ancla válida no se proyectan saldos teóricos.");
+
+        const payrollRow = new Array(26).fill("");
+        payrollRow[0] = "SÍ";
+        payrollRow[8] = 1000;
+        payrollRow[9] = 0.3;
+        payrollRow[10] = 800;
+        payrollRow[16] = 2;
+        payrollRow[17] = 1000;
+        payrollRow[18] = "NO";
+        payrollRow[19] = "Junio";
+        payrollRow[20] = "Diciembre";
+        payrollRow[21] = 10;
+        payrollRow[22] = 20;
+        payrollRow[23] = 100;
+        const payrollMonths = [new Date(2026, 5, 1), new Date(2026, 6, 1), new Date(2026, 11, 1)];
+        const scheduledPayroll = CashflowMatrix.buildTeamCostSeries([payrollRow], payrollMonths);
+        assertEqual(scheduledPayroll.total[0], 2960, "La paga extra no prorrateada se paga completa en junio.");
+        assertEqual(scheduledPayroll.total[1], 1660, "Un mes ordinario incluye salario, SS, horas extra y otros costes.");
+        assertEqual(scheduledPayroll.total[2], 2960, "La segunda paga extra no prorrateada se paga completa en diciembre.");
+        assertEqual(scheduledPayroll.socialSecurity[0], 660, "La SS mensual incluye salario, paga extra y horas extra.");
+
+        const proratedPayrollRow = payrollRow.slice();
+        proratedPayrollRow[18] = "SÍ";
+        const proratedPayroll = CashflowMatrix.buildTeamCostSeries([proratedPayrollRow], [new Date(2026, 6, 1)]);
+        assert(
+          Math.abs(proratedPayroll.total[0] - 1876.6666666667) < 0.0001,
+          "Las pagas extra prorrateadas se distribuyen entre los doce meses."
+        );
       }
 
       const recurringIncome = SystemDefinitions.getSystemSheetByKey("recurring_income");
@@ -260,6 +346,25 @@ const DevTests = (function() {
       assert(
         JSON.stringify(fixedCategoryOptions) !== JSON.stringify(recurringCategoryOptions),
         "Gastos fijos e ingresos recurrentes usan catálogos de categorías distintos."
+      );
+
+      const logDefinition = SystemDefinitions.getSystemSheetByKey("log");
+      const alreadyCreatedLogRequests = VisualCompiler.buildConfiguredSheet(null, logDefinition, {
+        created: true,
+        sheetAlreadyCreated: true,
+        metadata: {
+          sheetId: 996,
+          index: logDefinition.order - 1,
+          maxRows: logDefinition.rows,
+          maxColumns: logDefinition.columns,
+          hidden: !logDefinition.visible,
+          hasFilter: false,
+          hasSystemProtection: false
+        }
+      });
+      assert(
+        !alreadyCreatedLogRequests.some(request => request.addSheet),
+        "Una hoja creada fuera del lote no genera una segunda petición addSheet."
       );
 
       [
@@ -307,24 +412,25 @@ const DevTests = (function() {
         const bankAccountValidationRequest = requests.find(request =>
           request.repeatCell &&
           request.repeatCell.fields === "dataValidation" &&
-          request.repeatCell.range.startColumnIndex === bankAccountColumnIndex
+          request.repeatCell.range.startColumnIndex === bankAccountColumnIndex &&
+          request.repeatCell.cell.dataValidation.condition.type === "ONE_OF_RANGE"
         );
-        const bankAccountValidation = bankAccountValidationRequest &&
-          bankAccountValidationRequest.repeatCell.cell.dataValidation;
         const bankNames = MasterSeeds.banks.map(seed => seed[1]);
 
         assertEqual(definition.headers.indexOf("Descripción"), -1, `[${definition.name}] Ya no contiene la columna Descripción.`);
-        assert(Boolean(bankAccountValidation && bankAccountValidation.strict), `[${definition.name}] Cuenta Bancaria usa una lista cerrada.`);
-        assertEqual(
-          bankAccountValidation && bankAccountValidation.condition.values[0].userEnteredValue,
-          "='Bancos'!$B$2:$B",
-          `[${definition.name}] Cuenta Bancaria se alimenta desde la hoja Bancos.`
+        assert(
+          !bankAccountValidationRequest,
+          `[${definition.name}] La validación bancaria se difiere hasta que Bancos exista.`
         );
         assert(
           MasterSeeds[key].every(seed => bankNames.includes(seed[bankAccountColumnIndex])),
           `[${definition.name}] Las cuentas bancarias demo existen en la hoja Bancos.`
         );
       });
+      assert(
+        typeof VisualCompiler.applyRelationalValidations === "function",
+        "El compilador expone la instalación diferida de validaciones entre hojas."
+      );
 
       const banks = SystemDefinitions.getSystemSheetByKey("banks");
       assertEqual(banks.headers.indexOf("Saldo Inicial"), 4, "Bancos conserva una columna separada para el saldo inicial.");

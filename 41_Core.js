@@ -162,6 +162,10 @@ const Core = (function() {
         ss = SpreadsheetApp.openById(ss.getId());
       }
 
+      // Las validaciones que dependen de otra hoja se instalan una vez que
+      // todas las hojas del lote existen, evitando referencias prematuras.
+      VisualCompiler.applyRelationalValidations(ss);
+
       // INYECCIÓN ITERATIVA LOCALIZADA
       if (forceReconcile || !_sheetsEnsuredThisRun) {
         const engineDef = getSysSheet("engine");

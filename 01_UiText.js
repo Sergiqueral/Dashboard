@@ -51,11 +51,11 @@ const UiText = (function () {
       authorizationPrompt: "Esta es una acción protegida.\n\n{action}",
       accessDeniedTitle: "❌ Acceso denegado",
       accessDeniedMessage: "La contraseña introducida es incorrecta. Vuelve a intentarlo.",
-      setPasswordTitle: "🔒 Crear contraseña de superadmin",
-      setPasswordPrompt: "Define una contraseña maestra. \nTe servirá para proteger acciones críticas como reparar o borrar el sistema.",
+      setPasswordTitle: "🔒 Crear contraseña",
+      setPasswordPrompt: "Define una contraseña maestra.",
       setPasswordEmpty: "La contraseña no puede estar vacía. Se ha cancelado la instalación.",
       confirmPasswordTitle: "🔒 Confirmar contraseña",
-      confirmPasswordPrompt: "Vuelve a escribir la misma contraseña para verificarla.",
+      confirmPasswordPrompt: "Vuelve a escribir la misma contraseña.",
       passwordMismatch: "Las contraseñas no coinciden. Se ha cancelado la instalación.",
 
       // Sincronización inicial (tras instalar/reparar)

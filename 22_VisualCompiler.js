@@ -33,38 +33,6 @@ const VisualCompiler = (function () {
     });
   }
 
-  // Equipo: las columnas derivadas se regeneran para todas las filas, incluidas
-  // las añadidas manualmente y las instalaciones actualizadas desde el esquema anterior.
-  if (!options.formatOnly && definition.key === "team") {
-    const firstDataRow = dataStartRowIndex + 1;
-    [
-      { header: "Coste Mensual", formulaType: "cost" },
-      { header: "Coste por Hora", formulaType: "hourly" },
-      { header: "Provisión Despido", formulaType: "severance" },
-      { header: "Provisión Mensual Pagas Extra", formulaType: "extra" },
-      { header: "Coste Horas Extra/Mes", formulaType: "overtime" }
-    ].forEach(calculated => {
-      const columnIndex = definition.headers.indexOf(calculated.header);
-      requests.push({
-        repeatCell: {
-          range: {
-            sheetId,
-            startRowIndex: dataStartRowIndex,
-            endRowIndex: dataEndRowIndex,
-            startColumnIndex: columnIndex,
-            endColumnIndex: columnIndex + 1
-          },
-          cell: {
-            userEnteredValue: {
-              formulaValue: buildTeamFormula_(definition, firstDataRow, calculated.formulaType)
-            }
-          },
-          fields: "userEnteredValue"
-        }
-      });
-    });
-  }
-
   /**
    * Sustituye la antigua columna Descripción por Cuenta Bancaria sin perder texto:
    * combina la descripción anterior con Notas Internas y libera la columna para la cuenta.
@@ -246,6 +214,7 @@ const VisualCompiler = (function () {
 
     const requests = buildConfiguredSheet(sheet, definition, {
       created,
+      sheetAlreadyCreated: created && !buildOptions.batchContext,
       forceReconcile: buildOptions.forceReconcile === true,
       seedConfig: buildOptions.seedConfig === true,
       seedSampleData: buildOptions.seedSampleData !== false,
@@ -274,7 +243,7 @@ const VisualCompiler = (function () {
     const sheetId = metadata.sheetId;
     const requests = [];
 
-    if (options.created) {
+    if (options.created && !options.sheetAlreadyCreated) {
       requests.push({
         addSheet: {
           properties: {
@@ -651,6 +620,36 @@ const VisualCompiler = (function () {
       });
     }
 
+    if (!options.formatOnly && definition.key === "team") {
+      const firstDataRow = dataStartRowIndex + 1;
+      [
+        { header: "Coste Mensual", formulaType: "cost" },
+        { header: "Coste por Hora", formulaType: "hourly" },
+        { header: "Provisión Despido", formulaType: "severance" },
+        { header: "Provisión Mensual Pagas Extra", formulaType: "extra" },
+        { header: "Coste Horas Extra/Mes", formulaType: "overtime" }
+      ].forEach(calculated => {
+        const columnIndex = definition.headers.indexOf(calculated.header);
+        requests.push({
+          repeatCell: {
+            range: {
+              sheetId,
+              startRowIndex: dataStartRowIndex,
+              endRowIndex: dataEndRowIndex,
+              startColumnIndex: columnIndex,
+              endColumnIndex: columnIndex + 1
+            },
+            cell: {
+              userEnteredValue: {
+                formulaValue: buildTeamFormula_(definition, firstDataRow, calculated.formulaType)
+              }
+            },
+            fields: "userEnteredValue"
+          }
+        });
+      });
+    }
+
     const inputStyle = Styles.cells.input;
 
     // 1. Aplicamos SOLO el formato de texto (sin color de fondo amarillo)
@@ -705,7 +704,7 @@ const VisualCompiler = (function () {
     const dateColumns = { team: [6, 7], balance_adjustments: [0], inventory: [0] }[definition.key] || [];
     const currencyColumns = { banks: [4, 5], team: [8, 10, 11, 12, 14, 17, 22, 23, 24, 25], balance_adjustments: [6], inventory: [1, 2, 3] }[definition.key] || [];
     const percentageColumns = definition.key === "team" ? [9] : [];
-    const bankAccountRange = "='Bancos'!$B$2:$B";
+    const numberColumns = definition.key === "team" ? [5, 13, 16, 21] : [];
 
     dateColumns.forEach(columnIndex => {
       appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "date");
@@ -714,6 +713,7 @@ const VisualCompiler = (function () {
     });
     currencyColumns.forEach(columnIndex => appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "currency"));
     percentageColumns.forEach(columnIndex => appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "percentage"));
+    numberColumns.forEach(columnIndex => appendSeededFormatRequest_(requests, sheetId, dataStartRowIndex, dataEndRowIndex, columnIndex, "number"));
 
     // Integridad de datos: columnas cuyo texto exacto alimenta fórmulas SUMIFS/SUMPRODUCT del Engine
     // (Activo, Periodicidad, Mes 1er Cargo, Tipo de Flujo). Un error de tecleo aquí anularía en silencio
@@ -830,35 +830,8 @@ const VisualCompiler = (function () {
       });
     }
 
-    // Cuenta Bancaria: cuenta de entrada o salida seleccionada desde la hoja Bancos.
-    if (definition.key === "fixed_expenses" || definition.key === "recurring_income") {
-      const bankAccountColumnIndex = definition.headers.indexOf("Cuenta Bancaria");
-      requests.push({
-        repeatCell: {
-          range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: bankAccountColumnIndex, endColumnIndex: bankAccountColumnIndex + 1 },
-          cell: { dataValidation: { condition: { type: "ONE_OF_RANGE", values: [{ userEnteredValue: bankAccountRange }] }, strict: true, showCustomUi: true } },
-          fields: "dataValidation"
-        }
-      });
-    }
-
     // Ajustes de Saldo: origen/destino del movimiento y semáforo de importes.
     if (definition.key === "balance_adjustments") {
-      // Cuenta Origen / Cuenta Destino: desplegable alimentado por los nombres de la hoja Bancos.
-      // En blanco = movimiento externo (entra o sale dinero del sistema);
-      // ambas rellenas = traspaso interno entre cuentas (no altera la caja total).
-      ["Cuenta Origen", "Cuenta Destino"].forEach(headerName => {
-        const accountColumnIndex = definition.headers.indexOf(headerName);
-        if (accountColumnIndex === -1) return;
-        requests.push({
-          repeatCell: {
-            range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: accountColumnIndex, endColumnIndex: accountColumnIndex + 1 },
-            cell: { dataValidation: { condition: { type: "ONE_OF_RANGE", values: [{ userEnteredValue: bankAccountRange }] }, strict: false, showCustomUi: true } },
-            fields: "dataValidation"
-          }
-        });
-      });
-
       // Semáforo del Importe: positivo en verde (entra dinero), negativo en rojo (sale dinero)
       const importeColumnIndex = definition.headers.indexOf("Importe");
       if (importeColumnIndex !== -1 && !reconciliationOnly) {
@@ -921,6 +894,34 @@ const VisualCompiler = (function () {
         range: { sheetId, startRowIndex, endRowIndex, startColumnIndex: columnIndex, endColumnIndex: columnIndex + 1 },
         cell: { userEnteredFormat: { numberFormat: getSettingNumberFormat_(format) } }, fields: "userEnteredFormat.numberFormat"
       }
+    });
+  }
+
+  function applyRelationalValidations(spreadsheet) {
+    const banksDefinition = SystemDefinitions.getSystemSheetByKey("banks");
+    const banksSheet = spreadsheet.getSheetByName(banksDefinition.name);
+    if (!banksSheet) throw new Error(`No existe la hoja requerida para validaciones: ${banksDefinition.name}.`);
+
+    const bankNameColumn = banksDefinition.headers.indexOf("Nombre") + 1;
+    const bankNames = banksSheet.getRange(2, bankNameColumn, Math.max(banksSheet.getMaxRows() - 1, 1), 1);
+    [
+      { key: "fixed_expenses", headers: ["Cuenta Bancaria"], allowInvalid: false },
+      { key: "recurring_income", headers: ["Cuenta Bancaria"], allowInvalid: false },
+      { key: "balance_adjustments", headers: ["Cuenta Origen", "Cuenta Destino"], allowInvalid: true }
+    ].forEach(target => {
+      const definition = SystemDefinitions.getSystemSheetByKey(target.key);
+      const sheet = spreadsheet.getSheetByName(definition.name);
+      if (!sheet) throw new Error(`No existe la hoja requerida para validaciones: ${definition.name}.`);
+
+      const validation = SpreadsheetApp.newDataValidation()
+        .requireValueInRange(bankNames, true)
+        .setAllowInvalid(target.allowInvalid)
+        .build();
+      const rowCount = Math.max(sheet.getMaxRows() - 1, 1);
+      target.headers.forEach(header => {
+        const column = definition.headers.indexOf(header) + 1;
+        sheet.getRange(2, column, rowCount, 1).setDataValidation(validation);
+      });
     });
   }
 
@@ -1091,6 +1092,7 @@ const VisualCompiler = (function () {
   // Exponemos únicamente las funciones orquestadoras. Todo el montaje interno queda privado.
   return Object.freeze({
     ensureSystemSheet,
-    buildConfiguredSheet
+    buildConfiguredSheet,
+    applyRelationalValidations
   });
 })();

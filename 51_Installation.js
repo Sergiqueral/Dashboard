@@ -52,7 +52,7 @@ const Installation = (function() {
           };
         provider.testConnection(credentials);
       } else {
-        credentials = ProviderGateway.getCredentials(provider, { persist: false });
+        credentials = ProviderGateway.getCredentials(provider, { persist: false, forcePrompt: true });
       }
       if (!credentials) return null;
 
@@ -119,7 +119,7 @@ const Installation = (function() {
       provider = ProviderGateway.adapters[chosenProviderId];
       if (!provider) throw new Error(UiText.format(UiText.errors.unknownProvider, { provider: chosenProviderId }));
 
-      credentials = ProviderGateway.getCredentials(provider, { persist: false });
+      credentials = ProviderGateway.getCredentials(provider, { persist: false, forcePrompt: true });
       if (!credentials) return false;
     } else {
       // INSTALL: el modo elegido por el usuario decide proveedor, credenciales y semillas.
@@ -216,7 +216,14 @@ const Installation = (function() {
       // ROLLBACK: Si la instalación falla por cualquier motivo, eliminamos la marca de "Instalado"
       // Así evitamos el estado fantasma y permitimos que el usuario vuelva a darle a "Instalar"
       if (intent === "INSTALL") {
-        SystemProperties.remove([CONFIG.activeProviderProperty, CONFIG.installationModeProperty, Security.settings.superadminPasswordProperty]);
+        const credentialProperties = provider
+          ? [provider.apiKeyProperty, provider.baseUrlProperty]
+          : [];
+        SystemProperties.remove([
+          CONFIG.activeProviderProperty,
+          CONFIG.installationModeProperty,
+          Security.settings.superadminPasswordProperty
+        ].concat(credentialProperties));
       }
 
       Storage.log("ERROR", actionLabel, 0, Date.now() - machineStartedAt, `Fallo en el proceso: ${error.message}`);

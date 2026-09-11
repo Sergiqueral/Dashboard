@@ -83,7 +83,7 @@ const Engine = (function () {
     // Usa las 5 bases maestras (Gastos Fijos, Ingresos Recurentes, Equipo, Bancos, Ajustes de Saldo)
     // clasificadas por su columna "Tipo de Flujo" (Operativo / Inversión / Financiación).
     // ==========================================================================
-    Object.freeze({ id: "NOMINAS_MES", label: "Nóminas (Coste Mensual Vigente)", formula: '=SUMIFS(Equipo!L2:L,Equipo!A2:A,"SÍ",Equipo!G2:G,"<="&TODAY(),Equipo!H2:H,"")+SUMIFS(Equipo!L2:L,Equipo!A2:A,"SÍ",Equipo!G2:G,"<="&TODAY(),Equipo!H2:H,">="&TODAY())', format: "currency" }),
+    Object.freeze({ id: "NOMINAS_MES", label: "Coste Total de Personal (Media Mensual Vigente)", formula: '=SUMIFS(Equipo!L2:L,Equipo!A2:A,"SÍ",Equipo!G2:G,"<="&TODAY(),Equipo!H2:H,"")+SUMIFS(Equipo!L2:L,Equipo!A2:A,"SÍ",Equipo!G2:G,"<="&TODAY(),Equipo!H2:H,">="&TODAY())', format: "currency" }),
 
     Object.freeze({ id: "GASTOS_FIJOS_MES_OPERATIVO", label: "Gastos Fijos Operativos (Media Mensual)", formula: monthlyEquivalentFormula_("Gastos Fijos", "Operativo"), format: "currency" }),
     Object.freeze({ id: "GASTOS_FIJOS_MES_INVERSION", label: "Gastos Fijos de Inversión (Media Mensual)", formula: monthlyEquivalentFormula_("Gastos Fijos", "Inversión"), format: "currency" }),

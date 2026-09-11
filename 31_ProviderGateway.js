@@ -106,7 +106,7 @@ const ProviderGateway = (function() {
   function getProviderCredentials(provider, options) {
     const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
 
-    let apiKey = propGet(provider.apiKeyProperty);
+    let apiKey = options && options.forcePrompt ? "" : propGet(provider.apiKeyProperty);
     let baseUrl = propGet(provider.baseUrlProperty, provider.defaultBaseUrl);
 
     // Si no hay API Key guardada, debemos pedírsela al usuario

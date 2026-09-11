@@ -8,7 +8,7 @@
 const MasterSeeds = (function() {
 
   const FIXED_EXPENSES_SEEDS = Object.freeze([
-    Object.freeze(["SÍ", "RLC", "Laboral y Seguridad Social", "Operativo", "Seguridad Social", "Mensual", "Enero", 30, 1450, 0, 0, "[FORMULA]", "Domiciliación bancaria", "Cuenta Operativa Demo", "Recibo de liquidación de cotizaciones. Importe orientativo."]),
+    Object.freeze(["NO", "RLC", "Laboral y Seguridad Social", "Operativo", "Seguridad Social", "Mensual", "Enero", 30, 1450, 0, 0, "[FORMULA]", "Domiciliación bancaria", "Cuenta Operativa Demo", "Referencia manual desactivada: Equipo ya incorpora la Seguridad Social empresarial y activarla duplicaría el coste."]),
     Object.freeze(["SÍ", "Alquiler oficina", "Inmuebles", "Operativo", "Arrendador oficina", "Mensual", "Enero", 5, 1200, 0.21, 0, "[FORMULA]", "Transferencia", "Cuenta Operativa Demo", "Alquiler mensual del despacho. Revisar actualización anual."]),
     Object.freeze(["SÍ", "Gestoría fiscal", "Servicios profesionales", "Operativo", "Gestoría de confianza", "Mensual", "Enero", 10, 250, 0.21, 0.15, "[FORMULA]", "Domiciliación bancaria", "Cuenta Operativa Demo", "Asesoramiento contable y fiscal."]),
     Object.freeze(["SÍ", "Seguro responsabilidad civil", "Seguros", "Operativo", "Aseguradora profesional", "Anual", "Marzo", 15, 480, 0, 0, "[FORMULA]", "Domiciliación bancaria", "Cuenta Operativa Demo", "Póliza anual de responsabilidad civil. Renovar antes del vencimiento."]),
@@ -33,10 +33,10 @@ const MasterSeeds = (function() {
   ]);
 
   const TEAM_SEEDS = Object.freeze([
-    Object.freeze(["SÍ", "Alba Martín", "Administración", "Indefinido", "Completa", 40, "14/02/2022", "", 2400, 0.31, 1890, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "", 2, 2400, "NO", "Junio", "Diciembre", 0, 20, 0, "[FORMULA_EXTRA]", "[FORMULA_HORAS_EXTRA]"]),
-    Object.freeze(["SÍ", "Bruno Sánchez", "Producción / Operaciones", "Indefinido", "Parcial", 20, "01/06/2023", "", 1050, 0.31, 860, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "Media jornada.", 2, 1050, "SÍ", "Junio", "Diciembre", 0, 15, 0, "[FORMULA_EXTRA]", "[FORMULA_HORAS_EXTRA]"]),
-    Object.freeze(["SÍ", "Carla Ruiz", "Comercial", "Temporal", "Completa", 40, "10/09/2024", "", 2800, 0.31, 2150, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "", 2, 2800, "NO", "Junio", "Diciembre", 4, 25, 120, "[FORMULA_EXTRA]", "[FORMULA_HORAS_EXTRA]"]),
-    Object.freeze(["NO", "Daniel Vega", "Tecnología", "Temporal", "Completa", 40, "01/03/2024", "30/06/2025", 2500, 0.31, 1950, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "Baja: fin de contrato. Computa solo hasta su fecha de baja.", 2, 2500, "NO", "Junio", "Diciembre", 0, 20, 0, "[FORMULA_EXTRA]", "[FORMULA_HORAS_EXTRA]"])
+    Object.freeze(["SÍ", "Alba Martín", "Administración", "Indefinido", "Completa", 40, "14/02/2022", "", 2400, 0.31, 1890, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "", "2", 2400, "NO", "Junio", "Diciembre", 0, 20, 0, "[FORMULA_EXTRA]", "[FORMULA_HORAS_EXTRA]"]),
+    Object.freeze(["SÍ", "Bruno Sánchez", "Producción / Operaciones", "Indefinido", "Parcial", 20, "01/06/2023", "", 1050, 0.31, 860, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "Media jornada.", "2", 1050, "SÍ", "Junio", "Diciembre", 0, 15, 0, "[FORMULA_EXTRA]", "[FORMULA_HORAS_EXTRA]"]),
+    Object.freeze(["SÍ", "Carla Ruiz", "Comercial", "Temporal", "Completa", 40, "10/09/2024", "", 2800, 0.31, 2150, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "", "2", 2800, "NO", "Junio", "Diciembre", 4, 25, 120, "[FORMULA_EXTRA]", "[FORMULA_HORAS_EXTRA]"]),
+    Object.freeze(["NO", "Daniel Vega", "Tecnología", "Temporal", "Completa", 40, "01/03/2024", "30/06/2025", 2500, 0.31, 1950, "[FORMULA_COSTE]", "[FORMULA_HORA]", 23, "[FORMULA_PROVISION]", "Baja: fin de contrato. Computa solo hasta su fecha de baja.", "2", 2500, "NO", "Junio", "Diciembre", 0, 20, 0, "[FORMULA_EXTRA]", "[FORMULA_HORAS_EXTRA]"])
   ]);
 
   const BALANCE_ADJUSTMENTS_SEEDS = Object.freeze([
