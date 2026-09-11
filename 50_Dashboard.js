@@ -553,12 +553,13 @@ const DashboardCore = (function() {
   function appendMatrixGridRequests_(requests, sheetId, widget, ss, hexColor) {
     const r0 = widget.row - 1;
     const c0 = widget.col - 1;
-    const totalMonths = widget.timeAxis.pastMonths + 1 + widget.timeAxis.futureMonths;
-    const minLabelWidth = widget.labelWidth || 4;
-    // Mínimo 1 columna por mes; la columna de etiquetas absorbe el sobrante
-    // para que la matriz llene siempre todo el ancho asignado por el reflujo.
-    const colWidth = Math.max(1, Math.floor((widget.width - minLabelWidth) / totalMonths));
-    const labelWidth = Math.max(minLabelWidth, widget.width - colWidth * totalMonths);
+    const totalMonths = widget.timeAxis.months || 12;
+    const preferredLabelWidth = widget.labelWidth || 4;
+    const minLabelWidth = Math.min(preferredLabelWidth, Math.max(1, widget.width - totalMonths - 1));
+    const availableTotalWidth = Math.max(1, widget.width - minLabelWidth - totalMonths);
+    const totalWidth = Math.min(widget.totalWidth || 2, availableTotalWidth);
+    const colWidth = Math.max(1, Math.floor((widget.width - minLabelWidth - totalWidth) / totalMonths));
+    const labelWidth = widget.width - totalWidth - colWidth * totalMonths;
 
     let matrizDatos = [];
     const matrizSheet = ss.getSheetByName("Matriz_Cashflow");
@@ -575,22 +576,29 @@ const DashboardCore = (function() {
     } });
 
     let currentCursor = c0 + labelWidth;
-    const baseDate = new Date();
-    baseDate.setDate(1);
-    baseDate.setMonth(baseDate.getMonth() - widget.timeAxis.pastMonths);
-
     const SPANISH_MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    const currentMonthIndex = new Date().getMonth();
 
     for (let i = 0; i < totalMonths; i++) {
-      const isCurrentMonth = (i === widget.timeAxis.pastMonths);
-      const monthLabel = SPANISH_MONTHS[baseDate.getMonth()];
+      const isCurrentMonth = i === currentMonthIndex;
+      const isForecastMonth = i > currentMonthIndex;
+      const monthLabel = SPANISH_MONTHS[i];
 
       requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r0 + 2, startColumnIndex: currentCursor, endColumnIndex: currentCursor + colWidth }, mergeType: "MERGE_ALL" } });
       requests.push({ updateCells: {
         start: { sheetId, rowIndex: r0 + 1, columnIndex: currentCursor },
         rows: [{ values: [{
           userEnteredValue: { stringValue: monthLabel.toUpperCase() },
-          userEnteredFormat: { backgroundColor: hexColor(isCurrentMonth ? Styles.dashboard.matrixGrid.currentMonthBg : Styles.dashboard.matrixGrid.defaultMonthBg), textFormat: { bold: true, fontSize: 9 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
+          userEnteredFormat: {
+            backgroundColor: hexColor(isCurrentMonth
+              ? Styles.dashboard.matrixGrid.currentMonthBg
+              : isForecastMonth
+                ? Styles.dashboard.matrixGrid.forecastMonthBg
+                : Styles.dashboard.matrixGrid.defaultMonthBg),
+            textFormat: { bold: true, fontSize: 9 },
+            horizontalAlignment: "CENTER",
+            verticalAlignment: "MIDDLE"
+          }
         }] }],
         fields: "userEnteredValue,userEnteredFormat"
       } });
@@ -603,9 +611,18 @@ const DashboardCore = (function() {
         } });
       }
 
-      baseDate.setMonth(baseDate.getMonth() + 1);
       currentCursor += colWidth;
     }
+
+    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r0 + 2, startColumnIndex: currentCursor, endColumnIndex: currentCursor + totalWidth }, mergeType: "MERGE_ALL" } });
+    requests.push({ updateCells: {
+      start: { sheetId, rowIndex: r0 + 1, columnIndex: currentCursor },
+      rows: [{ values: [{
+        userEnteredValue: { stringValue: "TOTAL" },
+        userEnteredFormat: { backgroundColor: hexColor(Styles.dashboard.matrixGrid.headerBg), textFormat: { foregroundColor: hexColor(Styles.dashboard.matrixGrid.headerText), bold: true, fontSize: 9 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
+      }] }],
+      fields: "userEnteredValue,userEnteredFormat"
+    } });
 
     widget.rows.forEach((rowDef, index) => {
       const rowIdx = r0 + 2 + index;
@@ -621,14 +638,18 @@ const DashboardCore = (function() {
       } });
 
       let filaDatos = [];
+      let totalValue = "";
       if (matrizDatos.length > 0 && rowDef.sourceId) {
         const foundRow = matrizDatos.find(r => r[0] === rowDef.sourceId);
-        if (foundRow) filaDatos = foundRow.slice(1);
+        if (foundRow) {
+          filaDatos = foundRow.slice(1, totalMonths + 1);
+          totalValue = foundRow[totalMonths + 1];
+        }
       }
 
       currentCursor = c0 + labelWidth;
       for (let i = 0; i < totalMonths; i++) {
-        const valorMes = filaDatos[i] || "";
+        const valorMes = typeof filaDatos[i] === "number" ? filaDatos[i] : "";
 
         requests.push({ mergeCells: { range: { sheetId, startRowIndex: rowIdx, endRowIndex: rowIdx + 1, startColumnIndex: currentCursor, endColumnIndex: currentCursor + colWidth }, mergeType: "MERGE_ALL" } });
         requests.push({ updateCells: {
@@ -646,6 +667,22 @@ const DashboardCore = (function() {
         } });
         currentCursor += colWidth;
       }
+
+      requests.push({ mergeCells: { range: { sheetId, startRowIndex: rowIdx, endRowIndex: rowIdx + 1, startColumnIndex: currentCursor, endColumnIndex: currentCursor + totalWidth }, mergeType: "MERGE_ALL" } });
+      requests.push({ updateCells: {
+        start: { sheetId, rowIndex: rowIdx, columnIndex: currentCursor },
+        rows: [{ values: [{
+          userEnteredValue: typeof totalValue === "number" ? { numberValue: totalValue } : { stringValue: "" },
+          userEnteredFormat: {
+            backgroundColor: hexColor(Styles.dashboard.matrixGrid.defaultMonthBg),
+            numberFormat: getSettingNumberFormat_("currency"),
+            textFormat: { bold: true, fontSize: 9 },
+            horizontalAlignment: "RIGHT",
+            verticalAlignment: "MIDDLE"
+          }
+        }] }],
+        fields: "userEnteredValue,userEnteredFormat(backgroundColor,numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
+      } });
 
       if (rowDef.divider) {
         requests.push({ updateBorders: {

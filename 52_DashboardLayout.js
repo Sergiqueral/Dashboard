@@ -151,21 +151,17 @@ const DashboardLayout = (function () {
     Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "PROYECCIÓN Y TESORERÍA (CASHFLOW)", height: 1 }),
     Object.freeze({
       type: WIDGET_TYPES.MATRIX_GRID,
-      title: "HISTÓRICO Y PROYECCIÓN (5 meses atrás + actual + 4 meses adelante)",
+      title: "FLUJO DE CAJA ANUAL · Real hasta el mes actual · Previsión desde el mes siguiente",
 
-      height: 11,
-      labelWidth: 4, // 4 columnas para los títulos de la izquierda
-      timeAxis: { pastMonths: 5, futureMonths: 4 }, // 10 meses en total * 2 columnas c/u = 20 columnas
+      height: 6,
+      labelWidth: 4,
+      totalWidth: 2,
+      timeAxis: { months: 12 },
       rows: [
-        { label: "(+) Entradas Totales del Mes", sourceId: "MATRIX_COBROS", divider: false },
-        { label: "(-) Salidas Totales del Mes", sourceId: "MATRIX_PAGOS", divider: true },
-        { label: "(=) Variación Total de Caja", sourceId: "MATRIX_FLUJO_NETO", isSum: true, divider: false },
-        { label: "(+) Saldo Acumulado Estimado", sourceId: "MATRIX_SALDO", divider: true },
-        { label: "(=) Beneficio del Mes (Devengo)", sourceId: "MATRIX_BENEFICIO", divider: true },
-        { label: "FCO · Flujo de Caja Operativo", sourceId: "MATRIX_FCO", divider: false },
-        { label: "FCI · Flujo de Caja de Inversión", sourceId: "MATRIX_FCI", divider: false },
-        { label: "FCF · Flujo de Caja de Financiación", sourceId: "MATRIX_FCF", divider: true },
-        { label: "FCL · Flujo de Caja Libre (FCO+FCI)", sourceId: "MATRIX_FCL", isSum: true, divider: false }
+        { label: "(+) Cobros del mes", sourceId: "MATRIX_COBROS" },
+        { label: "(-) Pagos del mes", sourceId: "MATRIX_PAGOS" },
+        { label: "(+) Saldo acumulado anterior", sourceId: "MATRIX_SALDO_ANTERIOR", divider: true },
+        { label: "(=) Saldo para el mes siguiente", sourceId: "MATRIX_SALDO", isSum: true }
       ]
     })
   ]);

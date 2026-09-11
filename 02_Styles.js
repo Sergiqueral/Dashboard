@@ -71,6 +71,7 @@ const Styles = (function() {
         headerBg: "#444444",
         headerText: "#ffffff",
         currentMonthBg: "#fff2cc",
+        forecastMonthBg: "#d9eaf7",
         defaultMonthBg: "#f1f3f4",
         highlightBorder: "#000000",
         rowDivider: "#cccccc"

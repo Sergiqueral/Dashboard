@@ -1,7 +1,7 @@
 /**
  * 42_CashflowMatrix.js
  * Nivel: Aplicación (Cálculo Derivado)
- * Responsabilidad: Construye la matriz mensual de Cashflow (5 meses atrás + actual + 4 futuros)
+ * Responsabilidad: Construye la matriz anual de Cashflow (enero-diciembre + total)
  * combinando las 5 bases maestras del negocio (Ventas/Compras/Abonos/Gastos, Gastos Fijos,
  * Ingresos Recurentes, Equipo y Ajustes de Saldo) y la persiste en la hoja oculta "Matriz_Cashflow"
  * que consume el widget MATRIX_GRID (52_DashboardLayout.js / 50_Dashboard.js).
@@ -10,27 +10,16 @@
 
 const CashflowMatrix = (function () {
 
-  const PAST_MONTHS = 5;
-  const FUTURE_MONTHS = 4;
-  const TOTAL_MONTHS = PAST_MONTHS + 1 + FUTURE_MONTHS;
-  const CURRENT_INDEX = PAST_MONTHS;
+  const TOTAL_MONTHS = 12;
   const SPANISH_MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
   // --------------------------------------------------------------------------
   // LECTORES: Cada uno conoce únicamente el esquema de su propia hoja.
   // --------------------------------------------------------------------------
 
-  function buildMonthWindow_() {
-    const base = new Date();
-    base.setDate(1);
-    base.setHours(0, 0, 0, 0);
-    base.setMonth(base.getMonth() - PAST_MONTHS);
-    const months = [];
-    for (let i = 0; i < TOTAL_MONTHS; i++) {
-      months.push(new Date(base.getFullYear(), base.getMonth(), 1));
-      base.setMonth(base.getMonth() + 1);
-    }
-    return months;
+  function buildYearMonths_(today) {
+    return new Array(TOTAL_MONTHS).fill(null)
+      .map((_, monthIndex) => new Date(today.getFullYear(), monthIndex, 1));
   }
 
   function monthKey_(date) {
@@ -125,11 +114,12 @@ const CashflowMatrix = (function () {
    * Movimientos puntuales de Ajustes de Saldo, agrupados por mes exacto y Tipo de Flujo.
    * Los traspasos internos (origen y destino rellenos) no alteran la caja total y se excluyen.
    */
-  function sumBalanceByMonth_(rows, months, tipoFlujo) {
+  function sumBalanceByMonth_(rows, months, tipoFlujo, today) {
     return months.map(monthDate => rows.reduce((sum, row) => {
       const fecha = row[BALANCE_COLS.FECHA];
       if (!(fecha instanceof Date)) return sum;
       if (fecha.getFullYear() !== monthDate.getFullYear() || fecha.getMonth() !== monthDate.getMonth()) return sum;
+      if (monthDate.getMonth() <= today.getMonth() && fecha > today) return sum;
       if ((row[BALANCE_COLS.TIPO_FLUJO] || "Operativo") !== tipoFlujo) return sum;
       const hasValue = value => value !== "" && value != null;
       if (hasValue(row[BALANCE_COLS.CUENTA_ORIGEN]) && hasValue(row[BALANCE_COLS.CUENTA_DESTINO])) return sum;
@@ -137,45 +127,37 @@ const CashflowMatrix = (function () {
     }, 0));
   }
 
-  // Índices de columna de Inventario (esquema declarado en 21_SystemCatalog)
-  const INVENTORY_COLS = Object.freeze({ FECHA_CIERRE: 0, AJUSTE: 2 });
-
-  /** Variación de existencias por mes de cierre: positiva aumenta el resultado; negativa lo reduce. */
-  function sumInventoryAdjustmentsByMonth_(rows, months) {
-    return months.map(monthDate => rows.reduce((sum, row) => {
-      const fecha = row[INVENTORY_COLS.FECHA_CIERRE];
-      if (!(fecha instanceof Date)) return sum;
-      if (fecha.getFullYear() !== monthDate.getFullYear() || fecha.getMonth() !== monthDate.getMonth()) return sum;
-      return sum + (Number(row[INVENTORY_COLS.AJUSTE]) || 0);
-    }, 0));
-  }
-
-  /** Acumula cobros/pagos reales (por Fecha de pago) y el devengo (por Fecha documento, en Base). */
-  function acumularTransacciones_(rows, monthIndexMap, esIngreso, cobrosPagos, devengo) {
+  /**
+   * Separa movimientos reales y previsiones:
+   * - Real: documento pagado con fecha de pago hasta hoy.
+   * - Previsto: documento pendiente con vencimiento desde el mes siguiente.
+   */
+  function accumulateTransactions_(rows, monthIndexMap, currentMonthIndex, today, actual, forecast) {
     rows.forEach(row => {
-      const fechaDoc = row[2];
-      const base = Number(row[4]) || 0;
       const total = Number(row[6]) || 0;
-      const fechaPago = row[7];
-      const pagado = row[9];
+      const paymentDate = row[7];
+      const dueDate = row[8];
+      const isPaid = row[9];
 
-      if (pagado === "SÍ" && fechaPago instanceof Date) {
-        const idx = monthIndexMap[monthKey_(fechaPago)];
-        if (idx !== undefined) cobrosPagos[idx] += total;
+      if (isPaid === "SÍ" && paymentDate instanceof Date && paymentDate <= today) {
+        const index = monthIndexMap[monthKey_(paymentDate)];
+        if (index !== undefined && index <= currentMonthIndex) actual[index] += total;
       }
-      if (fechaDoc instanceof Date) {
-        const idx = monthIndexMap[monthKey_(fechaDoc)];
-        if (idx !== undefined) devengo[idx] += esIngreso ? base : -base;
+
+      if (isPaid === "SÍ" && paymentDate instanceof Date && paymentDate > today) {
+        const paymentIndex = monthIndexMap[monthKey_(paymentDate)];
+        if (paymentIndex !== undefined && paymentIndex > currentMonthIndex) forecast[paymentIndex] += total;
+      }
+
+      if (isPaid === "NO" && dueDate instanceof Date) {
+        if (dueDate.getFullYear() > today.getFullYear()) return;
+        const dueIndex = monthIndexMap[monthKey_(dueDate)];
+        const forecastIndex = dueIndex !== undefined && dueIndex > currentMonthIndex
+          ? dueIndex
+          : currentMonthIndex + 1;
+        if (forecastIndex < TOTAL_MONTHS) forecast[forecastIndex] += total;
       }
     });
-  }
-
-  /** Proyecta los meses futuros con la media de los 3 últimos meses reales (2 pasados + actual). */
-  function proyectarFuturo_(serie) {
-    const ventana = [CURRENT_INDEX - 2, CURRENT_INDEX - 1, CURRENT_INDEX].map(i => serie[i] || 0);
-    const media = ventana.reduce((a, b) => a + b, 0) / ventana.length;
-    for (let i = CURRENT_INDEX + 1; i < TOTAL_MONTHS; i++) serie[i] = media;
-    return serie;
   }
 
   function sumSeries_() {
@@ -183,8 +165,28 @@ const CashflowMatrix = (function () {
     return new Array(TOTAL_MONTHS).fill(0).map((_, i) => series.reduce((sum, serie) => sum + (serie[i] || 0), 0));
   }
 
+  function buildBalanceSeries_(receipts, payments, currentMonthIndex, currentBalance) {
+    const netCashflow = receipts.map((value, index) => value + payments[index]);
+    const openingBalance = new Array(TOTAL_MONTHS).fill(0);
+    const closingBalance = new Array(TOTAL_MONTHS).fill(0);
+
+    closingBalance[currentMonthIndex] = currentBalance;
+    openingBalance[currentMonthIndex] = closingBalance[currentMonthIndex] - netCashflow[currentMonthIndex];
+
+    for (let index = currentMonthIndex - 1; index >= 0; index--) {
+      closingBalance[index] = openingBalance[index + 1];
+      openingBalance[index] = closingBalance[index] - netCashflow[index];
+    }
+    for (let index = currentMonthIndex + 1; index < TOTAL_MONTHS; index++) {
+      openingBalance[index] = closingBalance[index - 1];
+      closingBalance[index] = openingBalance[index] + netCashflow[index];
+    }
+
+    return { netCashflow, openingBalance, closingBalance };
+  }
+
   /**
-   * PÚBLICA: Recalcula la matriz de 10 meses y la persiste en "Matriz_Cashflow".
+   * PÚBLICA: Recalcula la matriz anual y la persiste en "Matriz_Cashflow".
    * Debe llamarse antes de pintar el widget MATRIX_GRID.
    * @param {Spreadsheet} ss Libro activo ya con las hojas del sistema aseguradas.
    */
@@ -193,32 +195,30 @@ const CashflowMatrix = (function () {
     if (!sheet) return;
 
     // Autocuración: instalaciones previas a esta versión solo reservaban 3 columnas para esta hoja.
-    const requiredColumns = TOTAL_MONTHS + 1;
+    const requiredColumns = TOTAL_MONTHS + 2;
     if (sheet.getMaxColumns() < requiredColumns) sheet.insertColumnsAfter(sheet.getMaxColumns(), requiredColumns - sheet.getMaxColumns());
 
-    const months = buildMonthWindow_();
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+    const currentMonthIndex = today.getMonth();
+    const months = buildYearMonths_(today);
     const monthIndexMap = indexByMonth_(months);
 
-    // --- Transacciones reales (Ventas/Abonos/Compras/Gastos) ---
-    const cobrosReal = new Array(TOTAL_MONTHS).fill(0);
-    const pagosReal = new Array(TOTAL_MONTHS).fill(0);
-    const devengo = new Array(TOTAL_MONTHS).fill(0);
+    const actualReceipts = new Array(TOTAL_MONTHS).fill(0);
+    const actualPayments = new Array(TOTAL_MONTHS).fill(0);
+    const forecastReceipts = new Array(TOTAL_MONTHS).fill(0);
+    const forecastPayments = new Array(TOTAL_MONTHS).fill(0);
 
-    acumularTransacciones_(readTransactionRows_(ss, "Ventas"), monthIndexMap, true, cobrosReal, devengo);
-    acumularTransacciones_(readTransactionRows_(ss, "Abonos"), monthIndexMap, true, cobrosReal, devengo);
-    acumularTransacciones_(readTransactionRows_(ss, "Compras"), monthIndexMap, false, pagosReal, devengo);
-    acumularTransacciones_(readTransactionRows_(ss, "Gastos"), monthIndexMap, false, pagosReal, devengo);
-
-    proyectarFuturo_(cobrosReal);
-    proyectarFuturo_(pagosReal);
-    proyectarFuturo_(devengo);
+    accumulateTransactions_(readTransactionRows_(ss, "Ventas"), monthIndexMap, currentMonthIndex, today, actualReceipts, forecastReceipts);
+    accumulateTransactions_(readTransactionRows_(ss, "Abonos"), monthIndexMap, currentMonthIndex, today, actualReceipts, forecastReceipts);
+    accumulateTransactions_(readTransactionRows_(ss, "Compras"), monthIndexMap, currentMonthIndex, today, actualPayments, forecastPayments);
+    accumulateTransactions_(readTransactionRows_(ss, "Gastos"), monthIndexMap, currentMonthIndex, today, actualPayments, forecastPayments);
 
     // --- Recurrentes (Gastos Fijos / Ingresos Recurentes), mensualizados por su ciclo real ---
     const fixedExpensesRows = readMasterRows_(ss, "Gastos Fijos", 15, 1);
     const recurringIncomeRows = readMasterRows_(ss, "Ingresos Recurentes", 15, 1);
     const teamRows = readMasterRows_(ss, "Equipo", 16, 1);
     const balanceRows = readMasterRows_(ss, "Ajustes de Saldo", 8, 1);
-    const inventoryRows = readMasterRows_(ss, "Inventario", 6, 0);
 
     const gastosFijosOp = sumFixedByMonth_(fixedExpensesRows, months, "Operativo");
     const gastosFijosInv = sumFixedByMonth_(fixedExpensesRows, months, "Inversión");
@@ -227,47 +227,42 @@ const CashflowMatrix = (function () {
     const ingresosFijosInv = sumFixedByMonth_(recurringIncomeRows, months, "Inversión");
     const ingresosFijosFin = sumFixedByMonth_(recurringIncomeRows, months, "Financiación");
     const nominas = sumTeamByMonth_(teamRows, months);
-    const balanceOp = sumBalanceByMonth_(balanceRows, months, "Operativo");
-    const balanceInv = sumBalanceByMonth_(balanceRows, months, "Inversión");
-    const balanceFin = sumBalanceByMonth_(balanceRows, months, "Financiación");
-    const inventoryAdjustments = sumInventoryAdjustmentsByMonth_(inventoryRows, months);
+    const balanceOp = sumBalanceByMonth_(balanceRows, months, "Operativo", today);
+    const balanceInv = sumBalanceByMonth_(balanceRows, months, "Inversión", today);
+    const balanceFin = sumBalanceByMonth_(balanceRows, months, "Financiación", today);
 
-    // --- Flujo por actividad (FCO / FCI / FCF / FCL) ---
-    const fco = sumSeries_(cobrosReal, ingresosFijosOp, balanceOp).map((value, i) => value - pagosReal[i] - gastosFijosOp[i] - nominas[i]);
-    const fci = sumSeries_(ingresosFijosInv, balanceInv).map((value, i) => value - gastosFijosInv[i]);
-    const fcf = sumSeries_(ingresosFijosFin, balanceFin).map((value, i) => value - gastosFijosFin[i]);
-    const fcl = fco.map((value, i) => value + fci[i]);
-    const netoTotal = sumSeries_(fco, fci, fcf);
-
-    // --- Cobros/pagos completos y beneficio por devengo ---
-    // Los flujos de inversión y financiación afectan a caja, pero no al resultado operativo.
     const recurringIncomeTotal = sumSeries_(ingresosFijosOp, ingresosFijosInv, ingresosFijosFin);
     const fixedExpenseTotal = sumSeries_(gastosFijosOp, gastosFijosInv, gastosFijosFin);
     const balanceTotal = sumSeries_(balanceOp, balanceInv, balanceFin);
-    const cobrosTotales = cobrosReal.map((value, i) => value + recurringIncomeTotal[i] + Math.max(0, balanceTotal[i]));
-    const pagosTotales = pagosReal.map((value, i) => value + fixedExpenseTotal[i] + nominas[i] + Math.max(0, -balanceTotal[i]));
-    const beneficio = devengo.map((value, i) => value + ingresosFijosOp[i] - gastosFijosOp[i] - nominas[i] + inventoryAdjustments[i]);
+    const receipts = new Array(TOTAL_MONTHS).fill(0);
+    const payments = new Array(TOTAL_MONTHS).fill(0);
 
-    // --- Saldo acumulado: ancla en el saldo bancario real del mes en curso ---
-    const saldo = new Array(TOTAL_MONTHS).fill(0);
-    saldo[CURRENT_INDEX] = readBankTotal_(ss);
-    for (let i = CURRENT_INDEX - 1; i >= 0; i--) saldo[i] = saldo[i + 1] - netoTotal[i + 1];
-    for (let i = CURRENT_INDEX + 1; i < TOTAL_MONTHS; i++) saldo[i] = saldo[i - 1] + netoTotal[i];
+    for (let index = 0; index < TOTAL_MONTHS; index++) {
+      const isForecastMonth = index > currentMonthIndex;
+      const externalInflow = Math.max(0, balanceTotal[index]);
+      const externalOutflow = Math.max(0, -balanceTotal[index]);
+
+      receipts[index] = (isForecastMonth ? forecastReceipts[index] + recurringIncomeTotal[index] : actualReceipts[index]) + externalInflow;
+      payments[index] = -((isForecastMonth ? forecastPayments[index] + fixedExpenseTotal[index] + nominas[index] : actualPayments[index]) + externalOutflow);
+    }
+
+    // El saldo bancario introducido por el usuario es el cierre real del mes actual hasta hoy.
+    // Desde ese ancla reconstruimos meses anteriores y proyectamos los siguientes.
+    const balances = buildBalanceSeries_(receipts, payments, currentMonthIndex, readBankTotal_(ss));
+    const openingBalance = balances.openingBalance;
+    const closingBalance = balances.closingBalance;
+
+    const sum = values => values.reduce((total, value) => total + value, 0);
 
     const matrixRows = [
-      ["MATRIX_COBROS"].concat(cobrosTotales),
-      ["MATRIX_PAGOS"].concat(pagosTotales),
-      ["MATRIX_FLUJO_NETO"].concat(netoTotal),
-      ["MATRIX_SALDO"].concat(saldo),
-      ["MATRIX_BENEFICIO"].concat(beneficio),
-      ["MATRIX_FCO"].concat(fco),
-      ["MATRIX_FCI"].concat(fci),
-      ["MATRIX_FCF"].concat(fcf),
-      ["MATRIX_FCL"].concat(fcl)
+      ["MATRIX_COBROS"].concat(receipts, sum(receipts)),
+      ["MATRIX_PAGOS"].concat(payments, sum(payments)),
+      ["MATRIX_SALDO_ANTERIOR"].concat(openingBalance, openingBalance[0]),
+      ["MATRIX_SALDO"].concat(closingBalance, closingBalance[TOTAL_MONTHS - 1])
     ];
 
     sheet.clearContents();
-    sheet.getRange(1, 1, matrixRows.length, TOTAL_MONTHS + 1).setValues(matrixRows);
+    sheet.getRange(1, 1, matrixRows.length, requiredColumns).setValues(matrixRows);
   }
 
   // --------------------------------------------------------------------------
@@ -333,6 +328,7 @@ const CashflowMatrix = (function () {
   return Object.freeze({
     build,
     classifyFlowTypes,
-    isChargeMonth: isChargeMonth_
+    isChargeMonth: isChargeMonth_,
+    buildBalanceSeries: buildBalanceSeries_
   });
 })();

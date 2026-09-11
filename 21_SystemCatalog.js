@@ -91,8 +91,8 @@ const SystemDefinitions = (function () {
     balance_adjustments: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.balance_adjustments, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.balance_adjustments.length }),
     inventory: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.inventory, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.inventory.length }),
     engine: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.engine, format: "config", gridlines: true, formats: [], rows: 100, columns: 3 }),
-    // Matriz mensual (1 columna de etiqueta + 5 meses atrás + actual + 4 futuros = 11 columnas)
-    cashflow_engine: Object.freeze({ headers: Object.freeze([]), format: "config", gridlines: true, formats: [], rows: 20, columns: 11 }),
+    // Matriz anual: 1 ID + 12 meses + 1 total.
+    cashflow_engine: Object.freeze({ headers: Object.freeze([]), format: "config", gridlines: true, formats: [], rows: 20, columns: 14 }),
     log: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.log, format: "log", gridlines: false, formats: [], rows: 10, columns: SYSTEM_HEADER_SCHEMAS.log.length }),
     fixed_expenses: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.fixed_expenses, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.fixed_expenses.length, frozenColumns: 2 }), // <-- AÑADIDO: frozenColumns: 2
     recurring_income: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.recurring_income, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.recurring_income.length, frozenColumns: 2 }), // <-- AÑADIDO: frozenColumns: 2

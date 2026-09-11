@@ -187,6 +187,14 @@ const DevTests = (function() {
       if (typeof CashflowMatrix !== "undefined") {
         assert(CashflowMatrix.isChargeMonth("Bimestral", "Enero", new Date(2026, 2, 1)), "Una periodicidad bimestral iniciada en enero se aplica en marzo.");
         assert(!CashflowMatrix.isChargeMonth("Bimestral", "Enero", new Date(2026, 1, 1)), "Una periodicidad bimestral iniciada en enero no se aplica en febrero.");
+
+        const receipts = new Array(12).fill(100);
+        const payments = new Array(12).fill(-40);
+        const balances = CashflowMatrix.buildBalanceSeries(receipts, payments, 1, 200);
+        assertEqual(balances.openingBalance[1], 140, "El saldo inicial del mes actual se reconstruye desde el saldo bancario real.");
+        assertEqual(balances.closingBalance[0], 140, "El cierre de un mes coincide con la apertura del siguiente.");
+        assertEqual(balances.openingBalance[2], 200, "La previsión del mes siguiente parte del cierre real del mes actual.");
+        assertEqual(balances.closingBalance[2], 260, "El saldo previsto suma cobros y pagos con su signo.");
       }
 
       const recurringIncome = SystemDefinitions.getSystemSheetByKey("recurring_income");
@@ -325,6 +333,13 @@ const DevTests = (function() {
       ].forEach(metricId => {
         assert(Boolean(Engine.getById(metricId)), `La métrica ampliada ${metricId} está declarada.`);
       });
+
+      const annualCashflow = DashboardLayout.widgets.find(widget =>
+        widget.type === DashboardLayout.types.MATRIX_GRID
+      );
+      assertEqual(annualCashflow.timeAxis.months, 12, "El widget de flujo de caja muestra los 12 meses del año.");
+      assertEqual(annualCashflow.rows.length, 4, "El widget de flujo de caja contiene cuatro líneas contables.");
+      assertEqual(annualCashflow.labelWidth + annualCashflow.totalWidth + annualCashflow.timeAxis.months * 2, 30, "El flujo anual ocupa las 30 columnas útiles del dashboard predeterminado.");
     }
   }
 
