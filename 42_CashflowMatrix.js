@@ -73,7 +73,6 @@ const CashflowMatrix = (function () {
     if (periodicidad === "Bimestral") return diff % 2 === 0;
     if (periodicidad === "Trimestral") return diff % 3 === 0;
     if (periodicidad === "Anual") return diff === 0;
-    if (periodicidad === "Bianual") return diff === 0;
     return false;
   }
 
@@ -85,6 +84,11 @@ const CashflowMatrix = (function () {
     return months.map(monthDate => rows.reduce((sum, row) => {
       if (row[MASTER_COLS.ACTIVO] !== "SÍ") return sum;
       if ((row[MASTER_COLS.TIPO_FLUJO] || "Operativo") !== tipoFlujo) return sum;
+      // Sin un año de inicio no es posible saber en qué ejercicio cae un cargo bienal.
+      // Se distribuye como equivalente mensual para no inventar un pico de tesorería.
+      if (row[MASTER_COLS.PERIODICIDAD] === "Bienal") {
+        return sum + (Number(row[MASTER_COLS.IMPORTE_TOTAL]) || 0) / 24;
+      }
       if (!isChargeMonth_(row[MASTER_COLS.PERIODICIDAD], row[MASTER_COLS.MES_PRIMER_CARGO], monthDate)) return sum;
       return sum + (Number(row[MASTER_COLS.IMPORTE_TOTAL]) || 0);
     }, 0));
@@ -130,6 +134,19 @@ const CashflowMatrix = (function () {
       const hasValue = value => value !== "" && value != null;
       if (hasValue(row[BALANCE_COLS.CUENTA_ORIGEN]) && hasValue(row[BALANCE_COLS.CUENTA_DESTINO])) return sum;
       return sum + (Number(row[BALANCE_COLS.IMPORTE]) || 0);
+    }, 0));
+  }
+
+  // Índices de columna de Inventario (esquema declarado en 21_SystemCatalog)
+  const INVENTORY_COLS = Object.freeze({ FECHA_CIERRE: 0, AJUSTE: 2 });
+
+  /** Variación de existencias por mes de cierre: positiva aumenta el resultado; negativa lo reduce. */
+  function sumInventoryAdjustmentsByMonth_(rows, months) {
+    return months.map(monthDate => rows.reduce((sum, row) => {
+      const fecha = row[INVENTORY_COLS.FECHA_CIERRE];
+      if (!(fecha instanceof Date)) return sum;
+      if (fecha.getFullYear() !== monthDate.getFullYear() || fecha.getMonth() !== monthDate.getMonth()) return sum;
+      return sum + (Number(row[INVENTORY_COLS.AJUSTE]) || 0);
     }, 0));
   }
 
@@ -201,6 +218,7 @@ const CashflowMatrix = (function () {
     const recurringIncomeRows = readMasterRows_(ss, "Ingresos Recurentes", 15, 1);
     const teamRows = readMasterRows_(ss, "Equipo", 16, 1);
     const balanceRows = readMasterRows_(ss, "Ajustes de Saldo", 8, 1);
+    const inventoryRows = readMasterRows_(ss, "Inventario", 6, 0);
 
     const gastosFijosOp = sumFixedByMonth_(fixedExpensesRows, months, "Operativo");
     const gastosFijosInv = sumFixedByMonth_(fixedExpensesRows, months, "Inversión");
@@ -212,6 +230,7 @@ const CashflowMatrix = (function () {
     const balanceOp = sumBalanceByMonth_(balanceRows, months, "Operativo");
     const balanceInv = sumBalanceByMonth_(balanceRows, months, "Inversión");
     const balanceFin = sumBalanceByMonth_(balanceRows, months, "Financiación");
+    const inventoryAdjustments = sumInventoryAdjustmentsByMonth_(inventoryRows, months);
 
     // --- Flujo por actividad (FCO / FCI / FCF / FCL) ---
     const fco = sumSeries_(cobrosReal, ingresosFijosOp, balanceOp).map((value, i) => value - pagosReal[i] - gastosFijosOp[i] - nominas[i]);
@@ -220,8 +239,14 @@ const CashflowMatrix = (function () {
     const fcl = fco.map((value, i) => value + fci[i]);
     const netoTotal = sumSeries_(fco, fci, fcf);
 
-    // --- Beneficio devengo total (transacciones + recurrentes del ciclo) ---
-    const beneficio = devengo.map((value, i) => value + ingresosFijosOp[i] + ingresosFijosInv[i] + ingresosFijosFin[i] - gastosFijosOp[i] - gastosFijosInv[i] - gastosFijosFin[i] - nominas[i]);
+    // --- Cobros/pagos completos y beneficio por devengo ---
+    // Los flujos de inversión y financiación afectan a caja, pero no al resultado operativo.
+    const recurringIncomeTotal = sumSeries_(ingresosFijosOp, ingresosFijosInv, ingresosFijosFin);
+    const fixedExpenseTotal = sumSeries_(gastosFijosOp, gastosFijosInv, gastosFijosFin);
+    const balanceTotal = sumSeries_(balanceOp, balanceInv, balanceFin);
+    const cobrosTotales = cobrosReal.map((value, i) => value + recurringIncomeTotal[i] + Math.max(0, balanceTotal[i]));
+    const pagosTotales = pagosReal.map((value, i) => value + fixedExpenseTotal[i] + nominas[i] + Math.max(0, -balanceTotal[i]));
+    const beneficio = devengo.map((value, i) => value + ingresosFijosOp[i] - gastosFijosOp[i] - nominas[i] + inventoryAdjustments[i]);
 
     // --- Saldo acumulado: ancla en el saldo bancario real del mes en curso ---
     const saldo = new Array(TOTAL_MONTHS).fill(0);
@@ -229,12 +254,10 @@ const CashflowMatrix = (function () {
     for (let i = CURRENT_INDEX - 1; i >= 0; i--) saldo[i] = saldo[i + 1] - netoTotal[i + 1];
     for (let i = CURRENT_INDEX + 1; i < TOTAL_MONTHS; i++) saldo[i] = saldo[i - 1] + netoTotal[i];
 
-    const flujoNeto = cobrosReal.map((value, i) => value - pagosReal[i]);
-
     const matrixRows = [
-      ["MATRIX_COBROS"].concat(cobrosReal),
-      ["MATRIX_PAGOS"].concat(pagosReal),
-      ["MATRIX_FLUJO_NETO"].concat(flujoNeto),
+      ["MATRIX_COBROS"].concat(cobrosTotales),
+      ["MATRIX_PAGOS"].concat(pagosTotales),
+      ["MATRIX_FLUJO_NETO"].concat(netoTotal),
       ["MATRIX_SALDO"].concat(saldo),
       ["MATRIX_BENEFICIO"].concat(beneficio),
       ["MATRIX_FCO"].concat(fco),

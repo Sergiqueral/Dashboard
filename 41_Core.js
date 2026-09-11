@@ -199,7 +199,16 @@ const Core = (function() {
         const configDef = getSysSheet("config");
         const configSheet = ss.getSheetByName(configDef.name);
         if (configSheet) {
-          ["tax_corporate", "pending_iva", "pending_corporate_tax_base"].forEach(settingId => {
+          [
+            "fiscal_month_start",
+            "tax_corporate",
+            "tax_iva_prorata",
+            "tax_iva_regime",
+            "pending_iva",
+            "pending_corporate_tax_base",
+            "pending_tax_deductions",
+            "available_credit"
+          ].forEach(settingId => {
             const rowIndex = SettingsLayout.findIndex(setting => setting.id === settingId);
             if (rowIndex === -1) return;
             ss.setNamedRange(`CFG_${settingId.toUpperCase()}`, configSheet.getRange(rowIndex + 2, 2));

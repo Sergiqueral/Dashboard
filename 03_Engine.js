@@ -6,23 +6,43 @@
  */
 
 const Engine = (function () {
+  const fiscalMonthNumber = 'SWITCH(CFG_FISCAL_MONTH_START,"Enero",1,"Febrero",2,"Marzo",3,"Abril",4,"Mayo",5,"Junio",6,"Julio",7,"Agosto",8,"Septiembre",9,"Octubre",10,"Noviembre",11,"Diciembre",12,1)';
+  const fiscalYearStartFormula = `=DATE(YEAR(TODAY())-(MONTH(TODAY())<${fiscalMonthNumber}),${fiscalMonthNumber},1)`;
+
+  function monthlyEquivalentFormula_(sheetName, flowType, valueExpression) {
+    const active = `'${sheetName}'!$A$2:$A="SÍ"`;
+    const periodicity = `'${sheetName}'!$F$2:$F`;
+    const value = valueExpression || `'${sheetName}'!$L$2:$L`;
+    const flowFilter = flowType ? `*('${sheetName}'!$D$2:$D="${flowType}")` : "";
+    return `=SUMPRODUCT((${active})${flowFilter}*(${value})*((${periodicity}="Mensual")+(${periodicity}="Bimestral")/2+(${periodicity}="Trimestral")/3+(${periodicity}="Anual")/12+(${periodicity}="Bienal")/24))`;
+  }
+
+  function balanceAdjustmentFormula_(flowType) {
+    const sheet = "'Ajustes de Saldo'";
+    const monthStart = "EOMONTH(TODAY(),-1)+1";
+    const monthEnd = "EOMONTH(TODAY(),0)";
+    return `=SUMIFS(${sheet}!$G$2:$G,${sheet}!$D$2:$D,"${flowType}",${sheet}!$A$2:$A,">="&(${monthStart}),${sheet}!$A$2:$A,"<="&${monthEnd})-SUMIFS(${sheet}!$G$2:$G,${sheet}!$D$2:$D,"${flowType}",${sheet}!$A$2:$A,">="&(${monthStart}),${sheet}!$A$2:$A,"<="&${monthEnd},${sheet}!$E$2:$E,"<>",${sheet}!$F$2:$F,"<>")`;
+  }
+
   const METRICS = Object.freeze([
     // ==========================================================================
     // BLOQUE 1: SALDOS Y LIQUIDEZ (Bancos y Caja)
     // ==========================================================================
     Object.freeze({ id: "SALDO_BANCARIO", label: "Saldo de Tesorería Actual", formula: '=SUMIFS(Bancos!E2:E, Bancos!A2:A, "SÍ")', format: "currency" }),
-    Object.freeze({ id: "CAJA_TEORICA", label: "Caja Teórica (Calculada)", formula: '=SALDO_BANCARIO + SUM(\'Ajustes de Saldo\'!G2:G) - SUMIFS(\'Ajustes de Saldo\'!G2:G, \'Ajustes de Saldo\'!E2:E, "<>", \'Ajustes de Saldo\'!F2:F, "<>") + VENTAS_COBRADAS_TOTAL + ABONOS_COBRADOS_TOTAL - COMPRAS_PAGADAS_TOTAL - GASTOS_PAGADOS_TOTAL', format: "currency" }),
-    Object.freeze({ id: "CAJA_DISPONIBLE", label: "Caja Disponible Real", formula: "=CAJA_TEORICA - MAX(0, IVA_NETO)", format: "currency" }),
-    Object.freeze({ id: "GASTO_MENSUAL_PROMEDIO", label: "Gasto Mensual Real (Últimos 3 Meses + Fijos)", formula: '=(SUMIFS(Compras!G2:G,Compras!J2:J,"SÍ",Compras!H2:H,">="&(TODAY()-90))+SUMIFS(Gastos!G2:G,Gastos!J2:J,"SÍ",Gastos!H2:H,">="&(TODAY()-90)))/3 + GASTOS_FIJOS_MES_OPERATIVO + GASTOS_FIJOS_MES_INVERSION + GASTOS_FIJOS_MES_FINANCIACION + NOMINAS_MES', format: "currency" }),
+    Object.freeze({ id: "CAJA_DISPONIBLE", label: "Caja Disponible Tras Impuestos", formula: "=SALDO_BANCARIO - IMPUESTOS_PENDIENTES", format: "currency" }),
+    Object.freeze({ id: "LIQUIDEZ_TOTAL", label: "Liquidez Disponible con Crédito", formula: "=CAJA_DISPONIBLE + CFG_AVAILABLE_CREDIT", format: "currency" }),
+    Object.freeze({ id: "GASTO_MENSUAL_PROMEDIO", label: "Consumo Mensual de Caja", formula: '=(SUMIFS(Compras!G2:G,Compras!J2:J,"SÍ",Compras!H2:H,">="&(TODAY()-90),Compras!H2:H,"<="&TODAY())+SUMIFS(Gastos!G2:G,Gastos!J2:J,"SÍ",Gastos!H2:H,">="&(TODAY()-90),Gastos!H2:H,"<="&TODAY()))/3 + GASTOS_FIJOS_MES_OPERATIVO + NOMINAS_MES', format: "currency" }),
     Object.freeze({ id: "RUNWAY_MESES", label: "Autonomía de Caja (Meses)", formula: "=IFERROR(CAJA_DISPONIBLE / GASTO_MENSUAL_PROMEDIO, 0)", format: "number" }),
-    Object.freeze({ id: "DESCUADRE_CAJA", label: "Descuadre vs Bancos", formula: "=SALDO_BANCARIO - CAJA_TEORICA", format: "currency" }),
+    Object.freeze({ id: "COBERTURA_DEUDAS", label: "Cobertura de Pagos Pendientes", formula: "=IF(PENDIENTE_PAGO=0,IF(SALDO_BANCARIO+PENDIENTE_COBRO>0,1,0),(SALDO_BANCARIO+PENDIENTE_COBRO)/PENDIENTE_PAGO)", format: "percentage" }),
 
     // ==========================================================================
     // BLOQUE 2: RENTABILIDAD Y SALUD DEL NEGOCIO
     // ==========================================================================
-    Object.freeze({ id: "VENTAS_NETAS", label: "Ventas Netas", formula: "=SUM(Ventas!E2:E) + SUM(Abonos!E2:E)", format: "currency" }),
-    Object.freeze({ id: "RESULTADO_OPERATIVO", label: "Resultado Operativo (EBITDA)", formula: "=SUM(Ventas!E2:E) + SUM(Abonos!E2:E) - SUM(Compras!E2:E) - SUM(Gastos!E2:E)", format: "currency" }),
-    Object.freeze({ id: "MARGEN_OPERATIVO", label: "Margen Operativo (%)", formula: "=IFERROR((SUM(Ventas!E2:E) + SUM(Abonos!E2:E) - SUM(Compras!E2:E) - SUM(Gastos!E2:E)) / (SUM(Ventas!E2:E) + SUM(Abonos!E2:E)), 0)", format: "percentage" }),
+    Object.freeze({ id: "INICIO_EJERCICIO", label: "Inicio del Ejercicio Fiscal", formula: fiscalYearStartFormula, format: "date" }),
+    Object.freeze({ id: "VENTAS_NETAS", label: "Ventas Netas (Ejercicio Actual)", formula: '=SUMIFS(Ventas!E2:E,Ventas!C2:C,">="&INICIO_EJERCICIO,Ventas!C2:C,"<="&TODAY())+SUMIFS(Abonos!E2:E,Abonos!C2:C,">="&INICIO_EJERCICIO,Abonos!C2:C,"<="&TODAY())', format: "currency" }),
+    Object.freeze({ id: "AJUSTE_EXISTENCIAS_EJERCICIO", label: "Variación de Existencias (Ejercicio)", formula: '=SUMIFS(Inventario!C2:C,Inventario!A2:A,">="&INICIO_EJERCICIO,Inventario!A2:A,"<="&TODAY())', format: "currency" }),
+    Object.freeze({ id: "RESULTADO_OPERATIVO", label: "Resultado Operativo (Ejercicio Actual)", formula: '=VENTAS_NETAS-SUMIFS(Compras!E2:E,Compras!C2:C,">="&INICIO_EJERCICIO,Compras!C2:C,"<="&TODAY())-SUMIFS(Gastos!E2:E,Gastos!C2:C,">="&INICIO_EJERCICIO,Gastos!C2:C,"<="&TODAY())+AJUSTE_EXISTENCIAS_EJERCICIO', format: "currency" }),
+    Object.freeze({ id: "MARGEN_OPERATIVO", label: "Margen Operativo (Ejercicio)", formula: "=IFERROR(RESULTADO_OPERATIVO / VENTAS_NETAS, 0)", format: "percentage" }),
     Object.freeze({ id: "FLUJO_CAJA", label: "Flujo de Caja Real", formula: "=VENTAS_COBRADAS_TOTAL + ABONOS_COBRADOS_TOTAL - COMPRAS_PAGADAS_TOTAL - GASTOS_PAGADOS_TOTAL", format: "currency" }),
 
     // ==========================================================================
@@ -37,11 +57,11 @@ const Engine = (function () {
     // ==========================================================================
     // BLOQUE 4: IMPUESTOS Y OBLIGACIONES
     // ==========================================================================
-    Object.freeze({ id: "IVA_NETO", label: "Saldo IVA (Trimestre)", formula: "=(SUM(Ventas!F2:F) + SUM(Abonos!F2:F)) - SUM(Compras!F2:F)", format: "currency" }),
-    Object.freeze({ id: "RETENCIONES_IRPF_MES", label: "Retenciones IRPF Practicadas (Mes)", formula: '=SUMPRODUCT((\'Gastos Fijos\'!$A$2:$A="SÍ")*(\'Gastos Fijos\'!$F$2:$F="Mensual")*(\'Gastos Fijos\'!$I$2:$I)*(\'Gastos Fijos\'!$K$2:$K))+SUMPRODUCT((\'Gastos Fijos\'!$A$2:$A="SÍ")*(\'Gastos Fijos\'!$F$2:$F="Trimestral")*(\'Gastos Fijos\'!$I$2:$I)*(\'Gastos Fijos\'!$K$2:$K))/3+SUMPRODUCT((\'Gastos Fijos\'!$A$2:$A="SÍ")*(\'Gastos Fijos\'!$F$2:$F="Anual")*(\'Gastos Fijos\'!$I$2:$I)*(\'Gastos Fijos\'!$K$2:$K))/12', format: "currency" }),
+    Object.freeze({ id: "IVA_NETO", label: "Saldo IVA Estimado (Trimestre Actual)", formula: '=IF(CFG_TAX_IVA_REGIME="Exento",0,SUMIFS(Ventas!F2:F,Ventas!C2:C,">="&(EOMONTH(TODAY(),-MOD(MONTH(TODAY())-1,3)-1)+1),Ventas!C2:C,"<="&TODAY())+SUMIFS(Abonos!F2:F,Abonos!C2:C,">="&(EOMONTH(TODAY(),-MOD(MONTH(TODAY())-1,3)-1)+1),Abonos!C2:C,"<="&TODAY())-(SUMIFS(Compras!F2:F,Compras!C2:C,">="&(EOMONTH(TODAY(),-MOD(MONTH(TODAY())-1,3)-1)+1),Compras!C2:C,"<="&TODAY())+SUMIFS(Gastos!F2:F,Gastos!C2:C,">="&(EOMONTH(TODAY(),-MOD(MONTH(TODAY())-1,3)-1)+1),Gastos!C2:C,"<="&TODAY()))*CFG_TAX_IVA_PRORATA)', format: "currency" }),
+    Object.freeze({ id: "RETENCIONES_IRPF_MES", label: "Retenciones IRPF Estimadas (Mes)", formula: monthlyEquivalentFormula_("Gastos Fijos", null, "'Gastos Fijos'!$I$2:$I*'Gastos Fijos'!$K$2:$K"), format: "currency" }),
     Object.freeze({ id: "RETENCIONES_IRPF_TRIMESTRE", label: "Retenciones IRPF a Ingresar (Modelo 111)", formula: "=RETENCIONES_IRPF_MES * 3", format: "currency" }),
-    Object.freeze({ id: "PROVISION_SOCIEDADES", label: "Impuesto de Sociedades", formula: "=MAX(0, (RESULTADO_OPERATIVO - CFG_PENDING_CORPORATE_TAX_BASE) * CFG_TAX_CORPORATE)", format: "currency" }),
-    Object.freeze({ id: "IMPUESTOS_PENDIENTES", label: "Impuestos Pendientes (IVA + IRPF + Sociedades)", formula: "=MAX(0, IVA_NETO - CFG_PENDING_IVA) + RETENCIONES_IRPF_TRIMESTRE + PROVISION_SOCIEDADES", format: "currency" }),
+    Object.freeze({ id: "PROVISION_SOCIEDADES", label: "Provisión Impuesto de Sociedades", formula: "=MAX(0,(RESULTADO_OPERATIVO-CFG_PENDING_CORPORATE_TAX_BASE)*CFG_TAX_CORPORATE-CFG_PENDING_TAX_DEDUCTIONS)", format: "currency" }),
+    Object.freeze({ id: "IMPUESTOS_PENDIENTES", label: "Impuestos Pendientes Estimados", formula: "=MAX(0,IVA_NETO-CFG_PENDING_IVA)+RETENCIONES_IRPF_TRIMESTRE+PROVISION_SOCIEDADES", format: "currency" }),
 
     // ==========================================================================
     // BLOQUE 5: MÉTRICAS BASE INTERNAS (No visibles en Dashboard, usadas para cálculos)
@@ -63,20 +83,24 @@ const Engine = (function () {
     // Usa las 5 bases maestras (Gastos Fijos, Ingresos Recurentes, Equipo, Bancos, Ajustes de Saldo)
     // clasificadas por su columna "Tipo de Flujo" (Operativo / Inversión / Financiación).
     // ==========================================================================
-    Object.freeze({ id: "NOMINAS_MES", label: "Nóminas (Coste Mensual Vigente)", formula: '=SUMIFS(Equipo!L2:L, Equipo!A2:A, "SÍ", Equipo!G2:G, "<="&TODAY()) - SUMIFS(Equipo!L2:L, Equipo!A2:A, "SÍ", Equipo!G2:G, "<="&TODAY(), Equipo!H2:H, "<"&TODAY())', format: "currency" }),
+    Object.freeze({ id: "NOMINAS_MES", label: "Nóminas (Coste Mensual Vigente)", formula: '=SUMIFS(Equipo!L2:L,Equipo!A2:A,"SÍ",Equipo!G2:G,"<="&TODAY(),Equipo!H2:H,"")+SUMIFS(Equipo!L2:L,Equipo!A2:A,"SÍ",Equipo!G2:G,"<="&TODAY(),Equipo!H2:H,">="&TODAY())', format: "currency" }),
 
-    Object.freeze({ id: "GASTOS_FIJOS_MES_OPERATIVO", label: "Gastos Fijos Operativos (Mes)", formula: '=SUMIFS(\'Gastos Fijos\'!$L$2:$L,\'Gastos Fijos\'!$A$2:$A,"SÍ",\'Gastos Fijos\'!$D$2:$D,"Operativo",\'Gastos Fijos\'!$F$2:$F,"Mensual")+SUMIFS(\'Gastos Fijos\'!$L$2:$L,\'Gastos Fijos\'!$A$2:$A,"SÍ",\'Gastos Fijos\'!$D$2:$D,"Operativo",\'Gastos Fijos\'!$F$2:$F,"Trimestral")/3+SUMIFS(\'Gastos Fijos\'!$L$2:$L,\'Gastos Fijos\'!$A$2:$A,"SÍ",\'Gastos Fijos\'!$D$2:$D,"Operativo",\'Gastos Fijos\'!$F$2:$F,"Anual")/12', format: "currency" }),
-    Object.freeze({ id: "GASTOS_FIJOS_MES_INVERSION", label: "Gastos Fijos de Inversión (Mes)", formula: '=SUMIFS(\'Gastos Fijos\'!$L$2:$L,\'Gastos Fijos\'!$A$2:$A,"SÍ",\'Gastos Fijos\'!$D$2:$D,"Inversión",\'Gastos Fijos\'!$F$2:$F,"Mensual")+SUMIFS(\'Gastos Fijos\'!$L$2:$L,\'Gastos Fijos\'!$A$2:$A,"SÍ",\'Gastos Fijos\'!$D$2:$D,"Inversión",\'Gastos Fijos\'!$F$2:$F,"Trimestral")/3+SUMIFS(\'Gastos Fijos\'!$L$2:$L,\'Gastos Fijos\'!$A$2:$A,"SÍ",\'Gastos Fijos\'!$D$2:$D,"Inversión",\'Gastos Fijos\'!$F$2:$F,"Anual")/12', format: "currency" }),
-    Object.freeze({ id: "GASTOS_FIJOS_MES_FINANCIACION", label: "Gastos Fijos de Financiación (Mes)", formula: '=SUMIFS(\'Gastos Fijos\'!$L$2:$L,\'Gastos Fijos\'!$A$2:$A,"SÍ",\'Gastos Fijos\'!$D$2:$D,"Financiación",\'Gastos Fijos\'!$F$2:$F,"Mensual")+SUMIFS(\'Gastos Fijos\'!$L$2:$L,\'Gastos Fijos\'!$A$2:$A,"SÍ",\'Gastos Fijos\'!$D$2:$D,"Financiación",\'Gastos Fijos\'!$F$2:$F,"Trimestral")/3+SUMIFS(\'Gastos Fijos\'!$L$2:$L,\'Gastos Fijos\'!$A$2:$A,"SÍ",\'Gastos Fijos\'!$D$2:$D,"Financiación",\'Gastos Fijos\'!$F$2:$F,"Anual")/12', format: "currency" }),
+    Object.freeze({ id: "GASTOS_FIJOS_MES_OPERATIVO", label: "Gastos Fijos Operativos (Media Mensual)", formula: monthlyEquivalentFormula_("Gastos Fijos", "Operativo"), format: "currency" }),
+    Object.freeze({ id: "GASTOS_FIJOS_MES_INVERSION", label: "Gastos Fijos de Inversión (Media Mensual)", formula: monthlyEquivalentFormula_("Gastos Fijos", "Inversión"), format: "currency" }),
+    Object.freeze({ id: "GASTOS_FIJOS_MES_FINANCIACION", label: "Gastos Fijos de Financiación (Media Mensual)", formula: monthlyEquivalentFormula_("Gastos Fijos", "Financiación"), format: "currency" }),
 
-    Object.freeze({ id: "INGRESOS_FIJOS_MES_OPERATIVO", label: "Ingresos Recurentes Operativos (Mes)", formula: '=SUMIFS(\'Ingresos Recurentes\'!$L$2:$L,\'Ingresos Recurentes\'!$A$2:$A,"SÍ",\'Ingresos Recurentes\'!$D$2:$D,"Operativo",\'Ingresos Recurentes\'!$F$2:$F,"Mensual")+SUMIFS(\'Ingresos Recurentes\'!$L$2:$L,\'Ingresos Recurentes\'!$A$2:$A,"SÍ",\'Ingresos Recurentes\'!$D$2:$D,"Operativo",\'Ingresos Recurentes\'!$F$2:$F,"Trimestral")/3+SUMIFS(\'Ingresos Recurentes\'!$L$2:$L,\'Ingresos Recurentes\'!$A$2:$A,"SÍ",\'Ingresos Recurentes\'!$D$2:$D,"Operativo",\'Ingresos Recurentes\'!$F$2:$F,"Anual")/12', format: "currency" }),
-    Object.freeze({ id: "INGRESOS_FIJOS_MES_INVERSION", label: "Ingresos Recurentes de Inversión (Mes)", formula: '=SUMIFS(\'Ingresos Recurentes\'!$L$2:$L,\'Ingresos Recurentes\'!$A$2:$A,"SÍ",\'Ingresos Recurentes\'!$D$2:$D,"Inversión",\'Ingresos Recurentes\'!$F$2:$F,"Mensual")+SUMIFS(\'Ingresos Recurentes\'!$L$2:$L,\'Ingresos Recurentes\'!$A$2:$A,"SÍ",\'Ingresos Recurentes\'!$D$2:$D,"Inversión",\'Ingresos Recurentes\'!$F$2:$F,"Trimestral")/3+SUMIFS(\'Ingresos Recurentes\'!$L$2:$L,\'Ingresos Recurentes\'!$A$2:$A,"SÍ",\'Ingresos Recurentes\'!$D$2:$D,"Inversión",\'Ingresos Recurentes\'!$F$2:$F,"Anual")/12', format: "currency" }),
-    Object.freeze({ id: "INGRESOS_FIJOS_MES_FINANCIACION", label: "Ingresos Recurentes de Financiación (Mes)", formula: '=SUMIFS(\'Ingresos Recurentes\'!$L$2:$L,\'Ingresos Recurentes\'!$A$2:$A,"SÍ",\'Ingresos Recurentes\'!$D$2:$D,"Financiación",\'Ingresos Recurentes\'!$F$2:$F,"Mensual")+SUMIFS(\'Ingresos Recurentes\'!$L$2:$L,\'Ingresos Recurentes\'!$A$2:$A,"SÍ",\'Ingresos Recurentes\'!$D$2:$D,"Financiación",\'Ingresos Recurentes\'!$F$2:$F,"Trimestral")/3+SUMIFS(\'Ingresos Recurentes\'!$L$2:$L,\'Ingresos Recurentes\'!$A$2:$A,"SÍ",\'Ingresos Recurentes\'!$D$2:$D,"Financiación",\'Ingresos Recurentes\'!$F$2:$F,"Anual")/12', format: "currency" }),
+    Object.freeze({ id: "INGRESOS_FIJOS_MES_OPERATIVO", label: "Ingresos Recurrentes Operativos (Media Mensual)", formula: monthlyEquivalentFormula_("Ingresos Recurentes", "Operativo"), format: "currency" }),
+    Object.freeze({ id: "INGRESOS_FIJOS_MES_INVERSION", label: "Ingresos Recurrentes de Inversión (Media Mensual)", formula: monthlyEquivalentFormula_("Ingresos Recurentes", "Inversión"), format: "currency" }),
+    Object.freeze({ id: "INGRESOS_FIJOS_MES_FINANCIACION", label: "Ingresos Recurrentes de Financiación (Media Mensual)", formula: monthlyEquivalentFormula_("Ingresos Recurentes", "Financiación"), format: "currency" }),
+    Object.freeze({ id: "COSTE_ESTRUCTURA_MES", label: "Coste Fijo de Estructura (Mes)", formula: "=GASTOS_FIJOS_MES_OPERATIVO+NOMINAS_MES", format: "currency" }),
+    Object.freeze({ id: "RESULTADO_RECURRENTE_MES", label: "Resultado Recurrente Mensual", formula: "=INGRESOS_FIJOS_MES_OPERATIVO-COSTE_ESTRUCTURA_MES", format: "currency" }),
+    Object.freeze({ id: "COBERTURA_ESTRUCTURA", label: "Cobertura de Costes Fijos", formula: "=IFERROR(INGRESOS_FIJOS_MES_OPERATIVO/COSTE_ESTRUCTURA_MES,0)", format: "percentage" }),
 
-    Object.freeze({ id: "BALANCE_INVERSION_ACUM", label: "Ajustes de Inversión (Acumulado)", formula: '=SUMIFS(\'Ajustes de Saldo\'!$G$2:$G,\'Ajustes de Saldo\'!$D$2:$D,"Inversión") - SUMIFS(\'Ajustes de Saldo\'!$G$2:$G,\'Ajustes de Saldo\'!$D$2:$D,"Inversión",\'Ajustes de Saldo\'!$E$2:$E,"<>",\'Ajustes de Saldo\'!$F$2:$F,"<>")', format: "currency" }),
-    Object.freeze({ id: "BALANCE_FINANCIACION_ACUM", label: "Ajustes de Financiación (Acumulado)", formula: '=SUMIFS(\'Ajustes de Saldo\'!$G$2:$G,\'Ajustes de Saldo\'!$D$2:$D,"Financiación") - SUMIFS(\'Ajustes de Saldo\'!$G$2:$G,\'Ajustes de Saldo\'!$D$2:$D,"Financiación",\'Ajustes de Saldo\'!$E$2:$E,"<>",\'Ajustes de Saldo\'!$F$2:$F,"<>")', format: "currency" }),
+    Object.freeze({ id: "BALANCE_OPERATIVO_MES", label: "Ajustes Operativos Externos (Mes)", formula: balanceAdjustmentFormula_("Operativo"), format: "currency" }),
+    Object.freeze({ id: "BALANCE_INVERSION_ACUM", label: "Ajustes de Inversión Externos (Mes)", formula: balanceAdjustmentFormula_("Inversión"), format: "currency" }),
+    Object.freeze({ id: "BALANCE_FINANCIACION_ACUM", label: "Ajustes de Financiación Externos (Mes)", formula: balanceAdjustmentFormula_("Financiación"), format: "currency" }),
 
-    Object.freeze({ id: "FCO", label: "Flujo de Caja Operativo (FCO)", formula: "=FLUJO_CAJA + INGRESOS_FIJOS_MES_OPERATIVO - GASTOS_FIJOS_MES_OPERATIVO - NOMINAS_MES", format: "currency" }),
+    Object.freeze({ id: "FCO", label: "Flujo de Caja Operativo Estimado (Mes)", formula: "=FLUJO_CAJA_MES+INGRESOS_FIJOS_MES_OPERATIVO-GASTOS_FIJOS_MES_OPERATIVO-NOMINAS_MES+BALANCE_OPERATIVO_MES", format: "currency" }),
     Object.freeze({ id: "FCI", label: "Flujo de Caja de Inversión (FCI)", formula: "=INGRESOS_FIJOS_MES_INVERSION - GASTOS_FIJOS_MES_INVERSION + BALANCE_INVERSION_ACUM", format: "currency" }),
     Object.freeze({ id: "FCF", label: "Flujo de Caja de Financiación (FCF)", formula: "=INGRESOS_FIJOS_MES_FINANCIACION - GASTOS_FIJOS_MES_FINANCIACION + BALANCE_FINANCIACION_ACUM", format: "currency" }),
     Object.freeze({ id: "FCL", label: "Flujo de Caja Libre (FCL)", formula: "=FCO + FCI", format: "currency" }),
@@ -89,10 +113,11 @@ const Engine = (function () {
     Object.freeze({ id: "PAGOS_REALIZADOS_MES", label: "Pagos Realizados (Mes Actual)", formula: '=SUMIFS(Compras!G2:G, Compras!J2:J, "SÍ", Compras!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Compras!H2:H, "<="&EOMONTH(TODAY(),0)) + SUMIFS(Gastos!G2:G, Gastos!J2:J, "SÍ", Gastos!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Gastos!H2:H, "<="&EOMONTH(TODAY(),0))', format: "currency" }),
     Object.freeze({ id: "FLUJO_CAJA_MES", label: "Flujo de Caja (Mes Actual)", formula: "=COBROS_CLIENTES_MES - PAGOS_REALIZADOS_MES", format: "currency" }),
     Object.freeze({ id: "VENTAS_NETAS_MES", label: "Ventas Netas (Mes Actual)", formula: '=SUMIFS(Ventas!E2:E, Ventas!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!C2:C, "<="&EOMONTH(TODAY(),0)) + SUMIFS(Abonos!E2:E, Abonos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!C2:C, "<="&EOMONTH(TODAY(),0))', format: "currency" }),
-    Object.freeze({ id: "RESULTADO_OPERATIVO_MES", label: "Resultado Operativo (Mes Actual)", formula: '=VENTAS_NETAS_MES - SUMIFS(Compras!E2:E, Compras!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Compras!C2:C, "<="&EOMONTH(TODAY(),0)) - SUMIFS(Gastos!E2:E, Gastos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Gastos!C2:C, "<="&EOMONTH(TODAY(),0))', format: "currency" }),
+    Object.freeze({ id: "AJUSTE_EXISTENCIAS_MES", label: "Variación de Existencias (Mes Actual)", formula: '=SUMIFS(Inventario!C2:C,Inventario!A2:A,">="&(EOMONTH(TODAY(),-1)+1),Inventario!A2:A,"<="&EOMONTH(TODAY(),0))', format: "currency" }),
+    Object.freeze({ id: "RESULTADO_OPERATIVO_MES", label: "Resultado Operativo (Mes Actual)", formula: '=VENTAS_NETAS_MES-SUMIFS(Compras!E2:E,Compras!C2:C,">="&(EOMONTH(TODAY(),-1)+1),Compras!C2:C,"<="&EOMONTH(TODAY(),0))-SUMIFS(Gastos!E2:E,Gastos!C2:C,">="&(EOMONTH(TODAY(),-1)+1),Gastos!C2:C,"<="&EOMONTH(TODAY(),0))+AJUSTE_EXISTENCIAS_MES', format: "currency" }),
     Object.freeze({ id: "MARGEN_OPERATIVO_MES", label: "Margen Operativo (Mes Actual)", formula: "=IFERROR(RESULTADO_OPERATIVO_MES / VENTAS_NETAS_MES, 0)", format: "percentage" }),
     Object.freeze({ id: "CONVERSION_CAJA_MES", label: "Conversión de Beneficio a Caja (Mes)", formula: "=IFERROR(FLUJO_CAJA_MES / RESULTADO_OPERATIVO_MES, 0)", format: "percentage" }),
-    Object.freeze({ id: "PUNTO_MUERTO_VENTAS", label: "Punto Muerto (Ventas Mínimas Mensuales)", formula: "=IFERROR((GASTOS_FIJOS_MES_OPERATIVO + NOMINAS_MES) / MARGEN_OPERATIVO_MES, 0)", format: "currency" }),
+    Object.freeze({ id: "PUNTO_MUERTO_VENTAS", label: "Punto Muerto (Ventas Mínimas Mensuales)", formula: '=IF(OR(MARGEN_OPERATIVO_MES<=0,COSTE_ESTRUCTURA_MES<=0),0,COSTE_ESTRUCTURA_MES/MARGEN_OPERATIVO_MES)', format: "currency" }),
     Object.freeze({ id: "SALDO_TRAS_PENDIENTES", label: "Saldo Tras Pendientes", formula: "=SALDO_BANCARIO + POSICION_NETA", format: "currency" })
   ]);
 

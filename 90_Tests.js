@@ -189,6 +189,38 @@ const DevTests = (function() {
         assert(!CashflowMatrix.isChargeMonth("Bimestral", "Enero", new Date(2026, 1, 1)), "Una periodicidad bimestral iniciada en enero no se aplica en febrero.");
       }
 
+      const recurringIncome = SystemDefinitions.getSystemSheetByKey("recurring_income");
+      const recurringCategoryColumnIndex = recurringIncome.headers.indexOf("Categoría");
+      const recurringRepairRequests = VisualCompiler.buildConfiguredSheet(null, recurringIncome, {
+        created: false,
+        forceReconcile: true,
+        seedSampleData: false,
+        metadata: {
+          sheetId: 998,
+          index: recurringIncome.order - 1,
+          maxRows: recurringIncome.rows,
+          maxColumns: recurringIncome.columns,
+          hidden: !recurringIncome.visible,
+          hasFilter: true,
+          hasSystemProtection: true
+        }
+      });
+      const recurringCategoryValidation = recurringRepairRequests.find(request =>
+        request.repeatCell &&
+        request.repeatCell.fields === "dataValidation" &&
+        request.repeatCell.range.startColumnIndex === recurringCategoryColumnIndex
+      );
+      const fixedCategoryOptions = categoryValidation.repeatCell.cell.dataValidation.condition.values
+        .map(value => value.userEnteredValue);
+      const recurringCategoryOptions = recurringCategoryValidation.repeatCell.cell.dataValidation.condition.values
+        .map(value => value.userEnteredValue);
+      assert(recurringCategoryOptions.includes("Suscripciones"), "Ingresos recurrentes incluye su categoría Suscripciones.");
+      assert(recurringCategoryOptions.includes("Contratos de Mantenimiento"), "Ingresos recurrentes incluye Contratos de Mantenimiento.");
+      assert(
+        JSON.stringify(fixedCategoryOptions) !== JSON.stringify(recurringCategoryOptions),
+        "Gastos fijos e ingresos recurrentes usan catálogos de categorías distintos."
+      );
+
       [
         { key: "fixed_expenses", header: "Forma de Pago" },
         { key: "recurring_income", header: "Forma de Cobro" }
@@ -251,6 +283,47 @@ const DevTests = (function() {
           MasterSeeds[key].every(seed => bankNames.includes(seed[bankAccountColumnIndex])),
           `[${definition.name}] Las cuentas bancarias demo existen en la hoja Bancos.`
         );
+      });
+    }
+
+    if (typeof Engine !== "undefined" && typeof DashboardLayout !== "undefined") {
+      const metricIds = Engine.metrics.map(metric => metric.id);
+      assertEqual(metricIds.length, new Set(metricIds).size, "El motor no contiene IDs de métricas duplicados.");
+
+      const unknownWidgetMetrics = [];
+      DashboardLayout.widgets.forEach(widget => {
+        [widget.metricId]
+          .concat((widget.components || []).map(component => component.metricId))
+          .concat((widget.rows || []).map(row => row.metricId))
+          .filter(Boolean)
+          .forEach(metricId => {
+            if (!Engine.getById(metricId)) unknownWidgetMetrics.push(metricId);
+          });
+      });
+      assertEqual(
+        JSON.stringify(unknownWidgetMetrics),
+        JSON.stringify([]),
+        "Todos los widgets referencian métricas declaradas en el motor."
+      );
+
+      [
+        "GASTOS_FIJOS_MES_OPERATIVO",
+        "INGRESOS_FIJOS_MES_OPERATIVO",
+        "RETENCIONES_IRPF_MES"
+      ].forEach(metricId => {
+        const formula = Engine.getById(metricId).formula;
+        assert(formula.includes('"Bimestral"'), `[${metricId}] contempla periodicidad bimestral.`);
+        assert(formula.includes('"Bienal"'), `[${metricId}] contempla periodicidad bienal.`);
+      });
+
+      [
+        "INICIO_EJERCICIO",
+        "AJUSTE_EXISTENCIAS_EJERCICIO",
+        "LIQUIDEZ_TOTAL",
+        "COBERTURA_ESTRUCTURA",
+        "COBERTURA_DEUDAS"
+      ].forEach(metricId => {
+        assert(Boolean(Engine.getById(metricId)), `La métrica ampliada ${metricId} está declarada.`);
       });
     }
   }

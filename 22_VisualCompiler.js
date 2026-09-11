@@ -678,7 +678,7 @@ const VisualCompiler = (function () {
       "Aprovisionamientos y Compras",
       "Seguridad Social y Cuota de Autónomos",
       "Gastos de Personal",
-      "Suscripciones y Software",
+      "Suscripciones y Software (SaaS)",
       "Arrendamientos y Cánones",
       "Servicios de Profesionales Independientes",
       "Suministros",
