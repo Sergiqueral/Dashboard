@@ -1,6 +1,5 @@
 /**
  * Contiene parámetros constantes, límites técnicos y convenciones de nomenclatura.
- * No contiene lógica, servicios de Google, ni secretos (ver 04_SecurityConfig.js).
  */
 
 // Caché privada para memoización (optimización de memoria RAM y CPU)
@@ -11,7 +10,7 @@ const CONFIG = (function () {
     // --------------------------------------------------------------------------
     // 1. IDENTIDAD, AUTORÍA Y LICENCIAMIENTO
     // --------------------------------------------------------------------------
-    version: "1.0.0",
+    version: "2.0.0",
     activeProviderProperty: "ACTIVE_PROVIDER",
     installationModeProperty: "INSTALLATION_MODE", // "CLEAN" o "PROVIDER:<id>" (también admite modos antiguos)
     licenseProperty: "STEL_ORDER_LICENSE_KEY",
