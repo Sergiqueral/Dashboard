@@ -9,7 +9,7 @@ const SheetUtils = (function () {
 
   /**
    * Convierte un código de color Hexadecimal en un objeto de color RGB compatible con Google Sheets API.
-   * @param {string} hex - El código de color hexadecimal (ej. "#1f4e78" o "1f4e78").
+   * @param {string} hex - El código de color hexadecimal (ej. "#007da5" o "007da5").
    * @return {Object|undefined} Diccionario con los canales red, green y blue entre 0 y 1, o undefined si no hay valor.
    */
   function hexToColor(hex) {
@@ -103,10 +103,11 @@ const SheetUtils = (function () {
    * @return {Object} Objeto { type, pattern } compatible con userEnteredFormat.numberFormat.
    */
   function getSettingNumberFormat(format) {
-    if (format === "date") return { type: "DATE", pattern: "dd/mm/yyyy" };
-    if (format === "percentage") return { type: "PERCENT", pattern: "0.00%" };
-    if (format === "currency") return { type: "CURRENCY", pattern: "#,##0.00 €" };
-    return { type: "NUMBER", pattern: "#,##0.00" };
+    const patterns = (typeof Styles !== "undefined" && Styles.format) ? Styles.format : {};
+    if (format === "date") return { type: "DATE", pattern: patterns.date || "dd/mm/yyyy" };
+    if (format === "percentage") return { type: "PERCENT", pattern: patterns.percentage || "0.00%" };
+    if (format === "currency") return { type: "CURRENCY", pattern: patterns.currency || "#,##0.00 €" };
+    return { type: "NUMBER", pattern: patterns.number || "#,##0.00" };
   }
 
   /**
