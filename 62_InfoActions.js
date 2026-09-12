@@ -286,13 +286,13 @@ const InfoActions = (function () {
     const dev = getDeveloperInfo_();
 
     const licenseBadgeHtml = dev.isStelOrderUnlocked
-      ? `<div class="license-badge license-active">✅ Módulo STEL Order Activado (Licencia de por vida · Partner Oficial)</div>`
+      ? `<div class="license-badge license-active">✅ Módulo STEL Order activado (Licencia de por vida · Incluye actualizaciones)</div>`
       : `
         <div class="promo-box">
           <div class="promo-badge">⚡ MÓDULO OFICIAL STEL ORDER · PARTNER ACREDITADO</div>
           <div class="promo-title">Conexión con tu ERP en 1 Clic · 10 €</div>
           <div class="promo-desc">
-            Desarrollado por <strong>Sergio Queral Tolos (Serveix)</strong>, Partner Oficial de STEL Order.
+            Desarrollado por <strong>Sergio Queral Tolos (SERVEIX)</strong>, Partner oficial de STEL Order.
             Descarga automática de facturas, abonos, cobros y pagos 100% verificada.
             <strong>Pago único de por vida (10 €)</strong> con derecho a todas las actualizaciones.
           </div>
@@ -555,7 +555,7 @@ const InfoActions = (function () {
             <h2>Información y soporte</h2>
             <p>Dashboard financiero · SERVEIX</p>
             <div style="margin-top: 6px; font-size: 0.74rem; font-weight: 600; color: #0284c7; background: #e0f2fe; padding: 4px 10px; border-radius: 20px; display: inline-block;">
-              🤝 Partner Oficial de STEL Order · Sistema Certificado
+              🤝 Partner oficial de STEL Order · Sistema certificado
             </div>
           </div>
 
@@ -567,7 +567,7 @@ const InfoActions = (function () {
             <button type="button" class="btn-card btn-primary-card" onclick="handleOpenInstructions(false)">
               <div class="card-icon">📖</div>
               <div class="card-texts">
-                <div class="card-title">Abrir Hoja de Instrucciones</div>
+                <div class="card-title">Abrir hoja de instrucciones</div>
                 <div class="card-subtitle">Manual operativo, instalación, botones y métricas</div>
               </div>
             </button>
@@ -576,7 +576,7 @@ const InfoActions = (function () {
             <button type="button" class="btn-card" onclick="handleToggleDevInfo()">
               <div class="card-icon">👨‍💻</div>
               <div class="card-texts">
-                <div class="card-title">Desarrollador y Contacto</div>
+                <div class="card-title">Desarrollador y contacto</div>
                 <div class="card-subtitle">${dev.name} · ${dev.brand}</div>
               </div>
             </button>
