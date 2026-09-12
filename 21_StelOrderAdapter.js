@@ -339,13 +339,15 @@ var StelOrderProvider = (function () {
 
     // Metadatos comerciales y de licenciamiento aislados en su propio conector
     commercial: Object.freeze({
-      checkoutUrl: "https://www.serveix.me/comprar-modulo-stel-order",
+      checkoutUrl: "https://www.serveix.me",
       price: "10 €",
-      licenseType: "Pago único de por vida con derecho a actualizaciones",
+      licenseType: "Licencia comercial de SERVEIX (Pago único con actualizaciones)",
       isPartner: true,
-      partnerBadge: "Authorized Partner de STEL Order",
-      systemApproval: "Sistema Aprobado y Certificado por STEL Order",
-      description: "Soluciones de control financiero, automatización e integración con STEL Order para Google Sheets."
+      partnerBadge: "Solution Partner de STEL Order",
+      systemApproval: "Desarrollo independiente de SERVEIX (Solution Partner)",
+      description: "Soluciones de control financiero, automatización y sincronización de tesorería desarrolladas por SERVEIX para STEL Order.",
+      supportContact: "soporte@serveix.me",
+      legalNotice: "Aviso legal y de responsabilidad: Esta plantilla de Google Sheets y su conector han sido desarrollados íntegramente por SERVEIX de forma independiente. SERVEIX es Solution Partner de STEL Order. Este producto no es un software oficial de STEL Order, ni está avalado, recomendado ni soportado técnicamente por STEL Order. STEL Order no es responsable del funcionamiento, integridad de datos, soporte o mantenimiento de esta plantilla. El soporte técnico es gestionado exclusivamente por SERVEIX."
     }),
 
     installation: Object.freeze({
