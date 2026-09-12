@@ -2,12 +2,12 @@
  * 33_SettingsReader.js
  * Nivel: Infraestructura / Configuración
  * Responsabilidad: Lectura declarativa, cacheada y resiliente de la hoja Ajustes.
- * 
+ *
  * Características clave:
  * 1. Resiliencia de etiquetas: Localiza los valores tanto por etiqueta en Columna A como por posición.
  * 2. Normalización avanzada: Soporta porcentajes ("15%", "15,00%"), monedas ("12.000 €"), fechas seriales y textos.
  * 3. Rendimiento y memoización: Lee la hoja una única vez por ejecución.
- * 
+ *
  * Patrón: Namespace (IIFE) para aislar la caché de ajustes del ámbito global.
  */
 

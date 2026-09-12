@@ -4,7 +4,7 @@
  * Responsabilidad: Catálogo declarativo e inmutable de la hoja Ajustes.
  * Contiene los parámetros escalares de configuración empresarial, fiscal, tesorería,
  * sincronización y apariencia del Dashboard.
- * 
+ *
  * Patrón: Namespace (IIFE) inmutable con indexador por ID.
  */
 

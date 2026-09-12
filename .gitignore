@@ -1,0 +1,12 @@
+# Clasp configuration with private script IDs
+.clasp*.json
+!appsscript.json
+
+# Scratch and test files
+scratch/
+*.log
+
+# System & OS
+.DS_Store
+Thumbs.db
+.vscode/
