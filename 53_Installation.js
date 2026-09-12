@@ -469,8 +469,10 @@ const Installation = (function () {
     return true;
   }
 
-  function uninstallSystem() {
+  function uninstallSystem(options) {
     const startedAt = Date.now();
+    const settings = options || {};
+    const preserveLicense = settings.preserveLicense !== false; // Conservar por defecto para no perder compras de 10€
 
     const managedNames = Object.values(CONFIG.sheets);
     const namesToDelete = managedNames.filter(name => name !== CONFIG.sheets.log);
@@ -478,19 +480,30 @@ const Installation = (function () {
     Core.preventEmptySpreadsheet(namesToDelete);
     Core.deleteSheetsByName(namesToDelete);
 
-    // Limpieza total de estado sin depender de getProvider() (que resolvería un proveedor
-    // por defecto en instalaciones limpias): credenciales de TODOS los proveedores registrados,
-    // marcas de instalación y contraseña de superadmin.
+    // Limpieza total de estado sin depender de getProvider():
+    // credenciales de TODOS los proveedores registrados, marcas de instalación y contraseña de superadmin.
     const propertiesToRemove = [CONFIG.activeProviderProperty, CONFIG.installationModeProperty, Security.settings.superadminPasswordProperty];
     Object.keys(ProviderGateway.adapters).forEach(adapterId => {
       const adapter = ProviderGateway.adapters[adapterId];
-      if (adapter) propertiesToRemove.push(adapter.apiKeyProperty, adapter.baseUrlProperty);
+      if (adapter) {
+        propertiesToRemove.push(adapter.apiKeyProperty, adapter.baseUrlProperty);
+        if (!preserveLicense) {
+          if (adapter.licenseProperty) propertiesToRemove.push(adapter.licenseProperty);
+          if (adapter.unlockedFlagProperty) propertiesToRemove.push(adapter.unlockedFlagProperty);
+        }
+      }
     });
     SystemProperties.remove(propertiesToRemove);
 
     Core.invalidateSheetCache();
 
-    Storage.log("OK", "Desinstalación del sistema", 0, Date.now() - startedAt, "Sistema y secretos eliminados");
+    Storage.log(
+      "OK",
+      "Desinstalación del sistema",
+      0,
+      Date.now() - startedAt,
+      preserveLicense ? "Sistema eliminado (Licencia comercial preservada)." : "Sistema y licencias eliminados por completo."
+    );
     return true;
   }
 

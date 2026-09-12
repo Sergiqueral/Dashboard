@@ -199,6 +199,31 @@ const ProviderGateway = (function () {
     return true;
   }
 
+  /**
+   * Enmascara una clave API para visualización segura en la interfaz (ej. ••••••••abcd).
+   */
+  function maskApiKey(apiKey) {
+    if (!apiKey || typeof apiKey !== "string" || apiKey.trim() === "") return "(No configurada)";
+    const clean = apiKey.trim();
+    if (clean.length <= 4) return "••••";
+    return "•".repeat(Math.min(clean.length - 4, 12)) + clean.slice(-4);
+  }
+
+  /**
+   * Consulta el estado de las credenciales sin forzar prompt ni lanzar excepciones.
+   */
+  function getActiveCredentialsState(provider) {
+    if (!provider) return { configured: false, maskedKey: "(Sin proveedor)", apiKey: "" };
+    const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
+    const apiKey = propGet(provider.apiKeyProperty) || "";
+    return {
+      configured: Boolean(apiKey && apiKey.trim() !== ""),
+      apiKey,
+      maskedKey: maskApiKey(apiKey),
+      baseUrl: propGet(provider.baseUrlProperty, provider.defaultBaseUrl || "")
+    };
+  }
+
   // Revelamos únicamente el contrato público del Gateway
   return Object.freeze({
     adapters: PROVIDER_ADAPTERS,
@@ -208,6 +233,8 @@ const ProviderGateway = (function () {
     getCredentials: getProviderCredentials,
     persistCredentials,
     isProviderUnlocked,
-    unlockProvider
+    unlockProvider,
+    maskApiKey,
+    getActiveCredentialsState
   });
 })();

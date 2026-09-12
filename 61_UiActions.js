@@ -98,6 +98,17 @@ const UiActions = (function () {
       return false;
     }
 
+    const expectedPassword = SystemProperties.get(Security.settings.superadminPasswordProperty);
+
+    // Si no se configuró contraseña maestra, solicitamos confirmación simple en lugar de bloquear
+    if (!expectedPassword) {
+      const isConfirmed = confirm(
+        UiText.dialogs.authorizationTitle,
+        UiText.format(UiText.dialogs.authorizationPrompt, { action: policy.label })
+      );
+      return isConfirmed ? callback() : false;
+    }
+
     const response = askText(
       UiText.dialogs.authorizationTitle,
       UiText.format(UiText.dialogs.authorizationPrompt, { action: policy.label })
@@ -105,9 +116,7 @@ const UiActions = (function () {
 
     if (!response || response.getSelectedButton() !== ui.Button.OK) return false;
 
-    const expectedPassword = SystemProperties.get(Security.settings.superadminPasswordProperty);
-
-    if (!expectedPassword || response.getResponseText() !== expectedPassword) {
+    if (response.getResponseText() !== expectedPassword) {
       showInfo(UiText.dialogs.accessDeniedTitle, UiText.dialogs.accessDeniedMessage);
       return false;
     }
@@ -247,24 +256,22 @@ const UiActions = (function () {
     const installMode = selectInstallMode();
     if (!installMode) return false;
 
+    let newPassword = "";
     const response = askText(UiText.dialogs.setPasswordTitle, UiText.dialogs.setPasswordPrompt);
-    if (!response || response.getSelectedButton() !== ui.Button.OK) return false;
-
-    const newPassword = response.getResponseText().trim();
-    if (!newPassword) {
-      showInfo(UiText.dialogs.accessDeniedTitle, UiText.dialogs.setPasswordEmpty);
-      return false;
+    if (response && response.getSelectedButton() === ui.Button.OK) {
+      newPassword = response.getResponseText().trim();
+      if (newPassword) {
+        const confirmation = askText(UiText.dialogs.confirmPasswordTitle, UiText.dialogs.confirmPasswordPrompt);
+        if (!confirmation || confirmation.getSelectedButton() !== ui.Button.OK || confirmation.getResponseText().trim() !== newPassword) {
+          showInfo(UiText.dialogs.accessDeniedTitle, UiText.dialogs.passwordMismatch);
+          return false;
+        }
+      }
     }
 
-    const confirmation = askText(UiText.dialogs.confirmPasswordTitle, UiText.dialogs.confirmPasswordPrompt);
-    if (!confirmation || confirmation.getSelectedButton() !== ui.Button.OK) return false;
-
-    if (confirmation.getResponseText().trim() !== newPassword) {
-      showInfo(UiText.dialogs.accessDeniedTitle, UiText.dialogs.passwordMismatch);
-      return false;
+    if (newPassword) {
+      SystemProperties.set({ [Security.settings.superadminPasswordProperty]: newPassword });
     }
-
-    SystemProperties.set({ [Security.settings.superadminPasswordProperty]: newPassword });
 
     try {
       const isDone = Installation.performInstallation("INSTALL", installMode);
@@ -388,7 +395,7 @@ const UiActions = (function () {
   }
 
   function uninstallSystem() {
-    if (!Core.isSystemInstalled()) {
+    if (!Core.isSystemInstalled() && !Core.isSystemCorrupted()) {
       showInfo(UiText.dialogs.alreadyUninstalledTitle, UiText.dialogs.alreadyUninstalledMessage);
       return false;
     }
@@ -397,7 +404,18 @@ const UiActions = (function () {
       const answer = askText(UiText.dialogs.uninstallTitle, UiText.dialogs.uninstallPrompt);
       if (!answer || answer.getSelectedButton() !== ui.Button.OK || answer.getResponseText().trim() !== "BORRAR TODO") return false;
 
-      Installation.uninstallSystem();
+      // PRESERVACIÓN INTELIGENTE DE LICENCIA:
+      // Si el usuario adquirió una licencia comercial, le consultamos explícitamente si desea conservarla
+      let preserveLicense = true;
+      const isUnlocked = typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked("STEL_ORDER");
+      if (isUnlocked) {
+        preserveLicense = confirm(
+          UiText.dialogs.uninstallKeepLicenseTitle,
+          UiText.dialogs.uninstallKeepLicensePrompt
+        );
+      }
+
+      Installation.uninstallSystem({ preserveLicense });
       triggerMenuRebuild();
       showInfo(UiText.dialogs.uninstallDoneTitle, UiText.dialogs.uninstallDoneMessage);
       return true;
@@ -521,6 +539,130 @@ const UiActions = (function () {
     });
   }
 
+  /**
+   * Ejecuta una auditoría integral del sistema y muestra un informe detallado de salud.
+   */
+  function diagnoseSystem() {
+    const ui = getSafeUi();
+    if (!ui) return false;
+
+    const health = Core.getSystemHealth();
+
+    const lines = [
+      "========================================",
+      `ESTADO GENERAL: ${health.installed ? "✅ INSTALADO Y OPERATIVO" : (health.corrupted ? "⚠️ DAÑADO / INCOMPLETO" : "❌ NO INSTALADO")}`,
+      `Versión del Sistema: v${health.version}`,
+      `Modo de Instalación: ${health.installMode}`,
+      "========================================",
+      "",
+      `📁 HOJAS DEL SISTEMA: ${health.sheets.present}/${health.sheets.total} presentes`,
+    ];
+
+    if (health.sheets.missing.length > 0) {
+      lines.push(`⚠️ Faltan ${health.sheets.missing.length} hojas: ${health.sheets.missing.join(", ")}`);
+      lines.push("👉 Sugerencia: Ejecuta «Reparar estructura» en el menú de Mantenimiento.");
+    } else {
+      lines.push("✅ Todas las hojas requeridas existen.");
+    }
+
+    lines.push("");
+    lines.push(`🧮 MOTOR FINANCIERO: ${health.engine.totalMetrics - health.engine.missingRanges.length}/${health.engine.totalMetrics} rangos enlazados`);
+    if (health.engine.missingRanges.length > 0) {
+      lines.push(`⚠️ Rangos pendientes: ${health.engine.missingRanges.slice(0, 5).join(", ")}${health.engine.missingRanges.length > 5 ? "..." : ""}`);
+    } else {
+      lines.push("✅ Fórmulas del motor y rangos con nombre sincronizados.");
+    }
+
+    lines.push("");
+    lines.push(`🔌 PROVEEDOR DE DATOS: ${health.provider.label}`);
+    if (health.provider.credentials) {
+      lines.push(`• API Key: ${health.provider.credentials.maskedKey}`);
+    }
+    lines.push(`• Licencia: ${health.provider.isUnlocked ? "✅ Desbloqueada de por vida" : "🔒 Requiere licencia comercial"}`);
+
+    showInfo(UiText.dialogs.diagnosticTitle, lines.join("\n"));
+    return true;
+  }
+
+  /**
+   * Permite al usuario consultar y actualizar su API Key directamente sin reinstalar.
+   */
+  function configureApiKey() {
+    const ui = getSafeUi();
+    if (!ui) return false;
+
+    if (!Core.hasActiveProvider()) {
+      showInfo(UiText.dialogs.noProviderTitle, UiText.dialogs.noProviderMessage);
+      return false;
+    }
+
+    const provider = ProviderGateway.getProvider();
+    const credState = ProviderGateway.getActiveCredentialsState(provider);
+
+    const promptText = UiText.format(UiText.dialogs.apiKeyConfigPrompt, {
+      provider: provider.label,
+      maskedKey: credState.maskedKey
+    });
+
+    const response = askText(UiText.dialogs.apiKeyConfigTitle, promptText);
+    if (!response || response.getSelectedButton() !== ui.Button.OK) return false;
+
+    const newKey = response.getResponseText().trim();
+    if (!newKey) {
+      showToast("Operación cancelada: no se modificó la API Key.", "Configuración", 3);
+      return false;
+    }
+
+    try {
+      const creds = { apiKey: newKey, baseUrl: credState.baseUrl || provider.defaultBaseUrl || "" };
+      provider.testConnection(creds);
+      ProviderGateway.persistCredentials(provider, creds);
+      showInfo(
+        UiText.dialogs.apiKeyConfigTitle,
+        UiText.format(UiText.dialogs.apiKeyConfigSuccess, { provider: provider.label })
+      );
+      return true;
+    } catch (err) {
+      showInfo("Error al validar API Key", `No se pudo conectar con ${provider.label}:\n\n${err.message}`);
+      return false;
+    }
+  }
+
+  /**
+   * Permite consultar el estado de la licencia de STEL Order o actualizar la clave.
+   */
+  function manageLicense() {
+    const ui = getSafeUi();
+    if (!ui) return false;
+
+    const isUnlocked = ProviderGateway.isProviderUnlocked("STEL_ORDER");
+    if (!isUnlocked) {
+      return activateLicense();
+    }
+
+    const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
+    const key = propGet("STEL_ORDER_LICENSE_KEY") || "";
+    const masked = ProviderGateway.maskApiKey(key);
+
+    const promptText = UiText.format(UiText.dialogs.licenseStatusActiveMessage, { key: masked });
+    const response = askText(UiText.dialogs.licenseStatusTitle, promptText);
+    if (!response || response.getSelectedButton() !== ui.Button.OK) return true;
+
+    const newKey = response.getResponseText().trim();
+    if (newKey && newKey !== key) {
+      if (typeof LicenseClient !== "undefined" && typeof LicenseClient.activate === "function") {
+        const result = LicenseClient.activate(newKey);
+        if (result.success) {
+          triggerMenuRebuild();
+          showInfo(UiText.dialogs.licenseSuccessTitle, result.message || UiText.dialogs.licenseSuccessMessage);
+        } else {
+          showInfo(UiText.dialogs.licenseInvalidTitle, result.message || UiText.dialogs.licenseInvalidMessage);
+        }
+      }
+    }
+    return true;
+  }
+
   // Revelamos la API pública de UiActions
   return Object.freeze({
     installSystem,
@@ -533,6 +675,9 @@ const UiActions = (function () {
     uninstallSystem,
     classifyFlowTypes,
     migrateData: migrateDataFromPreviousSheet,
+    diagnoseSystem,
+    configureApiKey,
+    manageLicense,
     confirm,
     showInfo,
     selectProvider,
@@ -564,6 +709,9 @@ function uiResetData() { return UiActions.resetData(); }
 function uiUninstallSystem() { return UiActions.uninstallSystem(); }
 function uiClassifyFlowTypes() { return UiActions.classifyFlowTypes(); }
 function uiActivateLicense() { return UiActions.activateLicense(); }
+function uiManageLicense() { return UiActions.manageLicense(); }
+function uiDiagnoseSystem() { return UiActions.diagnoseSystem(); }
+function uiConfigureApiKey() { return UiActions.configureApiKey(); }
 function uiMigrateData() { return UiActions.migrateData(); }
 
 // Delegados para uso cruzado en 53_Installation.js (Compatibilidad)

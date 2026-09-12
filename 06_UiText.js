@@ -12,17 +12,22 @@ const UiText = (function () {
     menu: Object.freeze({
       mainLabel: "📊 Panel Financiero",
       install: "🚀 Instalar Dashboard",
+      repairInstall: "🛠️ Reparar / Reinstalar Sistema",
       connectProvider: "🔌 Conectar proveedor",
-      repair: "🛠️ Reparar hojas",
-      reconfigure: "🔀 Cambiar proveedor",
-      sync: "🔁 Sincronizar proveedor activo",
+      sync: "🔁 Sincronizar datos",
+      syncDynamic: "🔁 Sincronizar {provider}",
       dashboard: "📈 Actualizar Dashboard",
-      classifyFlowTypes: "🗂️ Clasificar Tipo de Flujo (Gastos/Ingresos Recurrentes)",
+      classifyFlowTypes: "🗂️ Clasificar Flujos de Caja",
       unlockStelOrder: "💎 Desbloquear Módulo STEL Order (10€)",
+      manageLicense: "🔑 Gestionar Licencia",
       infoModal: "ℹ️ Información y Ayuda",
-      superadmin: "🛡️ Superadmin",
-      resetFormats: "🖌️ Restablecer formato de las hojas",
-      reset: "🧹 Limpiar datos",
+      maintenance: "⚙️ Mantenimiento y Sistema",
+      diagnose: "🔍 Diagnóstico de Salud del Sistema",
+      repair: "🛠️ Reparar estructura (hojas, fórmulas y rangos)",
+      resetFormats: "🖌️ Reparar formatos y estilos",
+      configApiKey: "🔑 Configurar API Key",
+      reconfigure: "🔀 Cambiar o conectar proveedor",
+      reset: "🧹 Vaciar datos importados",
       migrateData: "📦 Migrar datos desde otro Dashboard",
       uninstall: "🗑️ Desinstalar Dashboard",
       serveixAdmin: "🔐 Serveix Control",
@@ -57,17 +62,27 @@ const UiText = (function () {
       licenseSuccessMessage: "Licencia de STEL Order activada de por vida con derecho a actualizaciones. Ya puedes configurar tu API Key.",
       licenseInvalidTitle: "⚠️ Clave no válida",
       licenseInvalidMessage: "La clave introducida no es válida. Puedes conseguir tu clave en https://www.serveix.me por 10 €.",
+      licenseStatusTitle: "🔑 Licencia de Módulo STEL Order",
+      licenseStatusActiveMessage: "Estado: ✅ ACTIVADA DE POR VIDA\nClave: {key}\nDerecho a actualizaciones: SÍ\n\nSi deseas reemplazar tu clave de licencia por otra, escríbela a continuación:",
+
+      // Configuración de API Key
+      apiKeyConfigTitle: "🔑 Configuración de API Key",
+      apiKeyConfigPrompt: "Proveedor activo: {provider}\nAPI Key actual: {maskedKey}\n\nIntroduce una nueva API Key para actualizarla (o pulsa Cancelar para no cambiarla):",
+      apiKeyConfigSuccess: "✅ Credenciales actualizadas correctamente para {provider}.",
+
+      // Diagnóstico
+      diagnosticTitle: "🔍 Diagnóstico de Salud del Sistema",
 
       // Seguridad y Autorización
       authorizationTitle: "🔒 CONTRASEÑA",
       authorizationPrompt: "Esta es una acción protegida.\n\n{action}",
       accessDeniedTitle: "❌ Acceso denegado",
       accessDeniedMessage: "La contraseña introducida es incorrecta. Vuelve a intentarlo.",
-      setPasswordTitle: "🔒 Crear contraseña",
-      setPasswordPrompt: "Define una contraseña maestra.",
-      setPasswordEmpty: "La contraseña no puede estar vacía. Se ha cancelado la instalación.",
+      setPasswordTitle: "🔒 Crear contraseña (Opcional)",
+      setPasswordPrompt: "Crea una contraseña maestra para proteger acciones críticas (Opcional: pulsa Cancelar o déjala en blanco para omitir):",
+      setPasswordEmpty: "Se ha omitido la contraseña maestra. Las acciones críticas solicitarán confirmación estándar.",
       confirmPasswordTitle: "🔒 Confirmar contraseña",
-      confirmPasswordPrompt: "Vuelve a escribir la misma contraseña.",
+      confirmPasswordPrompt: "Vuelve a escribir la misma contraseña para confirmarla:",
       passwordMismatch: "Las contraseñas no coinciden. Se ha cancelado la instalación.",
 
       // Sincronización inicial (tras instalar/reparar)
@@ -103,6 +118,8 @@ const UiText = (function () {
       // Desinstalación
       uninstallTitle: "🛑 BORRAR TODO: ACCIÓN IRREVERSIBLE",
       uninstallPrompt: "Vas a eliminar el Dashboard completo. Esta acción no se puede deshacer.\n\n💥 Qué se destruye: Hojas del sistema, configuraciones, formatos y datos vinculados.\n🛡️ Qué se conserva: Únicamente las hojas y pestañas que hayas creado tú manualmente.\n\nSi entiendes las consecuencias, escribe exactamente: BORRAR TODO",
+      uninstallKeepLicenseTitle: "🔑 Conservar Licencia Comercial",
+      uninstallKeepLicensePrompt: "Se ha detectado una licencia comercial de STEL Order activa en este documento.\n\n¿Deseas CONSERVAR tu licencia para futuras instalaciones en este archivo?\n\n• Pulsa [SÍ] para conservarla (Recomendado). Si vuelves a instalar el Dashboard, STEL Order seguirá desbloqueado.\n• Pulsa [NO] para borrarla por completo junto con el resto del sistema.",
       uninstallDoneTitle: "✅ Dashboard desinstalado",
       uninstallDoneMessage: "El Dashboard y sus configuraciones se han eliminado correctamente. Tus hojas manuales se conservan intactas.",
       alreadyUninstalledTitle: "ℹ️ Acción no disponible",
@@ -111,12 +128,12 @@ const UiText = (function () {
       // Confirmaciones de operaciones diarias
       refreshDashboardTitle: "📈 Actualizar Dashboard",
       refreshDashboardPrompt: "Se recalculará visualmente todo el panel (KPIs y tesorería) usando los datos que tienes ahora mismo en las hojas.\n\nEsta operación no modifica tus datos, pero puede tardar unos segundos.\n\n¿Deseas continuar?",
-      syncConfirmTitle: "🔁 Sincronizar proveedor",
+      syncConfirmTitle: "🔁 Sincronizar datos",
       syncConfirmPrompt: "Se descargarán los datos más recientes de {provider} para actualizar el Dashboard.\n\nEsto reemplazará el contenido actual de Ventas, Compras, Abonos y Gastos (se creará una copia de seguridad automática por precaución).\n\n¿Deseas continuar?",
 
       // Prevención de errores
       alreadyInstalledTitle: "ℹ️ El Dashboard ya está activo",
-      alreadyInstalledMessage: "El sistema ya está funcionando. Ve al menú y utiliza «Actualizar Dashboard», «Reparar hojas» o «Cambiar proveedor» según lo que necesites.",
+      alreadyInstalledMessage: "El sistema ya está funcionando. Ve al menú y utiliza «Actualizar Dashboard», «Reparar estructura» o «Cambiar proveedor» según lo que necesites.",
 
       // Estado sin proveedor conectado (instalación limpia)
       noProviderTitle: "🔌 Sin proveedor conectado",
@@ -124,9 +141,9 @@ const UiText = (function () {
       repairNoProviderDoneTitle: "✅ Operación completada",
       repairNoProviderDoneMessage: "Las hojas del Dashboard se han reconstruido con éxito.\n\nComo no hay proveedor conectado, recuerda usar «Conectar proveedor» cuando quieras bajar datos reales.",
       repairDoneTitle: "✅ Reparación completada",
-      repairDoneMessage: "Las hojas del Dashboard se han reconstruido con éxito.\n\nPara actualizar los datos con tu ERP, ve al menú y haz clic en «Sincronizar proveedor activo».",
+      repairDoneMessage: "Las hojas del Dashboard se han reconstruido con éxito.\n\nPara actualizar los datos con tu ERP, ve al menú y haz clic en «Sincronizar datos».",
       reconfigureDoneTitle: "✅ Proveedor actualizado",
-      reconfigureDoneMessage: "Te has conectado correctamente a {provider}.\n\nSe han limpiado los datos anteriores. Para descargar la nueva información, ejecuta «Sincronizar proveedor activo».",
+      reconfigureDoneMessage: "Te has conectado correctamente a {provider}.\n\nSe han limpiado los datos anteriores. Para descargar la nueva información, ejecuta «Sincronizar datos».",
 
       // Clasificación de Tipo de Flujo
       classifyFlowTypesTitle: "🗂️ Clasificación de Flujo de Caja",
@@ -148,6 +165,10 @@ const UiText = (function () {
     toasts: Object.freeze({
       syncTitle: "✅ Sincronización completada",
       syncComplete: "Se han actualizado {records} registros con éxito.",
+      syncConnectingTitle: "⏳ Conectando...",
+      syncConnecting: "Conectando con {provider}...",
+      syncDownloadingTitle: "📥 Descargando...",
+      syncDownloading: "Descargando transacciones y actualizando panel...",
       dashboardTitle: "📈 Dashboard actualizado",
       dashboardRefreshed: "El panel ya muestra los datos más recientes."
     })

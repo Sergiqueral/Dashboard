@@ -49,10 +49,30 @@ const Core = (function () {
      * @return {boolean} True si el sistema está instalado y listo para operar.
      */
     isSystemInstalled: function () {
-      // Instalado = existe la marca del modo de instalación (todas las instalaciones la escriben,
-      // incluida la limpia "CLEAN", que no registra proveedor) o, en instalaciones antiguas,
-      // un proveedor activo registrado.
-      return SystemProperties.has(CONFIG.installationModeProperty) || SystemProperties.has(CONFIG.activeProviderProperty);
+      const hasProp = SystemProperties.has(CONFIG.installationModeProperty) || SystemProperties.has(CONFIG.activeProviderProperty);
+      if (!hasProp) return false;
+      try {
+        const ss = SpreadsheetApp.getActiveSpreadsheet();
+        return Boolean(ss && ss.getSheetByName(CONFIG.sheets.dashboard));
+      } catch (e) {
+        return hasProp;
+      }
+    },
+
+    /**
+     * Detecta si el sistema se encuentra en un estado dañado o a medio instalar
+     * (existen marcas en propiedades pero la hoja Dashboard no existe).
+     * @return {boolean}
+     */
+    isSystemCorrupted: function () {
+      const hasProp = SystemProperties.has(CONFIG.installationModeProperty) || SystemProperties.has(CONFIG.activeProviderProperty);
+      if (!hasProp) return false;
+      try {
+        const ss = SpreadsheetApp.getActiveSpreadsheet();
+        return Boolean(ss && !ss.getSheetByName(CONFIG.sheets.dashboard));
+      } catch (e) {
+        return false;
+      }
     },
 
     /**
@@ -64,6 +84,64 @@ const Core = (function () {
       const providerId = SystemProperties.get(CONFIG.activeProviderProperty);
       if (!providerId) return false;
       return typeof ProviderGateway !== "undefined" && Boolean(ProviderGateway.adapters[providerId]);
+    },
+
+    /**
+     * Realiza una auditoría completa de salud del sistema.
+     * Inspecciona hojas, fórmulas del motor, rangos con nombre, proveedor y licencia.
+     * @return {Object}
+     */
+    getSystemHealth: function () {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const defs = SystemDefinitions.getSystemSheetDefinitions();
+      const existingSheets = ss.getSheets().map(s => s.getName());
+
+      const presentSheets = [];
+      const missingSheets = [];
+
+      defs.forEach(def => {
+        if (existingSheets.includes(def.name)) {
+          presentSheets.push(def.name);
+        } else {
+          missingSheets.push(def.name);
+        }
+      });
+
+      const namedRanges = ss.getNamedRanges();
+      const existingNamedRangeNames = namedRanges.map(nr => nr.getName());
+      const expectedMetrics = (typeof Engine !== "undefined" && Engine.metrics) ? Engine.metrics.map(m => m.id) : [];
+      const missingNamedRanges = expectedMetrics.filter(id => !existingNamedRangeNames.includes(id));
+
+      const providerId = SystemProperties.get(CONFIG.activeProviderProperty);
+      let providerInfo = { id: providerId || "CLEAN", label: "Modo Limpio (Sin ERP)", isUnlocked: true };
+      if (providerId && typeof ProviderGateway !== "undefined" && ProviderGateway.adapters[providerId]) {
+        const prov = ProviderGateway.adapters[providerId];
+        providerInfo = {
+          id: providerId,
+          label: prov.label,
+          isUnlocked: ProviderGateway.isProviderUnlocked(providerId),
+          credentials: ProviderGateway.getActiveCredentialsState(prov)
+        };
+      }
+
+      const installMode = SystemProperties.get(CONFIG.installationModeProperty) || "Desconocido";
+
+      return {
+        installed: Core.isSystemInstalled(),
+        corrupted: Core.isSystemCorrupted(),
+        installMode,
+        sheets: {
+          total: defs.length,
+          present: presentSheets.length,
+          missing: missingSheets
+        },
+        engine: {
+          totalMetrics: expectedMetrics.length,
+          missingRanges: missingNamedRanges
+        },
+        provider: providerInfo,
+        version: CONFIG.version
+      };
     },
 
     /**

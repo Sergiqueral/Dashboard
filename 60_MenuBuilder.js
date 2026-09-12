@@ -2,7 +2,7 @@
  * ============================================================================
  * 60_MenuBuilder.js
  * Nivel: Capa de Presentación (UI)
- * Responsabilidad: Catálogo y construcción del menú de usuario dinámico.
+ * Responsabilidad: Catálogo y construcción del menú de usuario dinámico y contextual.
  * Patrón: Namespace (IIFE) para aislar la lógica del ámbito global.
  * ============================================================================
  */
@@ -12,12 +12,26 @@ const MenuBuilder = (function () {
   // Resolutor seguro para comprobar el estado de la instalación
   const isInstalled = () => typeof Core !== "undefined" && Core.isSystemInstalled
     ? Core.isSystemInstalled()
-    : (typeof isSystemInstalled !== "undefined" ? isSystemInstalled() : false);
+    : false;
 
-  // Resolutor seguro para saber si hay un proveedor de datos conectado (las instalaciones limpias no lo tienen)
+  const isCorrupted = () => typeof Core !== "undefined" && Core.isSystemCorrupted
+    ? Core.isSystemCorrupted()
+    : false;
+
+  // Resolutor seguro para saber si hay un proveedor de datos conectado
   const hasProvider = () => typeof Core !== "undefined" && Core.hasActiveProvider
     ? Core.hasActiveProvider()
     : false;
+
+  // Resuelve el proveedor activo sin lanzar excepciones
+  const getActiveProvider_ = () => {
+    if (typeof ProviderGateway === "undefined") return null;
+    try {
+      return ProviderGateway.getProvider();
+    } catch (e) {
+      return null;
+    }
+  };
 
   /**
    * Catálogo declarativo del menú.
@@ -25,38 +39,49 @@ const MenuBuilder = (function () {
    */
   const MENU_CATALOG = Object.freeze([
     // ========================================================================
-    // ESTADO: DESINSTALADO
-    // Muestra un único botón en la raíz si el sistema no existe
+    // ESTADO: NO INSTALADO O DAÑADO
     // ========================================================================
     Object.freeze({
       type: "item",
       textKey: "install",
       handler: "uiInstallSystem",
-      condition: () => !isInstalled()
+      condition: () => !isInstalled() && !isCorrupted()
+    }),
+    Object.freeze({
+      type: "item",
+      textKey: "repairInstall",
+      handler: "uiRepairSystem",
+      condition: () => !isInstalled() && isCorrupted()
     }),
 
     // ========================================================================
-    // ESTADO: INSTALADO
-    // Operaciones diarias en la raíz
+    // ESTADO: INSTALADO (OPERACIONES PRINCIPALES)
     // ========================================================================
+    Object.freeze({
+      type: "item",
+      textKey: "dashboard",
+      handler: "uiRefreshDashboard",
+      condition: () => isInstalled()
+    }),
     Object.freeze({
       type: "item",
       textKey: "connectProvider",
       handler: "uiReconfigureSystem",
-      // Instalación limpia: sistema activo pero sin ERP conectado todavía
+      // Instalación limpia: sistema activo pero sin ERP conectado
       condition: () => isInstalled() && !hasProvider()
     }),
     Object.freeze({
       type: "item",
       textKey: "sync",
+      getLabel: (textDict) => {
+        const prov = getActiveProvider_();
+        if (prov && prov.label && typeof UiText !== "undefined" && UiText.format) {
+          return UiText.format(textDict.syncDynamic || "🔁 Sincronizar {provider}", { provider: prov.label });
+        }
+        return textDict.sync || "🔁 Sincronizar datos";
+      },
       handler: "uiSyncProvider",
       condition: () => isInstalled() && hasProvider()
-    }),
-    Object.freeze({
-      type: "item",
-      textKey: "dashboard",
-      handler: "uiRefreshDashboard", // Wrapper de UI con confirmación y aviso de resultado
-      condition: () => isInstalled()
     }),
     Object.freeze({
       type: "item",
@@ -68,7 +93,13 @@ const MenuBuilder = (function () {
       type: "item",
       textKey: "unlockStelOrder",
       handler: "uiActivateLicense",
-      condition: () => typeof ProviderGateway !== "undefined" && !ProviderGateway.isProviderUnlocked("STEL_ORDER")
+      condition: () => isInstalled() && typeof ProviderGateway !== "undefined" && !ProviderGateway.isProviderUnlocked("STEL_ORDER")
+    }),
+    Object.freeze({
+      type: "item",
+      textKey: "manageLicense",
+      handler: "uiManageLicense",
+      condition: () => isInstalled() && typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked("STEL_ORDER")
     }),
     Object.freeze({
       type: "item",
@@ -77,18 +108,19 @@ const MenuBuilder = (function () {
     }),
 
     // ========================================================================
-    // SUBMENÚ PROTEGIDO DE INFRAESTRUCTURA
+    // SUBMENÚ DE MANTENIMIENTO Y SISTEMA
     // ========================================================================
     Object.freeze({
       type: "submenu",
-      textKey: "superadmin",
+      textKey: "maintenance",
       condition: () => isInstalled(),
       items: Object.freeze([
+        Object.freeze({ textKey: "diagnose", handler: "uiDiagnoseSystem" }),
         Object.freeze({ textKey: "repair", handler: "uiRepairSystem" }),
         Object.freeze({ textKey: "resetFormats", handler: "uiResetFormats" }),
-        // Con proveedor se ofrece "Cambiar proveedor"; sin él ya existe "Conectar proveedor" en la raíz
-        Object.freeze({ textKey: "reconfigure", handler: "uiReconfigureSystem", condition: () => hasProvider() }),
-        Object.freeze({ textKey: "reset", handler: "uiResetData" }),
+        Object.freeze({ textKey: "configApiKey", handler: "uiConfigureApiKey", condition: () => hasProvider() }),
+        Object.freeze({ textKey: "reconfigure", handler: "uiReconfigureSystem" }),
+        Object.freeze({ textKey: "reset", handler: "uiResetData", condition: () => hasProvider() }),
         Object.freeze({ textKey: "migrateData", handler: "uiMigrateData" }),
         Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem" })
       ])
@@ -115,7 +147,6 @@ const MenuBuilder = (function () {
   function build() {
     try {
       const ui = SpreadsheetApp.getUi();
-      // Enlace dinámico a UiText
       const textDict = typeof UiText !== "undefined" && UiText.menu ? UiText.menu : {};
 
       const mainLabel = textDict.mainLabel || "Panel Financiero";
@@ -130,9 +161,9 @@ const MenuBuilder = (function () {
           const submenu = ui.createMenu(subLabel);
 
           node.items.forEach(item => {
-            // 2. Filtrado a nivel de sub-ítem (por si hiciera falta en el futuro)
+            // 2. Filtrado a nivel de sub-ítem
             if (item.condition && !item.condition()) return;
-            const itemLabel = textDict[item.textKey] || item.textKey;
+            const itemLabel = typeof item.getLabel === "function" ? item.getLabel(textDict) : (textDict[item.textKey] || item.textKey);
             submenu.addItem(itemLabel, item.handler);
           });
 
@@ -140,7 +171,7 @@ const MenuBuilder = (function () {
 
         } else if (node.type === "item") {
           // 3. Pintado de ítem individual en la raíz
-          const itemLabel = textDict[node.textKey] || node.textKey;
+          const itemLabel = typeof node.getLabel === "function" ? node.getLabel(textDict) : (textDict[node.textKey] || node.textKey);
           menu.addItem(itemLabel, node.handler);
         }
       });

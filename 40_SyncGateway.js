@@ -164,11 +164,28 @@ const SyncGateway = (function () {
       // Envolvemos todo en nuestro soldado de concurrencia
       return withLock(1000, () => {
         const startedAt = Date.now();
+        const ss = SpreadsheetApp.getActiveSpreadsheet();
 
         try {
+          if (ss && ss.toast && typeof UiText !== "undefined") {
+            ss.toast(
+              UiText.format(UiText.toasts.syncConnecting, { provider: provider.label }),
+              UiText.toasts.syncConnectingTitle,
+              5
+            );
+          }
+
           // 1. Preparar el terreno
           removeProts();
           ensureShts();
+
+          if (ss && ss.toast && typeof UiText !== "undefined") {
+            ss.toast(
+              UiText.toasts.syncDownloading,
+              UiText.toasts.syncDownloadingTitle,
+              15
+            );
+          }
 
           // 2. Ejecutar la transacción
           const prepared = executeSyncTransaction_(provider, credentials);
