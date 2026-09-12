@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * 61_MenuBuilder.js
+ * 60_MenuBuilder.js
  * Nivel: Capa de Presentación (UI)
  * Responsabilidad: Catálogo y construcción del menú de usuario dinámico.
  * Patrón: Namespace (IIFE) para aislar la lógica del ámbito global.

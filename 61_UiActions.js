@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * 60_UiActions.js
+ * 61_UiActions.js
  * Nivel: Capa de Presentación (UI)
  * Responsabilidad: Interacción con el usuario (diálogos, toasts, alertas) y
  * protección de las acciones mediante middleware (Superadmin).
@@ -566,7 +566,7 @@ function uiClassifyFlowTypes() { return UiActions.classifyFlowTypes(); }
 function uiActivateLicense() { return UiActions.activateLicense(); }
 function uiMigrateData() { return UiActions.migrateData(); }
 
-// Delegados para uso cruzado en 51_Installation.js (Compatibilidad)
+// Delegados para uso cruzado en 53_Installation.js (Compatibilidad)
 function uiConfirm(title, prompt) { return UiActions.confirm(title, prompt); }
 function uiShowInfo(title, message) { return UiActions.showInfo(title, message); }
 function uiSelectProvider() { return UiActions.selectProvider(); }

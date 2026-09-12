@@ -12,7 +12,7 @@ const Core = (function() {
 
   /**
    * PRIVADA: Localiza las fórmulas del motor según el idioma del libro.
-   * Nota: la implementación canónica vive en SheetUtils (23_SheetUtils.js) para evitar duplicación.
+   * Nota: la implementación canónica vive en SheetUtils (15_SheetUtils.js) para evitar duplicación.
    */
   function localizeEngineFormula_(formula, locale) {
     return SheetUtils.localizeFormula(formula, locale);

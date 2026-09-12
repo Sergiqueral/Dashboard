@@ -56,14 +56,14 @@ const ProviderGateway = (function () {
    * @return {Object} Adaptador registrado en PROVIDER_ADAPTERS.
    */
   function getProvider() {
-    // Resolutor seguro hacia 05_SystemProperties.js
+    // Resolutor seguro hacia 04_SystemProperties.js
     const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
     const configuredId = propGet(CONFIG.activeProviderProperty);
     const providerId = configuredId || DEFAULT_PROVIDER_ID;
 
     const provider = PROVIDER_ADAPTERS[providerId];
     if (!provider) {
-      // Resolutor seguro hacia 01_UiText.js
+      // Resolutor seguro hacia 06_UiText.js
       const errorMsg = typeof UiText !== "undefined"
         ? UiText.format(UiText.errors.unknownProvider, { provider: providerId })
         : `Proveedor no registrado: ${providerId}`;

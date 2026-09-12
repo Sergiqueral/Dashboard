@@ -1,6 +1,6 @@
 /**
- * 21_SystemCatalog.js
- * Nivel: Configuración y Metadatos
+ * 08_SystemDefinitions.js
+ * Nivel: Configuración y Metadatos (Dominio Agnóstico)
  * Responsabilidad: Catálogos declarativos de datos y perfiles del sistema.
  * Patrón: Namespace (IIFE) para aislar la configuración del ámbito global.
  */

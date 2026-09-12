@@ -1,5 +1,5 @@
 /**
- * 03_Engine.js
+ * 07_Engine.js
  * Nivel: Capa de Dominio (Configuración y Modelos)
  * Responsabilidad: Catálogo declarativo del Motor de Cálculo (Fórmulas Nativas US English).
  * Patrón: Namespace (IIFE) para evitar la contaminación del ámbito global.

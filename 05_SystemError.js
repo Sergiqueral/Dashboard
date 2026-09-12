@@ -1,5 +1,5 @@
 /**
- * 06_SystemError.js
+ * 05_SystemError.js
  * Nivel: Infraestructura / Núcleo
  * Responsabilidad: Error estandarizado con código y contexto, para que los adaptadores
  * y la capa UI puedan reaccionar por tipo de fallo sin comparar texto de mensajes.
@@ -13,6 +13,7 @@ const ErrorCodes = Object.freeze({
   TIMEOUT: "TIMEOUT",
   VALIDATION: "VALIDATION",
   NOT_FOUND: "NOT_FOUND",
+  LICENSE_REQUIRED: "LICENSE_REQUIRED",
   ROLLBACK_FAILED: "ROLLBACK_FAILED",
   UNKNOWN: "UNKNOWN"
 });

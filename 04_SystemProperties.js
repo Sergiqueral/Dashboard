@@ -1,6 +1,6 @@
 /**
- * 05_SystemProperties.js
- * Nivel: Infraestructura
+ * 04_SystemProperties.js
+ * Nivel: Infraestructura / Configuración
  * Wrapper atómico y minimalista para el almacenamiento de propiedades del script.
  * Implementa caché en memoria (memoización) y operaciones de lectura/escritura en lote.
  * Patrón: Namespace (IIFE) para aislar la caché del ámbito global.

@@ -20,13 +20,23 @@ const SyncGateway = (function() {
     // Resolución segura de dependencias
     const getSettingFn = typeof SettingsReader !== "undefined" ? SettingsReader.get : getSetting;
     const replaceDataFn = typeof Storage !== "undefined" ? Storage.replaceData : replaceData;
-    // Fallback hacia DashboardCore (se refactorizará en 50_DashboardCore)
+    // Fallback hacia DashboardCore (52_DashboardCore.js)
     const refreshDashboardFn = typeof DashboardCore !== "undefined" ? DashboardCore.refreshDashboard : (typeof refreshDashboard !== "undefined" ? refreshDashboard : () => {});
 
     // 1. Leer parámetros de negocio desde la configuración
     const syncOptions = {
       syncHistoryMonths: getSettingFn("sync_history_months", 24)
     };
+
+    // 1.5. Barrera de licencia: verificar que el proveedor está activo y desbloqueado
+    if (typeof ProviderGateway !== "undefined" && typeof ProviderGateway.isProviderUnlocked === "function") {
+      if (!ProviderGateway.isProviderUnlocked(provider.id)) {
+        throw new SystemError(
+          `Se requiere una licencia activa para sincronizar con ${provider.label || provider.id}. Adquiere tu licencia en https://www.serveix.me`,
+          ErrorCodes.LICENSE_REQUIRED
+        );
+      }
+    }
 
     // 2. Ejecutar la descarga inyectando las opciones
     const prepared = provider.fetchData(credentials, syncOptions);

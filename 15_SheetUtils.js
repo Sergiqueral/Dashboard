@@ -1,5 +1,5 @@
 /**
- * 23_SheetUtils.js
+ * 15_SheetUtils.js
  * Nivel: Infraestructura / Utilidades
  * Responsabilidad: Centralizar las operaciones nativas de lectura/escritura y validación en las hojas de cálculo de Google.
  * Patrón: Namespace (IIFE) para aislar la lógica y evitar la contaminación del ámbito global.

@@ -1,9 +1,9 @@
 /**
- * 20_StelOrderAdapter.js
- * Nivel: Adaptadores (Infraestructura / Aplicación)
- * Responsabilidad: Adaptador Estandarizado para Stel Order.
+ * 21_StelOrderAdapter.js
+ * Nivel: Adaptadores (Infraestructura / Conectores Plug & Play)
+ * Responsabilidad: Adaptador Estandarizado para STEL Order.
  * Sigue el patrón modular (Namespace/IIFE) para servir de plantilla a futuros proveedores.
- * Ninguna lógica de red, paginación o cruce de datos sale de este archivo.
+ * Ninguna lógica de red, paginación, metadatos comerciales o cruce de datos sale de este archivo.
  */
 
 const StelOrderProvider = (function () {

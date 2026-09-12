@@ -1,8 +1,8 @@
 /**
  * ============================================================================
- * 51_Installation.js
- * Nivel: Capa de Aplicación / Infraestructura
- * Responsabilidad: Ciclo de vida de instalación con política fail-first.
+ * 53_Installation.js
+ * Nivel: Capa de Presentación / Orquestación de Instalación
+ * Responsabilidad: Ciclo de vida de instalación (Modo Limpio, Demo y ERP).
  * Patrón: Namespace (IIFE) para aislar la lógica del ámbito global.
  * ============================================================================
  */

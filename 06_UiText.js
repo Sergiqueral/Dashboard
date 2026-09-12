@@ -1,5 +1,5 @@
 /**
- * 01_UiText.js
+ * 06_UiText.js
  * Nivel: Capa de Dominio (Configuración y Modelos)
  * Responsabilidad: Catálogo único y estandarizado de textos visibles (UX Writing).
  * Patrón: Namespace (IIFE) para evitar la contaminación del ámbito global.

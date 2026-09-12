@@ -137,7 +137,7 @@ const InfoActions = (function () {
       rows: [
         [
           "📈 Actualizar Dashboard",
-          "Fuerza el recálculo completo de todas las métricas del motor ('03_Engine.js') y refresca visualmente las tarjetas, semáforos y listas del Dashboard.",
+          "Fuerza el recálculo completo de todas las métricas del motor ('07_Engine.js') y refresca visualmente las tarjetas, semáforos y listas del Dashboard.",
           "Úsalo tras añadir gastos fijos, nóminas en 'Equipo' o saldos en 'Bancos' para que los KPIs reflejen los cambios al instante."
         ],
         [

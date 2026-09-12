@@ -1,5 +1,5 @@
 /**
- * 04_SecurityConfig.js
+ * 03_SecurityConfig.js
  * Nivel: Configuración / Seguridad
  * Responsabilidad: Definir políticas declarativas de seguridad y control de acceso.
  * NO almacena contraseñas reales, solo define dónde buscarlas y qué acciones proteger.

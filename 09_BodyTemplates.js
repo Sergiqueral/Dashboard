@@ -1,6 +1,6 @@
 /**
- * 24_BodyTemplates.js
- * Nivel: Configuración (UI / Presentación)
+ * 09_BodyTemplates.js
+ * Nivel: Configuración y Metadatos (Dominio Agnóstico)
  * Responsabilidad: Plantillas declarativas del cuerpo de cada tipo de hoja.
  * Patrón: Namespace (IIFE) para aislar la lógica y evitar la contaminación del ámbito global.
  */

@@ -1,7 +1,7 @@
 /**
  * ============================================================================
- * 52_DashboardLayout.js
- * Nivel: Presentación (Configuración de Layout)
+ * 51_DashboardLayout.js
+ * Nivel: Presentación (Configuración de Layout y Widgets)
  * Responsabilidad: Catálogo de Widgets y Motor de Reflujo (Flow Engine).
  * Patrón: Namespace (IIFE) para aislar las constantes y lógica del ámbito global.
  * ============================================================================

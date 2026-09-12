@@ -1,6 +1,6 @@
 /**
- * 22_VisualCompiler.js
- * Nivel: Infraestructura / Presentación
+ * 50_VisualCompiler.js
+ * Nivel: Presentación (Compilación de Hojas y Google Sheets API)
  * Responsabilidad: Motor de compilación visual y peticiones (requests) del Advanced Sheets Service.
  * Patrón: Namespace (IIFE) para ocultar todos los constructores de requests del ámbito global.
  */
@@ -204,7 +204,7 @@ const VisualCompiler = (function () {
         hasSystemProtection: false
       };
 
-    // Resolutor de dependencias: Llama a utilidades externas (23_SheetUtils)
+    // Resolutor de dependencias: Llama a utilidades externas (15_SheetUtils)
     const checkConfigured = SheetUtils.isConfiguredSheet;
 
     if (!created && !buildOptions.forceReconcile && checkConfigured(sheet, definition)) {
@@ -1059,7 +1059,7 @@ const VisualCompiler = (function () {
     ];
   }
 
-  // Nota: la implementación canónica vive en SheetUtils (23_SheetUtils.js) para evitar duplicación.
+  // Nota: la implementación canónica vive en SheetUtils (15_SheetUtils.js) para evitar duplicación.
   function getSettingNumberFormat_(format) {
     return SheetUtils.getSettingNumberFormat(format);
   }

@@ -1,7 +1,7 @@
 /**
- * 34_MasterSeeds.js
- * Nivel: Configuración / Datos Iniciales
- * Responsabilidad: Catálogo declarativo de las semillas (datos iniciales) para las hojas maestras.
+ * 25_MasterSeeds.js
+ * Nivel: Datos / Semillas y Muestra (Principio 2: Datos de Muestra / Demo)
+ * Responsabilidad: Catálogo declarativo de semillas sintéticas para pruebas y modo demo.
  * Patrón: Namespace (IIFE) para aislar los datos iniciales del ámbito global.
  */
 

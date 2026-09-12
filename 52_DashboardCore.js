@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * 50_DashboardCore.js
+ * 52_DashboardCore.js
  * Nivel: Capa de Presentación (UI / Orquestador Visual)
  * Responsabilidad: "Frontend" del sistema. Lee el diseño (Layout), limpia el lienzo
  * y delega el dibujo a los pintores (Painters) específicos.
@@ -11,7 +11,7 @@
 const DashboardCore = (function() {
 
 
-  // Nota: la implementación canónica vive en SheetUtils (23_SheetUtils.js) para evitar duplicación.
+  // Nota: la implementación canónica vive en SheetUtils (15_SheetUtils.js) para evitar duplicación.
   function getSettingNumberFormat_(format) {
     return SheetUtils.getSettingNumberFormat(format);
   }

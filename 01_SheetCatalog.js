@@ -1,5 +1,5 @@
 /**
- * 00_SheetCatalog.js
+ * 01_SheetCatalog.js
  * Nivel: Configuración y Metadatos (Infraestructura / Dominio)
  * Responsabilidad: Única fuente de verdad para la estructura y políticas de las hojas del sistema.
  */

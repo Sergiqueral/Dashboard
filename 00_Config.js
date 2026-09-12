@@ -10,7 +10,7 @@ const CONFIG = (function () {
     // --------------------------------------------------------------------------
     // 1. IDENTIDAD, AUTORÍA Y PLATAFORMA (Agnóstico al ERP)
     // --------------------------------------------------------------------------
-    version: "2.1.0",
+    version: "2.2.0",
     activeProviderProperty: "ACTIVE_PROVIDER",
     installationModeProperty: "INSTALLATION_MODE", // "CLEAN" o "PROVIDER:<id>" (también admite modos antiguos)
 
