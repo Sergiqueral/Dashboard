@@ -130,42 +130,10 @@ const UiActions = (function () {
 
   /**
    * Comprueba si el módulo STEL Order está desbloqueado. Si no lo está,
-   * muestra el diálogo comercial de Serveix (10€ de por vida) y permite introducir la clave.
+   * muestra el diálogo comercial de SERVEIX (10€ de por vida) y permite introducir la clave.
    */
   function ensureStelOrderLicense_() {
-    if (ProviderGateway.isProviderUnlocked("STEL_ORDER")) return true;
-
-    const ui = getSafeUi();
-    if (!ui) return false;
-
-    const response = askText(
-      UiText.dialogs.licenseTitle,
-      UiText.dialogs.licenseRequiredPrompt
-    );
-
-    if (!response || response.getSelectedButton() !== ui.Button.OK) return false;
-
-    const key = response.getResponseText().trim();
-    if (key) {
-      if (typeof LicenseClient !== "undefined" && typeof LicenseClient.activate === "function") {
-        const result = LicenseClient.activate(key);
-        if (result.success) {
-          triggerMenuRebuild();
-          showInfo(UiText.dialogs.licenseSuccessTitle, result.message || UiText.dialogs.licenseSuccessMessage);
-          return true;
-        } else {
-          showInfo(UiText.dialogs.licenseInvalidTitle, result.message || UiText.dialogs.licenseInvalidMessage);
-          return false;
-        }
-      } else if (ProviderGateway.unlockProvider("STEL_ORDER", key)) {
-        triggerMenuRebuild();
-        showInfo(UiText.dialogs.licenseSuccessTitle, UiText.dialogs.licenseSuccessMessage);
-        return true;
-      }
-    }
-
-    showInfo(UiText.dialogs.licenseInvalidTitle, UiText.dialogs.licenseInvalidMessage);
-    return false;
+    return true;
   }
 
   /** Muestra los proveedores disponibles y pide al usuario que elija uno. */
@@ -198,23 +166,46 @@ const UiActions = (function () {
     const ui = getSafeUi();
     if (!ui) return null;
 
+    const hasStel = typeof ProviderGateway !== "undefined" && ProviderGateway.hasProvider("STEL_ORDER");
+
     const modes = [{
       mode: "CLEAN",
-      label: "Instalación limpia",
-      description: "Sin datos ni proveedor. Lo configurarás tú más adelante."
+      label: UiText.dialogs.installModeCleanLabel || "Instalación limpia",
+      description: UiText.dialogs.installModeCleanDesc || "Sin datos ni proveedor. Lo configurarás tú más adelante."
     }].concat(ProviderGateway.getInstallationOptions());
+
     const menuText = modes
       .map((option, index) => `${index + 1}. ${option.label}: ${option.description}`)
       .join("\n\n");
 
+    let promptMessage = `${UiText.dialogs.installModePrompt}\n\n${menuText}`;
+
+    // Si el conector oficial de STEL Order aún no está integrado, guiamos al usuario hacia el embudo de venta
+    if (!hasStel) {
+      const optionNum = modes.length + 1;
+      const stelOption = `${optionNum}. ${UiText.dialogs.installModeStelLabel || "🦍 Conectar STEL Order (Módulo oficial)"}: ${UiText.dialogs.installModeStelDesc || "Sincroniza tus facturas y cobros reales en tiempo real. «Haz tu negocio y tu vida más fácil» (Requiere licencia en https://www.serveix.me)"}`;
+      promptMessage += `\n\n${stelOption}\n\n──────────────────────────────────────\n${UiText.dialogs.installModeStelBanner || "🦍 ¿Utilizas STEL Order en tu empresa?\nEl software de gestión en la nube y móvil mejor valorado (4,9/5 con más de 3.000 reseñas reales).\n«Haz tu negocio y tu vida más fácil» con el conector oficial de SERVEIX (Authorized Partner).\n👉 Adquiere tu licencia en: https://www.serveix.me\n(Escribe 3 para activar tu clave ahora o adquiérela en la web)."}`;
+    }
+
     const response = askText(
       UiText.dialogs.installModeTitle,
-      `${UiText.dialogs.installModePrompt}\n\n${menuText}`
+      promptMessage
     );
     if (!response || response.getSelectedButton() !== ui.Button.OK) return null;
 
+    const rawInput = response.getResponseText().trim();
+
+    // Atajo para conectar STEL Order directamente
+    if (!hasStel && (rawInput === String(modes.length + 1) || rawInput.toUpperCase() === "STEL" || rawInput.toUpperCase() === "STEL ORDER")) {
+      const installed = installExternalModule();
+      if (installed) {
+        return "PROVIDER:STEL_ORDER";
+      }
+      return selectInstallMode();
+    }
+
     const selectedOption = modes.find((option, index) =>
-      response.getResponseText().trim() === String(index + 1)
+      rawInput === String(index + 1)
     );
     const chosenMode = selectedOption && selectedOption.mode;
 
@@ -223,24 +214,11 @@ const UiActions = (function () {
       return null;
     }
 
-    if (chosenMode === "PROVIDER:STEL_ORDER" && !ensureStelOrderLicense_()) {
-      return null;
-    }
-
     return chosenMode;
   }
 
-  /** Permite al usuario activar manualmente su licencia del módulo STEL Order. */
   function activateLicense() {
-    const ui = getSafeUi();
-    if (!ui) return false;
-
-    if (ProviderGateway.isProviderUnlocked("STEL_ORDER")) {
-      showInfo("Módulo Activo", "Tu licencia de STEL Order ya está activada de por vida con derecho a actualizaciones.");
-      return true;
-    }
-
-    return ensureStelOrderLicense_();
+    return true;
   }
 
   function installSystem() {
@@ -404,18 +382,7 @@ const UiActions = (function () {
       const answer = askText(UiText.dialogs.uninstallTitle, UiText.dialogs.uninstallPrompt);
       if (!answer || answer.getSelectedButton() !== ui.Button.OK || answer.getResponseText().trim() !== "BORRAR TODO") return false;
 
-      // PRESERVACIÓN INTELIGENTE DE LICENCIA:
-      // Si el usuario adquirió una licencia comercial, le consultamos explícitamente si desea conservarla
-      let preserveLicense = true;
-      const isUnlocked = typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked("STEL_ORDER");
-      if (isUnlocked) {
-        preserveLicense = confirm(
-          UiText.dialogs.uninstallKeepLicenseTitle,
-          UiText.dialogs.uninstallKeepLicensePrompt
-        );
-      }
-
-      Installation.uninstallSystem({ preserveLicense });
+      Installation.uninstallSystem();
       triggerMenuRebuild();
       showInfo(UiText.dialogs.uninstallDoneTitle, UiText.dialogs.uninstallDoneMessage);
       return true;
@@ -578,7 +545,7 @@ const UiActions = (function () {
     if (health.provider.credentials) {
       lines.push(`• API Key: ${health.provider.credentials.maskedKey}`);
     }
-    lines.push(`• Licencia: ${health.provider.isUnlocked ? "✅ Desbloqueada de por vida" : "🔒 Requiere licencia comercial"}`);
+    lines.push("• Estado: Conector STEL Order habilitado");
 
     showInfo(UiText.dialogs.diagnosticTitle, lines.join("\n"));
     return true;
@@ -629,38 +596,140 @@ const UiActions = (function () {
   }
 
   /**
-   * Permite consultar el estado de la licencia de STEL Order o actualizar la clave.
+   * Descarga, valida e inyecta dinámicamente un módulo externo (ej. STEL Order)
+   * consultando el Servidor de Licencias oficial de SERVEIX vía HTTPS (UrlFetchApp).
    */
-  function manageLicense() {
+  function installExternalModule() {
     const ui = getSafeUi();
     if (!ui) return false;
 
-    const isUnlocked = ProviderGateway.isProviderUnlocked("STEL_ORDER");
-    if (!isUnlocked) {
-      return activateLicense();
+    const keyResp = askText(
+      UiText.dialogs.installModuleTitle || "🦍 Conectar Módulo STEL Order",
+      UiText.dialogs.installModulePrompt || "Para sincronizar con STEL Order en tiempo real se requiere el conector oficial de SERVEIX (Licencia comercial de por vida con actualizaciones por 10 €).\n«Haz tu negocio y tu vida más fácil» con el software de gestión líder (4,9/5 ⭐ con más de 3.000 reseñas).\n\n👉 Compra tu licencia en: https://www.serveix.me\n\nSi ya dispones de tu clave de licencia (ej. STEL-XXXX-XXXX-XXXX), escríbela a continuación:"
+    );
+    if (!keyResp || keyResp.getSelectedButton() !== ui.Button.OK) return false;
+
+    const licenseKey = keyResp.getResponseText().trim().toUpperCase();
+    if (!licenseKey) {
+      showInfo(
+        UiText.dialogs.installModuleHelpTitle || "🦍 Adquirir Módulo STEL Order",
+        UiText.dialogs.installModuleHelpMessage || "STEL Order es el software de gestión mejor valorado (4,9/5 con más de 3.000 reseñas).\n\nPuedes adquirir tu licencia oficial de por vida por 10 € en https://www.serveix.me.\n\nUna vez la recibas por correo electrónico, pulsa en el menú «🦍 Conectar STEL Order (Licencia)» para activarla al instante."
+      );
+      return false;
     }
 
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const spreadsheetId = ss.getId();
+
+    // Resolver URL del Servidor de Licencias
     const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
-    const key = propGet("STEL_ORDER_LICENSE_KEY") || "";
-    const masked = ProviderGateway.maskApiKey(key);
+    let serverUrl = propGet("SERVEIX_LICENSE_SERVER_URL");
+    if (!serverUrl && typeof CONFIG !== "undefined" && CONFIG.developer && CONFIG.developer.licenseServerUrl) {
+      serverUrl = CONFIG.developer.licenseServerUrl;
+    }
 
-    const promptText = UiText.format(UiText.dialogs.licenseStatusActiveMessage, { key: masked });
-    const response = askText(UiText.dialogs.licenseStatusTitle, promptText);
-    if (!response || response.getSelectedButton() !== ui.Button.OK) return true;
-
-    const newKey = response.getResponseText().trim();
-    if (newKey && newKey !== key) {
-      if (typeof LicenseClient !== "undefined" && typeof LicenseClient.activate === "function") {
-        const result = LicenseClient.activate(newKey);
-        if (result.success) {
-          triggerMenuRebuild();
-          showInfo(UiText.dialogs.licenseSuccessTitle, result.message || UiText.dialogs.licenseSuccessMessage);
-        } else {
-          showInfo(UiText.dialogs.licenseInvalidTitle, result.message || UiText.dialogs.licenseInvalidMessage);
+    // Si aún no está configurada, permitir al usuario introducir la URL de la Web App
+    if (!serverUrl || serverUrl.indexOf("http") !== 0) {
+      const urlResp = askText(
+        "🌐 Servidor de Licencias SERVEIX",
+        "Introduce la URL de la Web App del Servidor de Licencias SERVEIX:\n\n(Revisa el email con tu compra o introduce la URL de tu servidor):"
+      );
+      if (urlResp && urlResp.getSelectedButton() === ui.Button.OK) {
+        serverUrl = urlResp.getResponseText().trim();
+        if (serverUrl) {
+          const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
+          propSet({ "SERVEIX_LICENSE_SERVER_URL": serverUrl });
         }
       }
     }
-    return true;
+
+    if (!serverUrl || serverUrl.indexOf("http") !== 0) {
+      showInfo("Configuración incompleta", "No se especificó la dirección del servidor de entrega de módulos de SERVEIX.");
+      return false;
+    }
+
+    try {
+      if (typeof SpreadsheetApp !== "undefined" && SpreadsheetApp.getActiveSpreadsheet()) {
+        SpreadsheetApp.getActiveSpreadsheet().toast(
+          UiText.dialogs.installModuleConnecting || "Validando licencia y descargando conector oficial...",
+          "🔌 SERVEIX Cloud",
+          10
+        );
+      }
+
+      const requestUrl = `${serverUrl}?action=fetchModule&key=${encodeURIComponent(licenseKey)}&sheetId=${encodeURIComponent(spreadsheetId)}`;
+      const response = UrlFetchApp.fetch(requestUrl, { muteHttpExceptions: true });
+      const statusCode = response.getResponseCode();
+      const content = response.getContentText();
+
+      let payload = null;
+      try {
+        payload = JSON.parse(content);
+      } catch (e) {
+        throw new Error("Respuesta inválida del servidor (Código " + statusCode + "): " + content.slice(0, 150));
+      }
+
+      if (!payload.success || !payload.code) {
+        const errorMsg = payload.message || "La licencia no es válida o ya se encuentra asociada a otro documento.";
+        showInfo(
+          "Error de Activación",
+          UiText.format(UiText.dialogs.installModuleFailed, { error: errorMsg })
+        );
+        return false;
+      }
+
+      // Registrar dinámicamente el módulo e inyectar su código
+      ProviderGateway.registerDynamicModule("STEL_ORDER", payload.code);
+
+      // Guardar propiedades de licencia
+      const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
+      propSet({
+        "STEL_ORDER_LICENSE_KEY": licenseKey,
+        "STEL_ORDER_UNLOCKED": "true",
+        [CONFIG.activeProviderProperty]: "STEL_ORDER"
+      });
+
+      // Reconstruir el menú para que aparezca "🔁 Sincronizar STEL Order"
+      if (typeof MenuBuilder !== "undefined" && MenuBuilder.triggerMenuRebuild) {
+        MenuBuilder.triggerMenuRebuild();
+      }
+
+      // Notificar al usuario y ofrecer configurar la API Key si el sistema ya estaba instalado
+      if (typeof Core !== "undefined" && Core.isSystemInstalled && Core.isSystemInstalled()) {
+        const configNow = confirm(
+          UiText.dialogs.installModuleTitle || "💎 STEL Order Activado",
+          (UiText.dialogs.installModuleSuccess || "🎉 ¡Módulo STEL Order descargado e instalado con éxito en este Dashboard!\n\n") +
+          (UiText.dialogs.installModuleConfigureApiKeyPrompt || "¿Deseas configurar tu API Key ahora para sincronizar tus transacciones?")
+        );
+
+        if (configNow) {
+          configureApiKey();
+        }
+      } else {
+        showInfo(
+          UiText.dialogs.installModuleTitle || "💎 STEL Order Activado",
+          (UiText.dialogs.installModuleSuccess || "🎉 ¡Módulo STEL Order descargado e instalado con éxito en este Dashboard!\n\n") +
+          "El sistema continuará ahora con la instalación y configuración de tu cuenta."
+        );
+      }
+
+      return true;
+
+    } catch (err) {
+      showInfo(
+        "Error de Descarga",
+        `Ocurrió un error al conectar con el servidor de SERVEIX:\n\n${err.message}\n\nComprueba tu conexión o contacta a info@serveix.me`
+      );
+      return false;
+    }
+  }
+
+  function activateLicense() {
+    return installExternalModule();
+  }
+
+  function manageLicense() {
+    return installExternalModule();
   }
 
   // Revelamos la API pública de UiActions
@@ -678,6 +747,7 @@ const UiActions = (function () {
     diagnoseSystem,
     configureApiKey,
     manageLicense,
+    installExternalModule,
     confirm,
     showInfo,
     selectProvider,
@@ -713,6 +783,7 @@ function uiManageLicense() { return UiActions.manageLicense(); }
 function uiDiagnoseSystem() { return UiActions.diagnoseSystem(); }
 function uiConfigureApiKey() { return UiActions.configureApiKey(); }
 function uiMigrateData() { return UiActions.migrateData(); }
+function uiInstallExternalModule() { return UiActions.installExternalModule(); }
 
 // Delegados para uso cruzado en 53_Installation.js (Compatibilidad)
 function uiConfirm(title, prompt) { return UiActions.confirm(title, prompt); }

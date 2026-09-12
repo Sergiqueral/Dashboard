@@ -102,50 +102,54 @@ const LicenseServer = (function () {
   function sendLicenseEmail_(email, company, licenseKey) {
     if (!email || typeof email !== "string" || email.indexOf("@") === -1) return false;
     try {
-      const subject = "🎉 Tu Licencia Oficial del Módulo STEL Order · Serveix";
+      const subject = "🦍 Tu Licencia Oficial del Módulo STEL Order · SERVEIX (Authorized Partner)";
       const cleanCompany = (company || "").trim();
       const greeting = cleanCompany ? `Hola ${cleanCompany},` : "¡Hola!";
 
       const htmlBody = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff; color: #1e293b;">
-          <div style="text-align: center; margin-bottom: 24px;">
-            <span style="display: inline-block; padding: 6px 14px; background-color: #0f172a; color: #ffffff; border-radius: 6px; font-weight: bold; font-size: 13px; letter-spacing: 1px;">SERVEIX SOLUTIONS</span>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 2px solid #f1f5f9; padding-bottom: 16px;">
+            <span style="display: inline-block; padding: 6px 14px; background-color: #007da5; color: #ffffff; border-radius: 6px; font-weight: bold; font-size: 13px; letter-spacing: 0.5px;">SERVEIX</span>
+            <span style="display: inline-block; padding: 6px 14px; background-color: #282848; color: #FD6C00; border-radius: 6px; font-weight: bold; font-size: 13px;">🦍 STEL Order Partner</span>
           </div>
-          <h2 style="color: #0f172a; margin-bottom: 12px; font-size: 22px; text-align: center;">¡Gracias por tu compra!</h2>
-          <p style="font-size: 15px; line-height: 1.6; color: #475569;">
-            ${greeting} Aquí tienes tu clave de licencia oficial para desbloquear el <b>Módulo STEL Order</b> en tu Dashboard Financiero.
+          <h2 style="color: #282848; margin-bottom: 8px; font-size: 22px; text-align: center;">¡Gracias por tu compra!</h2>
+          <p style="text-align: center; color: #FD6C00; font-weight: 600; font-size: 14px; margin-top: 0; margin-bottom: 20px;">
+            «Haz tu negocio y tu vida más fácil»
           </p>
-          <div style="margin: 28px 0; padding: 20px; background-color: #f8fafc; border: 2px dashed #0284c7; border-radius: 8px; text-align: center;">
+          <p style="font-size: 15px; line-height: 1.6; color: #475569;">
+            ${greeting} Aquí tienes tu clave de licencia oficial de por vida para activar el <b>Módulo STEL Order</b> en tu Dashboard Financiero.
+          </p>
+          <div style="margin: 28px 0; padding: 20px; background-color: #fffaf5; border: 2px dashed #FD6C00; border-radius: 8px; text-align: center;">
             <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: #64748b; font-weight: bold; margin-bottom: 6px;">Tu Clave de Activación de Por Vida</div>
-            <div style="font-size: 24px; font-family: monospace; font-weight: bold; color: #0284c7; letter-spacing: 2px;">${licenseKey}</div>
+            <div style="font-size: 24px; font-family: monospace; font-weight: bold; color: #FD6C00; letter-spacing: 2px;">${licenseKey}</div>
           </div>
-          <h3 style="color: #0f172a; font-size: 16px; margin-bottom: 8px;">🚀 Pasos para activarla en tu Google Sheet:</h3>
+          <h3 style="color: #282848; font-size: 16px; margin-bottom: 8px;">🚀 Pasos para activarla en tu Google Sheet:</h3>
           <ol style="font-size: 14px; line-height: 1.8; color: #475569; padding-left: 20px;">
             <li>Abre tu Dashboard en <b>Google Sheets</b>.</li>
-            <li>En el menú superior, pulsa en <b>💎 Desbloquear Módulo STEL Order</b> (o ve a <b>⚙️ Mantenimiento &gt; 🔌 Conectar STEL Order</b>).</li>
+            <li>En el menú superior, pulsa en <b>🦍 Conectar STEL Order (Licencia)</b>.</li>
             <li>Introduce tu clave <code>${licenseKey}</code> y pulsa <b>Aceptar</b>.</li>
-            <li>Introduce tu API Key de STEL Order y tus datos se sincronizarán en segundos.</li>
+            <li>El sistema descargará e instalará el conector oficial al instante y podrás introducir tu API Key para sincronizar.</li>
           </ol>
           <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 28px 0;" />
           <p style="font-size: 12px; color: #94a3b8; text-align: center; margin: 0;">
-            Serveix Financial Dashboard · Soporte oficial: <a href="mailto:info@serveix.me" style="color: #0284c7; text-decoration: none;">info@serveix.me</a><br/>
-            <a href="https://www.serveix.me" style="color: #0284c7; text-decoration: none;">www.serveix.me</a>
+            SERVEIX · Authorized Partner de STEL Order (4,9/5 ⭐ con más de 3.000 reseñas)<br/>
+            Soporte oficial: <a href="mailto:info@serveix.me" style="color: #007da5; text-decoration: none;">info@serveix.me</a> · <a href="https://www.serveix.me" style="color: #007da5; text-decoration: none;">www.serveix.me</a>
           </p>
         </div>
       `;
 
-      const plainText = `${greeting}\n\nAquí tienes tu clave de licencia oficial para el Módulo STEL Order: ${licenseKey}\n\nActívala en el menú de tu Dashboard en Google Sheets.\n\nSoporte: info@serveix.me`;
+      const plainText = `${greeting}\n\nAquí tienes tu clave de licencia oficial para el Módulo STEL Order: ${licenseKey}\n\nActívala en el menú de tu Dashboard en Google Sheets (🦍 Conectar STEL Order).\n\nSERVEIX (Authorized Partner) · Soporte: info@serveix.me`;
 
       if (typeof GmailApp !== "undefined" && typeof GmailApp.sendEmail === "function") {
         GmailApp.sendEmail(email, subject, plainText, {
-          name: "Serveix Solutions",
+          name: "SERVEIX · STEL Order Partner",
           replyTo: "info@serveix.me",
           htmlBody: htmlBody
         });
         return true;
       } else if (typeof MailApp !== "undefined" && typeof MailApp.sendEmail === "function") {
         MailApp.sendEmail(email, subject, plainText, {
-          name: "Serveix Solutions",
+          name: "SERVEIX · STEL Order Partner",
           replyTo: "info@serveix.me",
           htmlBody: htmlBody
         });

@@ -11,10 +11,21 @@ const Styles = (function () {
   const PALETTE = Object.freeze({
     // Identidad Corporativa SERVEIX
     brand: Object.freeze({
-      primary: "#007da5",      // Azul Corporativo Serveix
+      primary: "#007da5",      // Azul Corporativo SERVEIX
       primaryDark: "#005d7b",  // Contraste / hover / encabezados oscuros
       primaryLight: "#e6f2f6", // Fondos suaves / selección / badges
       accent: "#00a3d7"        // Cian complementario
+    }),
+
+    // Paleta oficial STEL Order (Guía de marca para partners)
+    stelOrder: Object.freeze({
+      primary: "#FD6C00",        // Color corporativo principal (Naranja 100%)
+      primaryLight: "#FED0B0",   // Naranja suave (40%)
+      primaryHover: "#FD893A",   // Hover (90%)
+      secondary: "#282848",      // Color secundario (Azul oscuro / encabezados)
+      secondaryLight: "#9393A3", // Azul secundario suave (50%)
+      symbol: "🦍",              // Gorila naranja oficial
+      claim: "Haz tu negocio y tu vida más fácil"
     }),
 
     // Neutrales / Superficies
@@ -35,21 +46,21 @@ const Styles = (function () {
     status: Object.freeze({
       success: Object.freeze({ bg: "#dcfce7", fg: "#15803d", border: "#86efac" }), // Verde
       warning: Object.freeze({ bg: "#fef3c7", fg: "#b45309", border: "#fcd34d" }), // Ámbar
-      danger:  Object.freeze({ bg: "#fee2e2", fg: "#b91c1c", border: "#fca5a5" })  // Rojo
+      danger: Object.freeze({ bg: "#fee2e2", fg: "#b91c1c", border: "#fca5a5" })  // Rojo
     }),
 
     // Paleta para las pestañas de las hojas (Tabs)
     tabs: Object.freeze({
-      config: "#007da5",       // Serveix Blue
-      dashboard: "#007da5",    // Serveix Blue
+      config: "#007da5",       // SERVEIX Blue
+      dashboard: "#007da5",    // SERVEIX Blue
       sales: "#16a34a",        // Verde Ingresos
       purchases: "#ea580c",    // Naranja Compras
       refunds: "#dc2626",      // Rojo Abonos
       expenses: "#d97706",     // Ámbar Gastos
       log: "#64748b",          // Gris Auditoría
-      banks: "#007da5",        // Serveix Blue
+      banks: "#007da5",        // SERVEIX Blue
       team: "#d97706",         // Ámbar Personal
-      inventory: "#007da5"     // Serveix Blue
+      inventory: "#007da5"     // SERVEIX Blue
     })
   });
 
@@ -102,15 +113,15 @@ const Styles = (function () {
     // Estilos de cabecera de tablas
     headers: Object.freeze({
       default: Object.freeze({ background: PALETTE.brand.primary, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header }),
-      config:  Object.freeze({ background: PALETTE.brand.primary, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header }),
-      data:    Object.freeze({ background: PALETTE.brand.primary, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header }),
-      log:     Object.freeze({ background: PALETTE.neutral.mutedText, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header })
+      config: Object.freeze({ background: PALETTE.brand.primary, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header }),
+      data: Object.freeze({ background: PALETTE.brand.primary, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header }),
+      log: Object.freeze({ background: PALETTE.neutral.mutedText, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header })
     }),
 
     // Estilos de celdas según tipo
     cells: Object.freeze({
-      input:       Object.freeze({ background: "#fffbeb", foreground: PALETTE.neutral.darkText, weight: TYPOGRAPHY.weights.normal, italic: false, size: TYPOGRAPHY.sizes.body }),
-      label:       Object.freeze({ background: PALETTE.neutral.surface, foreground: PALETTE.neutral.darkText, weight: TYPOGRAPHY.weights.bold, italic: false, size: TYPOGRAPHY.sizes.body }),
+      input: Object.freeze({ background: "#fffbeb", foreground: PALETTE.neutral.darkText, weight: TYPOGRAPHY.weights.normal, italic: false, size: TYPOGRAPHY.sizes.body }),
+      label: Object.freeze({ background: PALETTE.neutral.surface, foreground: PALETTE.neutral.darkText, weight: TYPOGRAPHY.weights.bold, italic: false, size: TYPOGRAPHY.sizes.body }),
       description: Object.freeze({ background: PALETTE.neutral.surface, foreground: PALETTE.neutral.mutedText, weight: TYPOGRAPHY.weights.normal, italic: true, size: TYPOGRAPHY.sizes.small })
     }),
 
@@ -121,7 +132,7 @@ const Styles = (function () {
       lastSync: Object.freeze({ foreground: PALETTE.neutral.mutedText, size: TYPOGRAPHY.sizes.small }),
       dataList: Object.freeze({ divider: PALETTE.neutral.border }),
       trafficLight: Object.freeze({
-        danger:  Object.freeze({ background: PALETTE.status.danger.bg,  foreground: PALETTE.status.danger.fg }),
+        danger: Object.freeze({ background: PALETTE.status.danger.bg, foreground: PALETTE.status.danger.fg }),
         warning: Object.freeze({ background: PALETTE.status.warning.bg, foreground: PALETTE.status.warning.fg }),
         success: Object.freeze({ background: PALETTE.status.success.bg, foreground: PALETTE.status.success.fg })
       }),
