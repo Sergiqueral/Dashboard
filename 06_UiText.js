@@ -10,7 +10,7 @@ const UiText = (function () {
 
     /** Textos para los menús desplegables superiores de Google Sheets. */
     menu: Object.freeze({
-      mainLabel: "📊 Panel Financiero",
+      mainLabel: "📊 Panel financiero",
       install: "🚀 Instalar Dashboard",
       repairInstall: "🛠️ Reparar / Reinstalar Sistema",
       connectProvider: "🔌 Conectar proveedor",
@@ -20,7 +20,7 @@ const UiText = (function () {
       classifyFlowTypes: "🗂️ Clasificar Flujos de Caja",
       unlockStelOrder: "💎 Desbloquear Módulo STEL Order (10€)",
       manageLicense: "🔑 Gestionar Licencia",
-      infoModal: "ℹ️ Información y Ayuda",
+      infoModal: "ℹ️ Información y ayuda",
       maintenance: "⚙️ Mantenimiento y Sistema",
       diagnose: "🔍 Diagnóstico de Salud del Sistema",
       repair: "🛠️ Reparar estructura (hojas, fórmulas y rangos)",

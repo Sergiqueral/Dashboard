@@ -131,7 +131,7 @@ const MenuBuilder = (function () {
       const ui = SpreadsheetApp.getUi();
       const textDict = typeof UiText !== "undefined" && UiText.menu ? UiText.menu : {};
 
-      const mainLabel = textDict.mainLabel || "Panel Financiero";
+      const mainLabel = textDict.mainLabel || "📊 Panel financiero";
       const menu = ui.createMenu(mainLabel);
 
       MENU_CATALOG.forEach(node => {

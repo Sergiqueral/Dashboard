@@ -75,7 +75,7 @@ const InfoActions = (function () {
       rows: [
         [
           "🚀 Instalación del Dashboard",
-          "Se ejecuta desde el menú 'Panel Financiero' > 'Instalar Dashboard'. Crea y configura automáticamente todas las hojas necesarias (Ajustes, Dashboard, Cálculos, etc.) sin interferir con otras hojas del documento.",
+          "Se ejecuta desde el menú '📊 Panel financiero' > 'Instalar Dashboard'. Crea y configura automáticamente todas las hojas necesarias (Ajustes, Dashboard, Cálculos, etc.) sin interferir con otras hojas del documento.",
           "Solo se ejecuta la primera vez. Si el sistema ya está instalado, te ofrecerá reparar o reconfigurar de manera segura sin sobreescribir datos."
         ],
         [
@@ -129,7 +129,7 @@ const InfoActions = (function () {
       ]
     },
     {
-      sectionTitle: "3. GUÍA DE BOTONES Y MENÚ 'PANEL FINANCIERO'",
+      sectionTitle: "3. GUÍA DE BOTONES Y MENÚ '📊 PANEL FINANCIERO'",
       sectionIcon: "🖱️",
       badge: "OPERATIVA DIARIA",
       headers: ["Botón / Opción del Menú", "¿Para qué sirve exactamente?", "Resultado esperado en el libro"],
@@ -180,7 +180,7 @@ const InfoActions = (function () {
           "Acción de máxima seguridad: requiere contraseña de administrador y confirmación de seguridad."
         ],
         [
-          "ℹ️ Información y Ayuda",
+          "ℹ️ Información y ayuda",
           "Abre el diálogo modal con acceso rápido a esta guía de instrucciones, opciones de activación y contacto de Serveix.",
           "Puedes llamarlo tanto desde el menú superior como desde el botón gráfico de la hoja."
         ]
