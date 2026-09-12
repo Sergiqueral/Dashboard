@@ -18,6 +18,7 @@ const UiText = (function () {
       sync: "🔁 Sincronizar proveedor activo",
       dashboard: "📈 Actualizar Dashboard",
       classifyFlowTypes: "🗂️ Clasificar Tipo de Flujo (Gastos/Ingresos Recurrentes)",
+      infoModal: "ℹ️ Información y Ayuda",
       superadmin: "🛡️ Superadmin",
       resetFormats: "🖌️ Restablecer formato de las hojas",
       reset: "🧹 Limpiar datos",

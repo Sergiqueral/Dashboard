@@ -7,7 +7,7 @@
  * ============================================================================
  */
 
-const MenuBuilder = (function() {
+const MenuBuilder = (function () {
 
   // Resolutor seguro para comprobar el estado de la instalación
   const isInstalled = () => typeof Core !== "undefined" && Core.isSystemInstalled
@@ -63,6 +63,11 @@ const MenuBuilder = (function() {
       textKey: "classifyFlowTypes",
       handler: "uiClassifyFlowTypes",
       condition: () => isInstalled()
+    }),
+    Object.freeze({
+      type: "item",
+      textKey: "infoModal",
+      handler: "uiShowInfoModal"
     }),
 
     // ========================================================================
