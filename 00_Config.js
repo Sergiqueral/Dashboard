@@ -16,7 +16,7 @@ const CONFIG = (function () {
 
     developer: Object.freeze({
       name: "Sergio Queral Tolos",
-      brand: "Serveix",
+      brand: "SERVEIX / Gorila",
       brandColor: "#007da5",
       email: "info@serveix.me",
       website: "https://www.serveix.me",

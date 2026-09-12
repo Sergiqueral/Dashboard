@@ -11,7 +11,7 @@ const Styles = (function () {
   const PALETTE = Object.freeze({
     // Identidad Corporativa SERVEIX
     brand: Object.freeze({
-      primary: "#007da5",      // Azul Corporativo Serveix
+      primary: "#007da5",      // Azul Corporativo SERVEIX
       primaryDark: "#005d7b",  // Contraste / hover / encabezados oscuros
       primaryLight: "#e6f2f6", // Fondos suaves / selección / badges
       accent: "#00a3d7"        // Cian complementario
@@ -40,16 +40,16 @@ const Styles = (function () {
 
     // Paleta para las pestañas de las hojas (Tabs)
     tabs: Object.freeze({
-      config: "#007da5",       // Serveix Blue
-      dashboard: "#007da5",    // Serveix Blue
+      config: "#007da5",       // SERVEIX Blue
+      dashboard: "#007da5",    // SERVEIX Blue
       sales: "#16a34a",        // Verde Ingresos
       purchases: "#ea580c",    // Naranja Compras
       refunds: "#dc2626",      // Rojo Abonos
       expenses: "#d97706",     // Ámbar Gastos
       log: "#64748b",          // Gris Auditoría
-      banks: "#007da5",        // Serveix Blue
+      banks: "#007da5",        // SERVEIX Blue
       team: "#d97706",         // Ámbar Personal
-      inventory: "#007da5"     // Serveix Blue
+      inventory: "#007da5"     // SERVEIX Blue
     })
   });
 

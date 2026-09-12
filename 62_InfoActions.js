@@ -4,7 +4,7 @@
  * Nivel: Capa de Presentación (UI)
  * Responsabilidad: Gestión del diálogo interactivo de Información, generación
  * y actualización completa de la hoja de Instrucciones (manual operativo,
- * licenciamiento Freemium vs STEL Order de Serveix, botones y métricas),
+ * licenciamiento Freemium vs STEL Order de SERVEIX, botones y métricas),
  * y visualización de la información del desarrollador Sergio Queral Tolos.
  * Patrón: Namespace (IIFE) + Puentes Globales para Google Apps Script.
  * ============================================================================
@@ -22,12 +22,12 @@ const InfoActions = (function () {
   }
 
   /**
-   * Obtiene los datos oficiales del desarrollador y del estado de licencia de Serveix.
+   * Obtiene los datos oficiales del desarrollador y del estado de licencia de SERVEIX.
    */
   function getDeveloperInfo_() {
     const fallback = {
       name: "Sergio Queral Tolos",
-      brand: "Serveix",
+      brand: "SERVEIX / Gorila",
       email: "info@serveix.me",
       website: "https://www.serveix.me",
       version: typeof CONFIG !== "undefined" && CONFIG.version ? CONFIG.version : "2.1.0",
@@ -109,11 +109,11 @@ const InfoActions = (function () {
         [
           "🛒 Compra y Activación de Licencia",
           "Adquiere tu clave oficial de STEL Order en www.serveix.me (pago único de 10 €). Tras el pago recibirás tu clave para activarla en el menú 'Desbloquear Módulo STEL Order' o en el panel de Información.",
-          "Desarrollado por Sergio Queral Tolos (Serveix). Web: www.serveix.me | Contacto: info@serveix.me."
+          "Desarrollado por Sergio Queral Tolos (SERVEIX). Web: www.serveix.me | Contacto: info@serveix.me."
         ],
         [
           "🤝 Acreditación Partner Oficial STEL Order",
-          "Sergio Queral Tolos (Serveix) es Partner Oficial acreditado de STEL Order. El sistema ha sido verificado y aprobado para garantizar una integración fluida y segura con las APIs oficiales.",
+          "Sergio Queral Tolos (SERVEIX) es Partner Oficial acreditado de STEL Order. El sistema ha sido verificado y aprobado para garantizar una integración fluida y segura con las APIs oficiales.",
           "Mayor tranquilidad: las actualizaciones del conector están alineadas con la evolución técnica de STEL Order."
         ],
         [
@@ -181,7 +181,7 @@ const InfoActions = (function () {
         ],
         [
           "ℹ️ Información y ayuda",
-          "Abre el diálogo modal con acceso rápido a esta guía de instrucciones, opciones de activación y contacto de Serveix.",
+          "Abre el diálogo modal con acceso rápido a esta guía de instrucciones, opciones de activación y contacto de SERVEIX.",
           "Puedes llamarlo tanto desde el menú superior como desde el botón gráfico de la hoja."
         ]
       ]
@@ -590,7 +590,7 @@ const InfoActions = (function () {
             </div>
             <div class="dev-row">
               <span class="dev-label">Acreditación</span>
-              <span class="dev-val" style="color: #0284c7; font-weight: 600;">🤝 Partner Oficial STEL Order</span>
+              <span class="dev-val" style="color: #0284c7; font-weight: 600;">🤝 Partner oficial STEL Order</span>
             </div>
             <div class="dev-row">
               <span class="dev-label">Marca / Proyecto</span>
@@ -661,7 +661,7 @@ const InfoActions = (function () {
     const htmlOutput = HtmlService.createHtmlOutput(htmlContent)
       .setWidth(470)
       .setHeight(480)
-      .setTitle('Información y soporte · Serveix');
+      .setTitle('Información y soporte · SERVEIX');
 
     ui.showModalDialog(htmlOutput, ' ');
   }
@@ -807,7 +807,7 @@ const InfoActions = (function () {
       "Descripción:\n" +
       dev.description;
 
-    ui.alert("Información y soporte · Serveix", mensaje, ui.ButtonSet.OK);
+    ui.alert("Información y soporte · SERVEIX", mensaje, ui.ButtonSet.OK);
   }
 
   return Object.freeze({

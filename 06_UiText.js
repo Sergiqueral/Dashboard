@@ -32,7 +32,7 @@ const UiText = (function () {
       uninstall: "🗑️ Desinstalar dashboard",
       installExternalModule: "🔌 Conectar STEL Order (Licencia)",
       menuConnectStelOrder: "💎 Conectar STEL Order (Licencia)",
-      serveixAdmin: "🔐 Serveix Control",
+      serveixAdmin: "🔐 SERVEIX Control",
       issueLicense: "🔑 Emitir Clave de Licencia",
       openLicenses: "📋 Ver Base de Licencias"
     }),
@@ -58,7 +58,7 @@ const UiText = (function () {
       // Credenciales y Licenciamiento
       apiKeyTitle: "🔑 API KEY activa",
       apiKeyPrompt: "Introduce las credenciales de acceso de tu proveedor:",
-      licenseTitle: "🔒 Módulo STEL Order (Serveix)",
+      licenseTitle: "🔒 Módulo STEL Order (SERVEIX)",
       licenseRequiredPrompt: "La versión gratuita te permite usar el Dashboard con datos manuales o de prueba.\n\nPara sincronizar con las APIs oficiales de STEL Order, adquiere el módulo por solo 10 € (pago único de por vida con actualizaciones):\n👉 Compra tu licencia en: https://www.serveix.me\n\nSi ya tienes tu clave de licencia, escríbela a continuación:",
       licenseSuccessTitle: "🎉 ¡Módulo Desbloqueado!",
       licenseSuccessMessage: "Licencia de STEL Order activada de por vida con derecho a actualizaciones. Ya puedes configurar tu API Key.",
@@ -155,7 +155,7 @@ const UiText = (function () {
 
       // Instalación dinámica de módulos remotos
       installModuleTitle: "💎 Conectar Módulo STEL Order",
-      installModulePrompt: "Introduce tu clave de licencia oficial de Serveix (ej. STEL-XXXX-XXXX-XXXX):\n\nSi todavía no la tienes, puedes adquirirla en https://www.serveix.me",
+      installModulePrompt: "Introduce tu clave de licencia oficial de SERVEIX (ej. STEL-XXXX-XXXX-XXXX):\n\nSi todavía no la tienes, puedes adquirirla en https://www.serveix.me",
       installModuleConnecting: "Validando licencia y descargando conector oficial...",
       installModuleSuccess: "🎉 ¡Módulo STEL Order descargado e instalado con éxito en este Dashboard!",
       installModuleConfigureApiKeyPrompt: "El conector de STEL Order ya está activo en tu sistema.\n\n¿Deseas configurar tu API Key ahora para sincronizar tus transacciones?",

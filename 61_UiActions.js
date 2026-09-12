@@ -130,7 +130,7 @@ const UiActions = (function () {
 
   /**
    * Comprueba si el módulo STEL Order está desbloqueado. Si no lo está,
-   * muestra el diálogo comercial de Serveix (10€ de por vida) y permite introducir la clave.
+   * muestra el diálogo comercial de SERVEIX (10€ de por vida) y permite introducir la clave.
    */
   function ensureStelOrderLicense_() {
     return true;
@@ -574,7 +574,7 @@ const UiActions = (function () {
 
   /**
    * Descarga, valida e inyecta dinámicamente un módulo externo (ej. STEL Order)
-   * consultando el Servidor de Licencias oficial de Serveix vía HTTPS (UrlFetchApp).
+   * consultando el Servidor de Licencias oficial de SERVEIX vía HTTPS (UrlFetchApp).
    */
   function installExternalModule() {
     const ui = getSafeUi();
@@ -582,7 +582,7 @@ const UiActions = (function () {
 
     const keyResp = askText(
       UiText.dialogs.installModuleTitle || "💎 Conectar Módulo STEL Order",
-      UiText.dialogs.installModulePrompt || "Introduce tu clave de licencia oficial de Serveix (ej. STEL-XXXX-XXXX-XXXX):"
+      UiText.dialogs.installModulePrompt || "Introduce tu clave de licencia oficial de SERVEIX (ej. STEL-XXXX-XXXX-XXXX):"
     );
     if (!keyResp || keyResp.getSelectedButton() !== ui.Button.OK) return false;
 
@@ -605,8 +605,8 @@ const UiActions = (function () {
     // Si aún no está configurada, permitir al usuario introducir la URL de la Web App
     if (!serverUrl || serverUrl.indexOf("http") !== 0) {
       const urlResp = askText(
-        "🌐 Servidor de Licencias Serveix",
-        "Introduce la URL de la Web App del Servidor de Licencias Serveix:\n\n(Revisa el email con tu compra o introduce la URL de tu servidor):"
+        "🌐 Servidor de Licencias SERVEIX",
+        "Introduce la URL de la Web App del Servidor de Licencias SERVEIX:\n\n(Revisa el email con tu compra o introduce la URL de tu servidor):"
       );
       if (urlResp && urlResp.getSelectedButton() === ui.Button.OK) {
         serverUrl = urlResp.getResponseText().trim();
@@ -618,7 +618,7 @@ const UiActions = (function () {
     }
 
     if (!serverUrl || serverUrl.indexOf("http") !== 0) {
-      showInfo("Configuración incompleta", "No se especificó la dirección del servidor de entrega de módulos de Serveix.");
+      showInfo("Configuración incompleta", "No se especificó la dirección del servidor de entrega de módulos de SERVEIX.");
       return false;
     }
 
@@ -626,7 +626,7 @@ const UiActions = (function () {
       if (typeof SpreadsheetApp !== "undefined" && SpreadsheetApp.getActiveSpreadsheet()) {
         SpreadsheetApp.getActiveSpreadsheet().toast(
           UiText.dialogs.installModuleConnecting || "Validando licencia y descargando conector oficial...",
-          "🔌 Serveix Cloud",
+          "🔌 SERVEIX Cloud",
           10
         );
       }
@@ -684,7 +684,7 @@ const UiActions = (function () {
     } catch (err) {
       showInfo(
         "Error de Descarga",
-        `Ocurrió un error al conectar con el servidor de Serveix:\n\n${err.message}\n\nComprueba tu conexión o contacta a info@serveix.me`
+        `Ocurrió un error al conectar con el servidor de SERVEIX:\n\n${err.message}\n\nComprueba tu conexión o contacta a info@serveix.me`
       );
       return false;
     }
