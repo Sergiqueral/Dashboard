@@ -16,12 +16,24 @@ const CONFIG = (function () {
 
     developer: Object.freeze({
       name: "Sergio Queral Tolos",
-      brand: "SERVEIX / Gorila",
+      brand: "SERVEIX",
       brandColor: "#007da5",
       email: "info@serveix.me",
       website: "https://www.serveix.me",
       licenseServerUrl: "https://script.google.com/macros/s/AKfycbzQpS8EwBfZy_serveix_licenses/exec",
       description: "Soluciones de control financiero, automatización e integración ERP para Google Sheets."
+    }),
+
+    partner: Object.freeze({
+      name: "STEL Order",
+      symbol: "🦍",
+      brandColor: "#FD6C00",          // Color corporativo principal (Naranja 100%)
+      secondaryColor: "#282848",      // Color secundario oficial (Azul oscuro)
+      website: "https://www.stelorder.com/",
+      partnerResourcesUrl: "https://www.stelorder.com/recursos-partner/",
+      claim: "Haz tu negocio y tu vida más fácil",
+      rating: "4,9/5 (+3.000 reseñas reales)",
+      badge: "Authorized Partner"
     }),
 
     // [POST-MVP] Preparación para entornos múltiples y auditoría profunda

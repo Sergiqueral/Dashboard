@@ -183,8 +183,8 @@ const UiActions = (function () {
     // Si el conector oficial de STEL Order aún no está integrado, guiamos al usuario hacia el embudo de venta
     if (!hasStel) {
       const optionNum = modes.length + 1;
-      const stelOption = `${optionNum}. ${UiText.dialogs.installModeStelLabel || "Conectar STEL Order (Módulo oficial)"}: ${UiText.dialogs.installModeStelDesc || "Sincroniza tus facturas y cobros reales en tiempo real. Requiere licencia en https://www.serveix.me"}`;
-      promptMessage += `\n\n${stelOption}\n\n──────────────────────────────────────\n${UiText.dialogs.installModeStelBanner || "💡 ¿Utilizas STEL Order en tu empresa?\nExiste un conector oficial desarrollado por SERVEIX para sincronizar tus ventas, compras y tesorería automáticamente.\n👉 Adquiere tu licencia en: https://www.serveix.me\n(Escribe 3 para activar tu clave ahora o adquiérela en la web)."}`;
+      const stelOption = `${optionNum}. ${UiText.dialogs.installModeStelLabel || "🦍 Conectar STEL Order (Módulo oficial)"}: ${UiText.dialogs.installModeStelDesc || "Sincroniza tus facturas y cobros reales en tiempo real. «Haz tu negocio y tu vida más fácil» (Requiere licencia en https://www.serveix.me)"}`;
+      promptMessage += `\n\n${stelOption}\n\n──────────────────────────────────────\n${UiText.dialogs.installModeStelBanner || "🦍 ¿Utilizas STEL Order en tu empresa?\nEl software de gestión en la nube y móvil mejor valorado (4,9/5 con más de 3.000 reseñas reales).\n«Haz tu negocio y tu vida más fácil» con el conector oficial de SERVEIX (Authorized Partner).\n👉 Adquiere tu licencia en: https://www.serveix.me\n(Escribe 3 para activar tu clave ahora o adquiérela en la web)."}`;
     }
 
     const response = askText(
@@ -604,16 +604,16 @@ const UiActions = (function () {
     if (!ui) return false;
 
     const keyResp = askText(
-      UiText.dialogs.installModuleTitle || "💎 Conectar Módulo STEL Order",
-      UiText.dialogs.installModulePrompt || "Para sincronizar con STEL Order en tiempo real se requiere el conector oficial de SERVEIX (Licencia comercial de por vida con actualizaciones por 10 €).\n\n👉 Compra tu licencia en: https://www.serveix.me\n\nSi ya dispones de tu clave de licencia (ej. STEL-XXXX-XXXX-XXXX), escríbela a continuación:"
+      UiText.dialogs.installModuleTitle || "🦍 Conectar Módulo STEL Order",
+      UiText.dialogs.installModulePrompt || "Para sincronizar con STEL Order en tiempo real se requiere el conector oficial de SERVEIX (Licencia comercial de por vida con actualizaciones por 10 €).\n«Haz tu negocio y tu vida más fácil» con el software de gestión líder (4,9/5 ⭐ con más de 3.000 reseñas).\n\n👉 Compra tu licencia en: https://www.serveix.me\n\nSi ya dispones de tu clave de licencia (ej. STEL-XXXX-XXXX-XXXX), escríbela a continuación:"
     );
     if (!keyResp || keyResp.getSelectedButton() !== ui.Button.OK) return false;
 
     const licenseKey = keyResp.getResponseText().trim().toUpperCase();
     if (!licenseKey) {
       showInfo(
-        UiText.dialogs.installModuleHelpTitle || "💡 Adquirir Módulo STEL Order",
-        UiText.dialogs.installModuleHelpMessage || "Puedes adquirir tu licencia oficial en cualquier momento en https://www.serveix.me.\n\nUna vez la recibas por correo electrónico, pulsa en el menú «💎 Conectar Módulo STEL Order» para activarla al instante."
+        UiText.dialogs.installModuleHelpTitle || "🦍 Adquirir Módulo STEL Order",
+        UiText.dialogs.installModuleHelpMessage || "STEL Order es el software de gestión mejor valorado (4,9/5 con más de 3.000 reseñas).\n\nPuedes adquirir tu licencia oficial de por vida por 10 € en https://www.serveix.me.\n\nUna vez la recibas por correo electrónico, pulsa en el menú «🦍 Conectar STEL Order (Licencia)» para activarla al instante."
       );
       return false;
     }

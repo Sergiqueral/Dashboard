@@ -18,7 +18,7 @@ const UiText = (function () {
       syncDynamic: "🔁 Sincronizar {provider}",
       dashboard: "📈 Actualizar Dashboard",
       classifyFlowTypes: "🗂️ Clasificar Flujos de Caja",
-      unlockStelOrder: "💎 Desbloquear Módulo STEL Order (10€)",
+      unlockStelOrder: "🦍 Desbloquear Módulo STEL Order (10 €)",
       manageLicense: "🔑 Gestionar Licencia",
       infoModal: "ℹ️ Información y ayuda",
       maintenance: "⚙️ Mantenimiento y Sistema",
@@ -30,8 +30,8 @@ const UiText = (function () {
       reset: "🧹 Vaciar datos importados",
       migrateData: "📦 Migrar datos desde otro Dashboard",
       uninstall: "🗑️ Desinstalar dashboard",
-      installExternalModule: "🔌 Conectar STEL Order (Licencia)",
-      menuConnectStelOrder: "💎 Conectar STEL Order (Licencia)",
+      installExternalModule: "🦍 Conectar STEL Order (Licencia)",
+      menuConnectStelOrder: "🦍 Conectar STEL Order (Licencia)",
       serveixAdmin: "🔐 SERVEIX Control",
       issueLicense: "🔑 Emitir Clave de Licencia",
       openLicenses: "📋 Ver Base de Licencias"
@@ -55,33 +55,33 @@ const UiText = (function () {
       installModeCleanDesc: "Sin datos ni proveedor. Lo configurarás tú más adelante.",
       installModeDemoLabel: "Datos de ejemplo",
       installModeDemoDesc: "Crea una empresa demo para probar el sistema.",
-      installModeStelLabel: "Conectar STEL Order (Módulo oficial)",
-      installModeStelDesc: "Sincroniza tus facturas y cobros reales en tiempo real. Requiere licencia en https://www.serveix.me",
-      installModeStelBanner: "💡 ¿Utilizas STEL Order en tu empresa?\nExiste un conector oficial desarrollado por SERVEIX para sincronizar tus ventas, compras y tesorería automáticamente.\n👉 Adquiere tu licencia en: https://www.serveix.me\n(Escribe 3 para activar tu clave ahora o adquiérela en la web).",
+      installModeStelLabel: "🦍 Conectar STEL Order (Módulo oficial)",
+      installModeStelDesc: "Sincroniza tus facturas y cobros reales en tiempo real. «Haz tu negocio y tu vida más fácil» (Requiere licencia en https://www.serveix.me)",
+      installModeStelBanner: "🦍 ¿Utilizas STEL Order en tu empresa?\nEl software de gestión en la nube y móvil mejor valorado (4,9/5 con más de 3.000 reseñas reales).\n«Haz tu negocio y tu vida más fácil» con el conector oficial de SERVEIX (Authorized Partner).\n👉 Adquiere tu licencia en: https://www.serveix.me\n(Escribe 3 para activar tu clave ahora o adquiérela en la web).",
       installModeInvalid: "Opción no válida. Se ha cancelado la instalación.",
       installCleanDoneTitle: "✅ Instalación limpia completada",
-      installCleanDoneMessage: "El Dashboard está instalado y vacío.\n\n💡 ¿Utilizas STEL Order? Sincroniza tus facturas y cobros reales adquiriendo tu conector oficial en https://www.serveix.me y actívalo desde el menú «💎 Conectar Módulo STEL Order».",
+      installCleanDoneMessage: "El Dashboard está instalado y vacío.\n\n🦍 ¿Utilizas STEL Order? Sincroniza tus facturas y cobros reales adquiriendo tu conector oficial en https://www.serveix.me y actívalo desde el menú «🦍 Conectar STEL Order (Licencia)».",
 
       // Instalación y entrega de módulos externos (STEL Order)
-      installModuleTitle: "💎 Conectar Módulo STEL Order",
-      installModulePrompt: "Para sincronizar con STEL Order en tiempo real se requiere el conector oficial de SERVEIX (Licencia comercial de por vida con actualizaciones por 10 €).\n\n👉 Compra tu licencia en: https://www.serveix.me\n\nSi ya dispones de tu clave de licencia (ej. STEL-XXXX-XXXX-XXXX), escríbela a continuación:",
-      installModuleSuccess: "🎉 ¡Módulo STEL Order descargado e instalado con éxito en este Dashboard!",
+      installModuleTitle: "🦍 Conectar Módulo STEL Order",
+      installModulePrompt: "Para sincronizar con STEL Order en tiempo real se requiere el conector oficial de SERVEIX (Licencia comercial de por vida con actualizaciones por 10 €).\n«Haz tu negocio y tu vida más fácil» con el software de gestión líder (4,9/5 ⭐ con más de 3.000 reseñas).\n\n👉 Compra tu licencia en: https://www.serveix.me\n\nSi ya dispones de tu clave de licencia (ej. STEL-XXXX-XXXX-XXXX), escríbela a continuación:",
+      installModuleSuccess: "🎉 ¡Módulo STEL Order descargado e instalado con éxito en este Dashboard!\n«Haz tu negocio y tu vida más fácil».",
       installModuleConfigureApiKeyPrompt: "¿Deseas configurar tu API Key ahora para sincronizar tus transacciones?",
       installModuleFailed: "No se pudo activar el conector:\n\n{error}\n\n👉 Puedes obtener o revisar tu licencia en: https://www.serveix.me",
-      installModuleConnecting: "Validando licencia y descargando conector oficial...",
-      installModuleHelpTitle: "💡 Adquirir Módulo STEL Order",
-      installModuleHelpMessage: "Puedes adquirir tu licencia oficial en cualquier momento en https://www.serveix.me.\n\nUna vez la recibas por correo electrónico, pulsa en el menú «💎 Conectar Módulo STEL Order» para activarla al instante.",
+      installModuleConnecting: "Validando licencia con SERVEIX y descargando conector oficial...",
+      installModuleHelpTitle: "🦍 Adquirir Módulo STEL Order",
+      installModuleHelpMessage: "STEL Order es el software de gestión mejor valorado (4,9/5 con más de 3.000 reseñas).\n\nPuedes adquirir tu licencia oficial de por vida por 10 € en https://www.serveix.me.\n\nUna vez la recibas por correo electrónico, pulsa en el menú «🦍 Conectar STEL Order (Licencia)» para activarla al instante.",
 
       // Credenciales y Licenciamiento
       apiKeyTitle: "🔑 API KEY activa",
       apiKeyPrompt: "Introduce las credenciales de acceso de tu proveedor:",
-      licenseTitle: "🔒 Módulo STEL Order (SERVEIX)",
-      licenseRequiredPrompt: "La versión gratuita te permite usar el Dashboard con datos manuales o de prueba.\n\nPara sincronizar con las APIs oficiales de STEL Order, adquiere el módulo por solo 10 € (pago único de por vida con actualizaciones):\n👉 Compra tu licencia en: https://www.serveix.me\n\nSi ya tienes tu clave de licencia, escríbela a continuación:",
+      licenseTitle: "🦍 Módulo STEL Order (SERVEIX Authorized Partner)",
+      licenseRequiredPrompt: "La versión gratuita te permite usar el Dashboard con datos manuales o de prueba.\n\nPara sincronizar con las APIs oficiales de STEL Order («Haz tu negocio y tu vida más fácil»), adquiere el módulo por solo 10 € (pago único de por vida con actualizaciones):\n👉 Compra tu licencia en: https://www.serveix.me\n\nSi ya tienes tu clave de licencia, escríbela a continuación:",
       licenseSuccessTitle: "🎉 ¡Módulo Desbloqueado!",
       licenseSuccessMessage: "Licencia de STEL Order activada de por vida con derecho a actualizaciones. Ya puedes configurar tu API Key.",
       licenseInvalidTitle: "⚠️ Clave no válida",
       licenseInvalidMessage: "La clave introducida no es válida. Puedes conseguir tu clave en https://www.serveix.me por 10 €.",
-      licenseStatusTitle: "🔑 Licencia de Módulo STEL Order",
+      licenseStatusTitle: "🦍 Licencia de Módulo STEL Order",
       licenseStatusActiveMessage: "Estado: ✅ ACTIVADA DE POR VIDA\nClave: {key}\nDerecho a actualizaciones: SÍ\n\nSi deseas reemplazar tu clave de licencia por otra, escríbela a continuación:",
 
       // Configuración de API Key
@@ -168,15 +168,7 @@ const UiText = (function () {
       classifyFlowTypesTitle: "🗂️ Clasificación de Flujo de Caja",
       classifyFlowTypesPrompt: "El sistema buscará palabras clave en el Concepto de tus Gastos Fijos e Ingresos Recurrentes para asignarles automáticamente un «Tipo de Flujo» si la celda está vacía.\n\nLas filas que ya clasificaste no se tocarán.\n\n¿Deseas continuar?",
       classifyFlowTypesNothingToDo: "ℹ️ No hay nada que clasificar. Todas tus partidas ya tienen un Tipo de Flujo asignado. Puedes cambiarlas a mano usando los desplegables de las celdas.",
-      classifyFlowTypesDone: "✅ Se han clasificado {count} partidas automáticamente:\n\n{details}\n\nPor favor, revisa la columna «Tipo de Flujo» y usa los desplegables si necesitas corregir alguna.",
-
-      // Instalación dinámica de módulos remotos
-      installModuleTitle: "💎 Conectar Módulo STEL Order",
-      installModulePrompt: "Introduce tu clave de licencia oficial de SERVEIX (ej. STEL-XXXX-XXXX-XXXX):\n\nSi todavía no la tienes, puedes adquirirla en https://www.serveix.me",
-      installModuleConnecting: "Validando licencia y descargando conector oficial...",
-      installModuleSuccess: "🎉 ¡Módulo STEL Order descargado e instalado con éxito en este Dashboard!",
-      installModuleConfigureApiKeyPrompt: "El conector de STEL Order ya está activo en tu sistema.\n\n¿Deseas configurar tu API Key ahora para sincronizar tus transacciones?",
-      installModuleFailed: "No se pudo activar el módulo:\n\n{error}\n\nSi necesitas ayuda o adquirir una licencia, visita https://www.serveix.me o escribe a info@serveix.me"
+      classifyFlowTypesDone: "✅ Se han clasificado {count} partidas automáticamente:\n\n{details}\n\nPor favor, revisa la columna «Tipo de Flujo» y usa los desplegables si necesitas corregir alguna."
     }),
 
     /** Mensajes de excepciones para capturar errores de ejecución. */
