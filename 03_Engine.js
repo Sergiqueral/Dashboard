@@ -23,13 +23,14 @@ const Engine = (function () {
     const monthEnd = "EOMONTH(TODAY(),0)";
     return `=SUMIFS(${sheet}!$G$2:$G,${sheet}!$D$2:$D,"${flowType}",${sheet}!$A$2:$A,">="&(${monthStart}),${sheet}!$A$2:$A,"<="&${monthEnd})-SUMIFS(${sheet}!$G$2:$G,${sheet}!$D$2:$D,"${flowType}",${sheet}!$A$2:$A,">="&(${monthStart}),${sheet}!$A$2:$A,"<="&${monthEnd},${sheet}!$E$2:$E,"<>",${sheet}!$F$2:$F,"<>")`;
   }
+
   /**
-     * Helper para evitar "fórmulas espagueti". Genera dinámicamente un SUMIFS filtrado por el mes actual.
-     * @param {string} sheetName - Nombre de la hoja (ej. "Ventas").
-     * @param {string} sumCol - Columna a sumar (ej. "G" para Total, "E" para Base).
-     * @param {string} dateCol - Columna de fecha a evaluar (ej. "H" para pago, "C" para devengo).
-     * @param {boolean} requirePaid - Si es true, añade el filtro para exigir que la columna J sea "SÍ".
-     */
+   * Helper para evitar "fórmulas espagueti". Genera dinámicamente un SUMIFS filtrado por el mes actual.
+   * @param {string} sheetName - Nombre de la hoja (ej. "Ventas").
+   * @param {string} sumCol - Columna a sumar (ej. "G" para Total, "E" para Base).
+   * @param {string} dateCol - Columna de fecha a evaluar (ej. "H" para pago, "C" para devengo).
+   * @param {boolean} requirePaid - Si es true, añade el filtro para exigir que la columna J sea "SÍ".
+   */
   function currentMonthSumFormula_(sheetName, sumCol, dateCol, requirePaid) {
     const monthStart = '">="&(EOMONTH(TODAY(),-1)+1)';
     const monthEnd = '"<="&EOMONTH(TODAY(),0)';
@@ -101,6 +102,7 @@ const Engine = (function () {
       format: "number",
       notas: ""
     }),
+
     // ==========================================================================
     // BLOQUE 2: RENTABILIDAD Y SALUD DEL NEGOCIO (Acumulado del Ejercicio / YTD)
     // ==========================================================================
@@ -148,7 +150,6 @@ const Engine = (function () {
     Object.freeze({
       id: "FLUJO_CAJA",
       label: "Flujo de caja histórico acumulado",
-      // Corregida la dependencia: ABONOS_COBRADOS_TOTAL -> ABONOS_PAGADOS_TOTAL
       formula: "=VENTAS_COBRADAS_TOTAL + ABONOS_PAGADOS_TOTAL - COMPRAS_PAGADAS_TOTAL - GASTOS_PAGADOS_TOTAL",
       format: "currency",
       notas: "Saldo de tesorería neto generado puramente por la actividad operativa desde el inicio de los registros. Consolida todos los cobros históricos menos todos los pagos históricos con impuestos incluidos."
@@ -161,6 +162,7 @@ const Engine = (function () {
       format: "number",
       notas: ""
     }),
+
     // ==========================================================================
     // BLOQUE 3: CAPITAL CIRCULANTE (Cuentas por Cobrar y Pagar)
     // ==========================================================================
@@ -168,7 +170,6 @@ const Engine = (function () {
     Object.freeze({
       id: "PENDIENTE_COBRO",
       label: "Cuentas por cobrar (Total)",
-      // Suma la columna G (Total) si la columna J (Pagado) es "NO"
       formula: '=SUMIFS(Ventas!G2:G, Ventas!J2:J, "NO") + SUMIFS(Abonos!G2:G, Abonos!J2:J, "NO")',
       format: "currency",
       notas: "Saldo total de facturas emitidas a clientes pendientes de cobro, consolidado con abonos pendientes. Incluye facturas dentro de plazo y vencidas."
@@ -177,7 +178,6 @@ const Engine = (function () {
     Object.freeze({
       id: "PENDIENTE_PAGO",
       label: "Cuentas por pagar (Total)",
-      // Suma la columna G (Total) de Compras y Gastos si la columna J (Pagado) es "NO"[cite: 2]
       formula: '=SUMIFS(Compras!G2:G, Compras!J2:J, "NO") + SUMIFS(Gastos!G2:G, Gastos!J2:J, "NO")',
       format: "currency",
       notas: "Saldo total de deuda comercial y compromisos adquiridos con proveedores y acreedores que aún no han sido pagados."
@@ -186,7 +186,6 @@ const Engine = (function () {
     Object.freeze({
       id: "POSICION_NETA",
       label: "Posición comercial neta",
-      // Fórmula optimizada reutilizando métricas ya calculadas
       formula: '=PENDIENTE_COBRO - PENDIENTE_PAGO',
       format: "currency",
       notas: "Diferencia entre los derechos de cobro y las obligaciones de pago comerciales. Un saldo positivo indica que a la empresa le deben más de lo que debe."
@@ -195,7 +194,6 @@ const Engine = (function () {
     Object.freeze({
       id: "MOROSIDAD_CLIENTES",
       label: "Deuda de clientes vencida (Morosidad)",
-      // Suma si Pagado es "NO" y la columna I (Vencimiento) es menor a la fecha de hoy[cite: 2]
       formula: '=SUMIFS(Ventas!G2:G, Ventas!J2:J, "NO", Ventas!I2:I, "<"&TODAY())',
       format: "currency",
       notas: "Importe total de las facturas de ventas pendientes de cobro cuya fecha de vencimiento ya ha expirado. Representa un riesgo directo para la liquidez."
@@ -526,7 +524,7 @@ const Engine = (function () {
     Object.freeze({
       id: "COBROS_VENTAS_MES",
       label: "Cobros por ventas (Mes actual)",
-      formula: '=SUMIFS(Ventas!G2:G, Ventas!J2:J, "SÍ", Ventas!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!H2:H, "<="&EOMONTH(TODAY(),0))',
+      formula: currentMonthSumFormula_("Ventas", "G", "H", true),
       format: "currency",
       notas: "Entradas reales de liquidez. Dinero ingresado en tesorería durante el mes actual por facturas de venta. Incluye impuestos."
     }),
@@ -534,7 +532,7 @@ const Engine = (function () {
     Object.freeze({
       id: "PAGOS_DEVOLUCIONES_MES",
       label: "Devoluciones a clientes (Mes actual)",
-      formula: '=SUMIFS(Abonos!G2:G, Abonos!J2:J, "SÍ", Abonos!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!H2:H, "<="&EOMONTH(TODAY(),0))',
+      formula: currentMonthSumFormula_("Abonos", "G", "H", true),
       format: "currency",
       notas: "Salidas reales de liquidez. Dinero devuelto a clientes durante el mes actual. Al representar una salida de caja, el sistema lo computa como valor negativo."
     }),
@@ -550,7 +548,7 @@ const Engine = (function () {
     Object.freeze({
       id: "PAGOS_PROVEEDORES_MES",
       label: "Pagos a proveedores (Mes actual)",
-      formula: '=SUMIFS(Compras!G2:G, Compras!J2:J, "SÍ", Compras!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Compras!H2:H, "<="&EOMONTH(TODAY(),0))',
+      formula: currentMonthSumFormula_("Compras", "G", "H", true),
       format: "currency",
       notas: "Salidas reales de liquidez. Dinero pagado a proveedores durante el mes actual por compras de mercancías o servicios. Incluye impuestos."
     }),
@@ -558,7 +556,7 @@ const Engine = (function () {
     Object.freeze({
       id: "PAGOS_GASTOS_MES",
       label: "Pagos por gastos operativos (Mes actual)",
-      formula: '=SUMIFS(Gastos!G2:G, Gastos!J2:J, "SÍ", Gastos!H2:H, ">="&(EOMONTH(TODAY(),-1)+1), Gastos!H2:H, "<="&EOMONTH(TODAY(),0))',
+      formula: currentMonthSumFormula_("Gastos", "G", "H", true),
       format: "currency",
       notas: "Salidas reales de liquidez. Dinero pagado durante el mes actual en gastos de explotación corrientes (suministros, tickets, etc.). Incluye impuestos."
     }),
@@ -585,7 +583,7 @@ const Engine = (function () {
     Object.freeze({
       id: "INGRESOS_VENTAS_MES",
       label: "Ingresos por ventas (Mes actual)",
-      formula: '=SUMIFS(Ventas!E2:E, Ventas!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!C2:C, "<="&EOMONTH(TODAY(),0))',
+      formula: currentMonthSumFormula_("Ventas", "E", "C", false),
       format: "currency",
       notas: "Volumen de negocio facturado a clientes durante el mes actual, excluyendo impuestos (Criterio de devengo). Se registra por fecha de documento, independientemente de su cobro."
     }),
@@ -593,7 +591,7 @@ const Engine = (function () {
     Object.freeze({
       id: "INGRESOS_ABONOS_MES",
       label: "Abonos emitidos (Mes actual)",
-      formula: '=SUMIFS(Abonos!E2:E, Abonos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!C2:C, "<="&EOMONTH(TODAY(),0))',
+      formula: currentMonthSumFormula_("Abonos", "E", "C", false),
       format: "currency",
       notas: "Facturación rectificativa o abonos emitidos a clientes durante el mes actual, excluyendo impuestos (Criterio de devengo). Al reducir la cifra de negocios, se computa como valor negativo."
     }),
@@ -609,7 +607,7 @@ const Engine = (function () {
     Object.freeze({
       id: "APROVISIONAMIENTOS_MES",
       label: "Aprovisionamientos (Mes actual)",
-      formula: '=SUMIFS(Compras!E2:E, Compras!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Compras!C2:C, "<="&EOMONTH(TODAY(),0))',
+      formula: currentMonthSumFormula_("Compras", "E", "C", false),
       format: "currency",
       notas: "Coste de las compras de mercaderías o materias primas facturadas durante el mes actual, excluyendo impuestos (Criterio de devengo)."
     }),
@@ -617,7 +615,7 @@ const Engine = (function () {
     Object.freeze({
       id: "GASTOS_EXPLOTACION_MES",
       label: "Gastos de explotación (Mes actual)",
-      formula: '=SUMIFS(Gastos!E2:E, Gastos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Gastos!C2:C, "<="&EOMONTH(TODAY(),0))',
+      formula: currentMonthSumFormula_("Gastos", "E", "C", false),
       format: "currency",
       notas: "Gastos operativos corrientes y servicios exteriores contabilizados durante el mes actual, excluyendo impuestos (Criterio de devengo)."
     }),
@@ -633,7 +631,7 @@ const Engine = (function () {
     Object.freeze({
       id: "AJUSTE_EXISTENCIAS_MES",
       label: "Variación de existencias (Mes actual)",
-      formula: '=SUMIFS(Inventario!C2:C, Inventario!A2:A, ">="&(EOMONTH(TODAY(),-1)+1), Inventario!A2:A, "<="&EOMONTH(TODAY(),0))',
+      formula: currentMonthSumFormula_("Inventario", "C", "A", false),
       format: "currency",
       notas: "Ajuste contable del valor del inventario al cierre del mes actual (Criterio de devengo). Un saldo positivo indica aumento de stock (actúa como ingreso), y un saldo negativo indica consumo de stock (actúa como gasto)."
     }),
@@ -649,7 +647,6 @@ const Engine = (function () {
     Object.freeze({
       id: "MARGEN_OPERATIVO_MES",
       label: "Margen operativo (Mes actual)",
-      // Corregida la referencia cruzada: de VENTAS_NETAS_MES a INCN_MES
       formula: "=IFERROR(RESULTADO_OPERATIVO_MES / INCN_MES, 0)",
       format: "percentage",
       notas: "Porcentaje de beneficio obtenido por cada euro facturado. Mide la eficiencia y rentabilidad directa de la actividad principal durante el mes actual."
@@ -693,3 +690,4 @@ const Engine = (function () {
     getById: (id) => METRICS.find(metric => metric.id === id)
   });
 })();
+```eof
