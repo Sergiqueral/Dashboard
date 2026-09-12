@@ -11,7 +11,7 @@ const MasterSeeds = (function () {
     Object.freeze(["NO", "RLC", "Laboral y Seguridad Social", "Operativo", "Seguridad Social", "Mensual", "Enero", 30, 1450, 0, 0, "[FORMULA]", "Domiciliación bancaria", "Cuenta Operativa Demo", "Referencia manual desactivada: Equipo ya incorpora la Seguridad Social empresarial y activarla duplicaría el coste."]),
     Object.freeze(["SÍ", "Alquiler oficina", "Gastos de Funcionamiento", "Operativo", "Arrendador oficina", "Mensual", "Enero", 5, 1200, 0.21, 0, "[FORMULA]", "Transferencia", "Cuenta Operativa Demo", "Alquiler mensual del local/despacho (OPEX)."]),
     Object.freeze(["SÍ", "Gestoría y Asesoría Fiscal", "Gastos de Funcionamiento", "Operativo", "Gestoría de confianza", "Mensual", "Enero", 10, 250, 0.21, 0.15, "[FORMULA]", "Domiciliación bancaria", "Cuenta Operativa Demo", "Servicios profesionales y asesoramiento tributario (OPEX)."]),
-    Object.freeze(["SÍ", "Software STEL Order & Cloud", "Gastos de Funcionamiento", "Operativo", "STEL Order", "Mensual", "Enero", 1, 89, 0.21, 0, "[FORMULA]", "Tarjeta de crédito", "Tarjeta de crédito empresa", "ERP en la nube y suscripciones tecnológicas (OPEX)."]),
+    Object.freeze(["SÍ", "Software de Gestión ERP & Cloud", "Gastos de Funcionamiento", "Operativo", "Proveedor ERP Cloud", "Mensual", "Enero", 1, 89, 0.21, 0, "[FORMULA]", "Tarjeta de crédito", "Tarjeta de crédito empresa", "ERP en la nube y suscripciones tecnológicas (OPEX)."]),
     Object.freeze(["SÍ", "Seguro responsabilidad civil", "Gastos de Funcionamiento", "Operativo", "Aseguradora profesional", "Anual", "Marzo", 15, 480, 0, 0, "[FORMULA]", "Domiciliación bancaria", "Cuenta Operativa Demo", "Póliza anual de responsabilidad civil obligatoria (OPEX)."]),
     Object.freeze(["SÍ", "Suministros directos y consumibles", "Coste de Ventas", "Operativo", "Distribuidor industrial", "Mensual", "Enero", 15, 600, 0.21, 0, "[FORMULA]", "Transferencia", "Cuenta Operativa Demo", "Costes directos vinculados a la prestación del servicio / venta (COGS)."]),
     Object.freeze(["SÍ", "Intereses y comisiones de financiación", "Gastos Financieros", "Financiación", "Banco principal", "Mensual", "Enero", 28, 120, 0, 0, "[FORMULA]", "Domiciliación bancaria", "Cuenta Operativa Demo", "Gastos adicionales por intereses de póliza o préstamo (Financiación)."]),
@@ -43,7 +43,7 @@ const MasterSeeds = (function () {
   const BALANCE_ADJUSTMENTS_SEEDS = Object.freeze([
     Object.freeze(["01/01/2026", "Aportación inicial socios", "Aportación de Socios", "Financiación", "", "Cuenta Operativa Demo", 10000, "Capital inicial. Origen en blanco = entra dinero de fuera del sistema."]),
     Object.freeze(["05/01/2026", "Traspaso a caja de la oficina", "Traspaso Interno", "Operativo", "Cuenta Operativa Demo", "Caja de la oficina", 350, "Efectivo para gastos menores. Origen y destino rellenos = no altera la caja total."]),
-    Object.freeze(["15/01/2026", "Desembolso / Retiro a propietarios", "Retribución Socios", "Financiación", "Cuenta Operativa Demo", "", 1500, "Gastos adicionales según plantilla STEL: desembolsos en efectivo a los propietarios."]),
+    Object.freeze(["15/01/2026", "Desembolso / Retiro a propietarios", "Retribución Socios", "Financiación", "Cuenta Operativa Demo", "", 1500, "Gastos adicionales de tesorería: desembolsos en efectivo a los propietarios."]),
     Object.freeze(["31/01/2026", "Liquidación tarjeta de crédito", "Traspaso Interno", "Operativo", "Cuenta Operativa Demo", "Tarjeta de crédito empresa", 640, "Pago del saldo dispuesto de la tarjeta."])
   ]);
 

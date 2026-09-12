@@ -180,11 +180,11 @@ const UiActions = (function () {
 
     let promptMessage = `${UiText.dialogs.installModePrompt}\n\n${menuText}`;
 
-    // Si el conector oficial de STEL Order aún no está integrado, guiamos al usuario hacia el embudo de venta
+    // Si el conector de STEL Order aún no está integrado, guiamos al usuario hacia el embudo de venta
     if (!hasStel) {
       const optionNum = modes.length + 1;
-      const stelOption = `${optionNum}. ${UiText.dialogs.installModeStelLabel || "🦍 Conectar STEL Order (Módulo oficial)"}: ${UiText.dialogs.installModeStelDesc || "Sincroniza tus facturas y cobros reales en tiempo real. «Haz tu negocio y tu vida más fácil» (Requiere licencia en https://www.serveix.me)"}`;
-      promptMessage += `\n\n${stelOption}\n\n──────────────────────────────────────\n${UiText.dialogs.installModeStelBanner || "🦍 ¿Utilizas STEL Order en tu empresa?\nEl software de gestión en la nube y móvil mejor valorado (4,9/5 con más de 3.000 reseñas reales).\n«Haz tu negocio y tu vida más fácil» con el conector oficial de SERVEIX (Authorized Partner).\n👉 Adquiere tu licencia en: https://www.serveix.me\n(Escribe 3 para activar tu clave ahora o adquiérela en la web)."}`;
+      const stelOption = `${optionNum}. ${UiText.dialogs.installModeStelLabel || "🦍 Conectar STEL Order (Módulo SERVEIX)"}: ${UiText.dialogs.installModeStelDesc || "Sincroniza tus facturas y cobros en tiempo real. «Haz tu negocio y tu vida más fácil» (Requiere licencia en https://www.serveix.me)"}`;
+      promptMessage += `\n\n${stelOption}\n\n──────────────────────────────────────\n${UiText.dialogs.installModeStelBanner || "🦍 ¿Utilizas STEL Order en tu empresa?\nEl software de gestión líder (4,9/5 con más de 3.000 reseñas).\n«Haz tu negocio y tu vida más fácil» con el conector desarrollado por SERVEIX (Solution Partner de STEL Order).\n👉 Adquiere tu licencia en: https://www.serveix.me\n(Escribe 3 para activar tu clave ahora o adquiérela en la web).\n\n⚖️ Aviso legal: Creación propia e independiente de SERVEIX. No es un producto oficial de STEL Order ni cuenta con su soporte directo."}`;
     }
 
     const response = askText(
@@ -597,7 +597,7 @@ const UiActions = (function () {
 
   /**
    * Descarga, valida e inyecta dinámicamente un módulo externo (ej. STEL Order)
-   * consultando el Servidor de Licencias oficial de SERVEIX vía HTTPS (UrlFetchApp).
+   * consultando el Servidor de Licencias de SERVEIX vía HTTPS (UrlFetchApp).
    */
   function installExternalModule() {
     const ui = getSafeUi();
@@ -605,7 +605,7 @@ const UiActions = (function () {
 
     const keyResp = askText(
       UiText.dialogs.installModuleTitle || "🦍 Conectar Módulo STEL Order",
-      UiText.dialogs.installModulePrompt || "Para sincronizar con STEL Order en tiempo real se requiere el conector oficial de SERVEIX (Licencia comercial de por vida con actualizaciones por 10 €).\n«Haz tu negocio y tu vida más fácil» con el software de gestión líder (4,9/5 ⭐ con más de 3.000 reseñas).\n\n👉 Compra tu licencia en: https://www.serveix.me\n\nSi ya dispones de tu clave de licencia (ej. STEL-XXXX-XXXX-XXXX), escríbela a continuación:"
+      UiText.dialogs.installModulePrompt || "Para sincronizar con STEL Order en tiempo real se requiere el conector desarrollado por SERVEIX (Solution Partner de STEL Order - Licencia comercial de por vida con actualizaciones por 10 €).\n«Haz tu negocio y tu vida más fácil» con el software de gestión líder (4,9/5 ⭐ con más de 3.000 reseñas).\n\n👉 Compra tu licencia en: https://www.serveix.me\n\n⚖️ Aviso de responsabilidad: Esta plantilla y conector han sido desarrollados íntegramente por SERVEIX. No es un producto oficial de STEL Order. STEL Order no es responsable del funcionamiento, integridad ni soporte de esta plantilla.\n\nSi ya dispones de tu clave de licencia de SERVEIX (ej. STEL-XXXX-XXXX-XXXX), escríbela a continuación:"
     );
     if (!keyResp || keyResp.getSelectedButton() !== ui.Button.OK) return false;
 
@@ -613,7 +613,7 @@ const UiActions = (function () {
     if (!licenseKey) {
       showInfo(
         UiText.dialogs.installModuleHelpTitle || "🦍 Adquirir Módulo STEL Order",
-        UiText.dialogs.installModuleHelpMessage || "STEL Order es el software de gestión mejor valorado (4,9/5 con más de 3.000 reseñas).\n\nPuedes adquirir tu licencia oficial de por vida por 10 € en https://www.serveix.me.\n\nUna vez la recibas por correo electrónico, pulsa en el menú «🦍 Conectar STEL Order (Licencia)» para activarla al instante."
+        UiText.dialogs.installModuleHelpMessage || "STEL Order es el software de gestión mejor valorado (4,9/5 con más de 3.000 reseñas).\n\nPuedes adquirir tu licencia comercial del conector de SERVEIX por 10 € en https://www.serveix.me.\n\n⚖️ Aviso: Desarrollo independiente de SERVEIX (Solution Partner). STEL Order no da soporte sobre esta plantilla.\n\nUna vez la recibas por correo electrónico, pulsa en el menú «🦍 Conectar STEL Order (Licencia)» para activarla al instante."
       );
       return false;
     }
@@ -651,7 +651,7 @@ const UiActions = (function () {
     try {
       if (typeof SpreadsheetApp !== "undefined" && SpreadsheetApp.getActiveSpreadsheet()) {
         SpreadsheetApp.getActiveSpreadsheet().toast(
-          UiText.dialogs.installModuleConnecting || "Validando licencia y descargando conector oficial...",
+          UiText.dialogs.installModuleConnecting || "Validando licencia con SERVEIX y descargando conector...",
           "🔌 SERVEIX Cloud",
           10
         );
