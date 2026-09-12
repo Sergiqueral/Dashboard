@@ -35,7 +35,7 @@ const Styles = (function () {
     status: Object.freeze({
       success: Object.freeze({ bg: "#dcfce7", fg: "#15803d", border: "#86efac" }), // Verde
       warning: Object.freeze({ bg: "#fef3c7", fg: "#b45309", border: "#fcd34d" }), // Ámbar
-      danger:  Object.freeze({ bg: "#fee2e2", fg: "#b91c1c", border: "#fca5a5" })  // Rojo
+      danger: Object.freeze({ bg: "#fee2e2", fg: "#b91c1c", border: "#fca5a5" })  // Rojo
     }),
 
     // Paleta para las pestañas de las hojas (Tabs)
@@ -102,15 +102,15 @@ const Styles = (function () {
     // Estilos de cabecera de tablas
     headers: Object.freeze({
       default: Object.freeze({ background: PALETTE.brand.primary, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header }),
-      config:  Object.freeze({ background: PALETTE.brand.primary, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header }),
-      data:    Object.freeze({ background: PALETTE.brand.primary, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header }),
-      log:     Object.freeze({ background: PALETTE.neutral.mutedText, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header })
+      config: Object.freeze({ background: PALETTE.brand.primary, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header }),
+      data: Object.freeze({ background: PALETTE.brand.primary, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header }),
+      log: Object.freeze({ background: PALETTE.neutral.mutedText, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header })
     }),
 
     // Estilos de celdas según tipo
     cells: Object.freeze({
-      input:       Object.freeze({ background: "#fffbeb", foreground: PALETTE.neutral.darkText, weight: TYPOGRAPHY.weights.normal, italic: false, size: TYPOGRAPHY.sizes.body }),
-      label:       Object.freeze({ background: PALETTE.neutral.surface, foreground: PALETTE.neutral.darkText, weight: TYPOGRAPHY.weights.bold, italic: false, size: TYPOGRAPHY.sizes.body }),
+      input: Object.freeze({ background: "#fffbeb", foreground: PALETTE.neutral.darkText, weight: TYPOGRAPHY.weights.normal, italic: false, size: TYPOGRAPHY.sizes.body }),
+      label: Object.freeze({ background: PALETTE.neutral.surface, foreground: PALETTE.neutral.darkText, weight: TYPOGRAPHY.weights.bold, italic: false, size: TYPOGRAPHY.sizes.body }),
       description: Object.freeze({ background: PALETTE.neutral.surface, foreground: PALETTE.neutral.mutedText, weight: TYPOGRAPHY.weights.normal, italic: true, size: TYPOGRAPHY.sizes.small })
     }),
 
@@ -121,7 +121,7 @@ const Styles = (function () {
       lastSync: Object.freeze({ foreground: PALETTE.neutral.mutedText, size: TYPOGRAPHY.sizes.small }),
       dataList: Object.freeze({ divider: PALETTE.neutral.border }),
       trafficLight: Object.freeze({
-        danger:  Object.freeze({ background: PALETTE.status.danger.bg,  foreground: PALETTE.status.danger.fg }),
+        danger: Object.freeze({ background: PALETTE.status.danger.bg, foreground: PALETTE.status.danger.fg }),
         warning: Object.freeze({ background: PALETTE.status.warning.bg, foreground: PALETTE.status.warning.fg }),
         success: Object.freeze({ background: PALETTE.status.success.bg, foreground: PALETTE.status.success.fg })
       }),
