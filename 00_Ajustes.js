@@ -1,5 +1,10 @@
 /**
- * Contiene parámetros constantes, límites técnicos y convenciones de nomenclatura.
+ * 00_Ajustes.js
+ * Nivel: Configuración del Sistema e Infraestructura (Capa Base)
+ * Responsabilidad: Parámetros constantes, límites de ejecución, convenciones de nomenclatura,
+ * identidad de plataforma, resiliencia HTTP y puente dinámico al catálogo del sistema.
+ * 
+ * Patrón: Namespace inmutable (IIFE) con soporte de memoización y doble exportación (CONFIG / AJUSTES).
  */
 
 // Caché privada para memoización (optimización de memoria RAM y CPU)
@@ -12,7 +17,7 @@ const CONFIG = (function () {
     // --------------------------------------------------------------------------
     version: "2.3.0",
     activeProviderProperty: "ACTIVE_PROVIDER",
-    installationModeProperty: "INSTALLATION_MODE", // "CLEAN" o "PROVIDER:<id>" (también admite modos antiguos)
+    installationModeProperty: "INSTALLATION_MODE", // "CLEAN" o "PROVIDER:<id>" (admite modos antiguos)
 
     developer: Object.freeze({
       name: "Sergio Queral Tolos",
@@ -33,15 +38,15 @@ const CONFIG = (function () {
       partnerResourcesUrl: "https://www.stelorder.com/recursos-partner/",
       claim: "Haz tu negocio y tu vida más fácil",
       rating: "4,9/5 (+3.000 reseñas reales)",
-      badge: "Authorized Partner"
+      badge: "Solution Partner de STEL Order"
     }),
 
-    // [POST-MVP] Preparación para entornos múltiples y auditoría profunda
-    environment: "PROD",       // Opciones futuras: "DEV", "PROD" (para separar bases de datos de prueba)
-    debugMode: false,          // Si es true en el futuro, inyectará logs masivos en 30_Storage.js
+    // Entorno de ejecución y diagnóstico
+    environment: "PROD",       // Opciones: "DEV", "PROD" (para separar bases de datos de prueba)
+    debugMode: false,          // Si es true, inyecta trazas masivas de auditoría en Storage y Gateway
 
     // --------------------------------------------------------------------------
-    // 2. RED Y RESILIENCIA (HTTP)
+    // 2. RED Y RESILIENCIA (HTTP & Apps Script Quotas)
     // --------------------------------------------------------------------------
     defaultPageSize: 100,      // Registros por llamada (Balancea uso de RAM vs Peticiones API)
     defaultMaxPages: 100,      // Salvaguarda contra bucles infinitos (Máx 10.000 registros por sync)
@@ -50,25 +55,55 @@ const CONFIG = (function () {
     retryMaxMs: 10000,         // Límite máximo de espera entre reintentos (10 segundos)
     executionBudgetMs: 300000, // Presupuesto de tiempo (5 minutos = Límite nativo de Apps Script)
 
+    quotas: Object.freeze({
+      scriptExecutionMaxMs: 300000, // 5 min límite de ejecución Google Apps Script
+      batchChunkSize: 500,          // Límite por batchUpdate en Sheets API
+      cacheTtlSeconds: 1500         // TTL para CacheService (25 minutos)
+    }),
+
     // --------------------------------------------------------------------------
     // 3. CONVENCIONES DE GOOGLE SHEETS Y PREVENCIÓN DE DEUDA TÉCNICA
     // --------------------------------------------------------------------------
     sheetPrefix: "[Sistema ",             // Namespace visual (Evita colisiones con hojas del usuario)
     protectionSignature: "Hoja gestionada por el sistema", // Firma estricta (Evita borrar protecciones manuales)
     namedRangeNamespace: "SYS_",          // Namespace lógico (Evita que las fórmulas del usuario rompan el Motor)
-    isoDateFormat: "yyyy-MM-dd",          // Prevención contra la "Esquizofrenia Regional" de fechas
+    isoDateFormat: "yyyy-MM-dd",          // Prevención contra la esquizofrenia regional de fechas
     trimEmptyCells: true,                 // Política de rendimiento: fulminar columnas/filas vacías
 
     // --------------------------------------------------------------------------
-    // 4. PUENTE AL CATÁLOGO (Lazy Evaluation + Memoization)
+    // 4. VALORES PREESTABLECIDOS DEL SISTEMA
+    // --------------------------------------------------------------------------
+    defaults: Object.freeze({
+      dashboardColumns: 26,     // 24 columnas útiles (B..Y) + 2 márgenes laterales (A y Z)
+      currency: "EUR",
+      currencySymbol: "€",
+      syncHistoryMonths: 24,
+      forecastHorizonDays: 90,
+      minCashBuffer: 12000,
+      minCashProtected: 2000
+    }),
+
+    // --------------------------------------------------------------------------
+    // 5. PUENTE AL CATÁLOGO (Lazy Evaluation + Memoization)
     // --------------------------------------------------------------------------
     // Usamos un 'getter' dinámico para evitar errores de compilación por el orden de carga (00_ vs 01_).
-    // Aplicamos "Memoización" para que el coste del bucle de SystemCatalog se pague una sola vez.
+    // Aplicamos memoización para que el coste del bucle de SystemCatalog se pague una sola vez.
     get sheets() {
       if (!_cachedSheets) {
-        _cachedSheets = SystemCatalog.getNamesMap();
+        _cachedSheets = typeof SystemCatalog !== "undefined" ? SystemCatalog.getNamesMap() : null;
       }
       return _cachedSheets;
+    },
+
+    /** Invalida la caché del mapa de nombres de hojas si cambian dinámicamente */
+    invalidateSheetsCache: function () {
+      _cachedSheets = null;
     }
   });
 })();
+
+/**
+ * Alias semántico en español para coherencia con la nomenclatura del proyecto.
+ * Permite usar indistintamente `AJUSTES` o `CONFIG`.
+ */
+const AJUSTES = CONFIG;
