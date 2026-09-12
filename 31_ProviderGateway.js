@@ -6,19 +6,16 @@
  */
 
 const ProviderGateway = (function () {
-  const DEFAULT_PROVIDER_ID = "STEL_ORDER";
+  const DEFAULT_PROVIDER_ID = "MOCK_ERP";
 
-  // Resolutor de dependencias seguro para los adaptadores (Soporta versiones refactorizadas y antiguas)
+  // Resolutor de dependencias seguro para los adaptadores
   const resolveAdapter = (name) => {
-    if (name === "STEL_ORDER") return typeof StelOrderProvider !== "undefined" ? StelOrderProvider : STEL_ORDER_PROVIDER;
-    if (name === "MOCK_ERP") return typeof MockProvider !== "undefined" ? MockProvider : MOCK_PROVIDER;
+    if (name === "MOCK_ERP") return typeof MockProvider !== "undefined" ? MockProvider : (typeof MOCK_PROVIDER !== "undefined" ? MOCK_PROVIDER : null);
     return null;
   };
 
   /** Registro extensible de proveedores registrados en el sistema. */
-  // Usamos getters para evaluar perezosamente (lazy load) la dependencia cuando se necesite
   const PROVIDER_ADAPTERS = Object.freeze({
-    get STEL_ORDER() { return resolveAdapter("STEL_ORDER"); },
     get MOCK_ERP() { return resolveAdapter("MOCK_ERP"); }
   });
 

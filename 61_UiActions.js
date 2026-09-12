@@ -191,24 +191,11 @@ const UiActions = (function () {
       return null;
     }
 
-    if (chosenMode === "PROVIDER:STEL_ORDER" && !ensureStelOrderLicense_()) {
-      return null;
-    }
-
     return chosenMode;
   }
 
-  /** Permite al usuario activar manualmente su licencia del módulo STEL Order. */
   function activateLicense() {
-    const ui = getSafeUi();
-    if (!ui) return false;
-
-    if (ProviderGateway.isProviderUnlocked("STEL_ORDER")) {
-      showInfo("Módulo Activo", "Tu licencia de STEL Order ya está activada de por vida con derecho a actualizaciones.");
-      return true;
-    }
-
-    return ensureStelOrderLicense_();
+    return true;
   }
 
   function installSystem() {

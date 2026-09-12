@@ -50,16 +50,15 @@ const InfoActions = (function () {
       info.licenseType = stelProvider.commercial.licenseType;
       info.partnerBadge = stelProvider.commercial.partnerBadge;
       info.systemApproval = stelProvider.commercial.systemApproval;
+      info.isStelOrderUnlocked = typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked
+        ? ProviderGateway.isProviderUnlocked("STEL_ORDER")
+        : false;
     } else {
-      info.checkoutUrl = "https://www.serveix.me/comprar-modulo-stel-order";
-      info.stelOrderPrice = "10 €";
-      info.licenseType = "Pago único de por vida con derecho a actualizaciones";
+      info.checkoutUrl = "";
+      info.stelOrderPrice = "";
+      info.licenseType = "Versión estándar libre y autónoma";
+      info.isStelOrderUnlocked = true;
     }
-
-    // Comprobar si STEL Order está desbloqueado
-    info.isStelOrderUnlocked = typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked
-      ? ProviderGateway.isProviderUnlocked("STEL_ORDER")
-      : false;
 
     return info;
   }
