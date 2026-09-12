@@ -1,96 +1,158 @@
 /**
  * 02_Styles.js
  * Nivel: Configuración (UI / Presentación)
- * Responsabilidad: Única fuente de verdad para los "Design Tokens" (colores, formatos, layouts).
- * No contiene lógica de negocio ni interactúa directamente con APIs, salvo utilidades gráficas ligeras.
+ * Responsabilidad: Única fuente de verdad estética para los "Design Tokens" (colores corporativos, tipografía, formatos, layouts).
+ * Color corporativo SERVEIX: #007da5
  * Patrón: Namespace (IIFE) para aislamiento del ámbito global.
  */
 
-const Styles = (function() {
+const Styles = (function () {
+  // 1. PALETA MAESTRA SERVEIX (Design Tokens)
+  const PALETTE = Object.freeze({
+    // Identidad Corporativa SERVEIX
+    brand: Object.freeze({
+      primary: "#007da5",      // Azul Corporativo Serveix
+      primaryDark: "#005d7b",  // Contraste / hover / encabezados oscuros
+      primaryLight: "#e6f2f6", // Fondos suaves / selección / badges
+      accent: "#00a3d7"        // Cian complementario
+    }),
+
+    // Neutrales / Superficies
+    neutral: Object.freeze({
+      canvas: "#f8fafc",       // Fondo general del libro
+      surface: "#ffffff",      // Superficie de tarjetas y tablas
+      surfaceAlt: "#f1f5f9",   // Filas alternas (zebra) / previsiones
+      border: "#e2e8f0",       // Bordes sutiles de tarjetas
+      divider: "#cbd5e1",      // Divisores de bloque
+      darkText: "#1e293b",     // Texto principal (Slate 800)
+      mutedText: "#64748b",    // Texto secundario (Slate 500)
+      lightText: "#94a3b8",    // Metadata / notas (Slate 400)
+      white: "#ffffff",
+      black: "#000000"
+    }),
+
+    // Estados / Semáforo Operativo
+    status: Object.freeze({
+      success: Object.freeze({ bg: "#dcfce7", fg: "#15803d", border: "#86efac" }), // Verde
+      warning: Object.freeze({ bg: "#fef3c7", fg: "#b45309", border: "#fcd34d" }), // Ámbar
+      danger:  Object.freeze({ bg: "#fee2e2", fg: "#b91c1c", border: "#fca5a5" })  // Rojo
+    }),
+
+    // Paleta para las pestañas de las hojas (Tabs)
+    tabs: Object.freeze({
+      config: "#007da5",       // Serveix Blue
+      dashboard: "#007da5",    // Serveix Blue
+      sales: "#16a34a",        // Verde Ingresos
+      purchases: "#ea580c",    // Naranja Compras
+      refunds: "#dc2626",      // Rojo Abonos
+      expenses: "#d97706",     // Ámbar Gastos
+      log: "#64748b",          // Gris Auditoría
+      banks: "#007da5",        // Serveix Blue
+      team: "#d97706",         // Ámbar Personal
+      inventory: "#007da5"     // Serveix Blue
+    })
+  });
+
+  // 2. ESCALA TIPOGRÁFICA Y FUENTES
+  const TYPOGRAPHY = Object.freeze({
+    fontFamily: "Inter, Roboto, Arial, sans-serif",
+    sizes: Object.freeze({
+      hero: 20,       // Métricas principales (KPI Card Big Number)
+      title: 14,      // Título principal de pantalla / Dashboard
+      section: 11,    // Títulos de secciones / widgets
+      header: 10,     // Encabezados de tabla y columnas
+      body: 10,       // Datos de celdas estándar
+      small: 9,       // Subtítulos, pies de tarjeta, metadata
+      micro: 8        // Etiquetas compactas en KPIs comparativos
+    }),
+    weights: Object.freeze({
+      bold: "bold",
+      normal: "normal"
+    })
+  });
+
+  // 3. FORMATOS DE DATOS (Centralizados para todo el sistema)
+  const FORMATS = Object.freeze({
+    number: "#,##0.00",
+    integer: "#,##0",
+    currency: "#,##0.00 €",
+    percentage: "0.00%",
+    date: "dd/mm/yyyy",
+    dateTime: "dd/mm/yyyy hh:mm",
+    monthYear: "mmm-yy"
+  });
+
+  // 4. TIEMPOS Y UX
+  const UX = Object.freeze({
+    toastDurationSeconds: 4
+  });
+
+  // 5. TOKENS DE COMPONENTES (Retrocompatibilidad total con el código existente)
   const TOKENS = Object.freeze({
-    canvas: Object.freeze({ background: "#f1f3f4", gridWidth: 40, marginWidth: 20 }),
-
-    /** Formatos base de datos */
-    format: Object.freeze({
-      number: "#,##0.00",
-      date: "dd/mm/yyyy",
+    canvas: Object.freeze({
+      background: PALETTE.neutral.canvas,
+      gridWidth: 40,
+      marginWidth: 20
     }),
 
-    /** Tiempos de UI */
-    ux: Object.freeze({
-      toastDurationSeconds: 5
-    }),
+    format: FORMATS,
+    ux: UX,
+    tabColors: PALETTE.tabs,
 
-    /** Paleta de colores para las pestañas (Tabs) de las hojas */
-    tabColors: Object.freeze({
-      config: "#38761d",     // Verde oscuro
-      dashboard: "#1f4e78",  // Azul corporativo
-      sales: "#6aa84f",      // Verde
-      purchases: "#e69138",  // Naranja
-      refunds: "#cc0000",    // Rojo
-      expenses: "#f1c232",   // Amarillo
-      log: "#666666"         // Gris
-    }),
-
-    /**
-     * Perfiles de estilo para las cabeceras de las tablas (Fila 1 o 2).
-     * Se mapean con la propiedad "format" definida en SYSTEM_SHEET_PROFILES.
-     */
+    // Estilos de cabecera de tablas
     headers: Object.freeze({
-      default: Object.freeze({ background: "#1f4e78", foreground: "#ffffff", weight: "bold" }),
-      config: Object.freeze({ background: "#38761d", foreground: "#ffffff", weight: "bold" }),
-      data: Object.freeze({ background: "#1f4e78", foreground: "#ffffff", weight: "bold" }),
-      log: Object.freeze({ background: "#666666", foreground: "#ffffff", weight: "bold" })
+      default: Object.freeze({ background: PALETTE.brand.primary, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header }),
+      config:  Object.freeze({ background: PALETTE.brand.primary, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header }),
+      data:    Object.freeze({ background: PALETTE.brand.primary, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header }),
+      log:     Object.freeze({ background: PALETTE.neutral.mutedText, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header })
     }),
 
+    // Estilos de celdas según tipo
     cells: Object.freeze({
-      input: Object.freeze({ background: "#fff2cc", foreground: "#000000", weight: "normal", italic: false }),
-      label: Object.freeze({ background: "#ffffff", foreground: "#444444", weight: "bold", italic: false }),
-      description: Object.freeze({ background: "#ffffff", foreground: "#999999", weight: "normal", italic: true })
+      input:       Object.freeze({ background: "#fffbeb", foreground: PALETTE.neutral.darkText, weight: TYPOGRAPHY.weights.normal, italic: false, size: TYPOGRAPHY.sizes.body }),
+      label:       Object.freeze({ background: PALETTE.neutral.surface, foreground: PALETTE.neutral.darkText, weight: TYPOGRAPHY.weights.bold, italic: false, size: TYPOGRAPHY.sizes.body }),
+      description: Object.freeze({ background: PALETTE.neutral.surface, foreground: PALETTE.neutral.mutedText, weight: TYPOGRAPHY.weights.normal, italic: true, size: TYPOGRAPHY.sizes.small })
     }),
 
-    /** Estilos específicos para componentes del Dashboard */
+    // Estilos específicos para componentes del Dashboard
     dashboard: Object.freeze({
-      title: Object.freeze({ background: "#1f4e78", foreground: "#ffffff", weight: "bold", size: 16 }),
-      headerRow: Object.freeze({ background: "#d9ead3", foreground: "#000000", weight: "bold" }),
-      lastSync: Object.freeze({ foreground: "#666666", size: 9 }),
-      dataList: Object.freeze({ divider: "#e0e0e0" }),
+      title: Object.freeze({ background: PALETTE.brand.primary, foreground: PALETTE.neutral.white, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.title }),
+      headerRow: Object.freeze({ background: PALETTE.brand.primaryLight, foreground: PALETTE.brand.primaryDark, weight: TYPOGRAPHY.weights.bold, size: TYPOGRAPHY.sizes.header }),
+      lastSync: Object.freeze({ foreground: PALETTE.neutral.mutedText, size: TYPOGRAPHY.sizes.small }),
+      dataList: Object.freeze({ divider: PALETTE.neutral.border }),
       trafficLight: Object.freeze({
-        danger: Object.freeze({ background: "#f4cccc", foreground: "#990000" }),
-        warning: Object.freeze({ background: "#fce5cd", foreground: "#b45f06" }),
-        success: Object.freeze({ background: "#d9ead3", foreground: "#274e13" })
+        danger:  Object.freeze({ background: PALETTE.status.danger.bg,  foreground: PALETTE.status.danger.fg }),
+        warning: Object.freeze({ background: PALETTE.status.warning.bg, foreground: PALETTE.status.warning.fg }),
+        success: Object.freeze({ background: PALETTE.status.success.bg, foreground: PALETTE.status.success.fg })
       }),
       kpiCard: Object.freeze({
-        background: "#ffffff",
-        border: "#e0e0e0",
-        titleText: "#666666",
-        valueText: "#1f4e78"
+        background: PALETTE.neutral.surface,
+        border: PALETTE.neutral.border,
+        titleText: PALETTE.neutral.mutedText,
+        valueText: PALETTE.brand.primary // #007da5 Corporativo SERVEIX
       }),
-      // ---> NUEVO: Tokens visuales centralizados para la Matriz
       matrixGrid: Object.freeze({
-        headerBg: "#444444",
-        headerText: "#ffffff",
-        currentMonthBg: "#fff2cc",
-        forecastMonthBg: "#d9eaf7",
-        defaultMonthBg: "#f1f3f4",
-        highlightBorder: "#000000",
-        rowDivider: "#cccccc"
+        headerBg: PALETTE.brand.primary,
+        headerText: PALETTE.neutral.white,
+        currentMonthBg: PALETTE.brand.primaryLight,
+        forecastMonthBg: PALETTE.neutral.surfaceAlt,
+        defaultMonthBg: PALETTE.neutral.surface,
+        highlightBorder: PALETTE.brand.primary,
+        rowDivider: PALETTE.neutral.border
       })
     })
   });
 
   /**
-   * Aplica el estilo visual a un rango de celdas basándose en la configuración de STYLES.
+   * Aplica el estilo visual a un rango de celdas basándose en la configuración de Styles.
    * @param {GoogleAppsScript.Spreadsheet.Range} range - El rango de celdas a estilizar.
-   * @param {string} [styleKey="default"] - La clave del estilo definido en STYLES.headers (ej. "config", "data").
-   * @param {string} [overrideBackground=undefined] - Color hexadecimal para forzar el fondo (usado para sincronizar con la pestaña).
-   * @return {GoogleAppsScript.Spreadsheet.Range|null} El rango modificado para encadenar métodos, o null si el rango es inválido.
+   * @param {string} [styleKey="default"] - Clave del estilo en headers (ej. "config", "data").
+   * @param {string} [overrideBackground] - Color hexadecimal para forzar el fondo (sincronizar con la pestaña).
+   * @return {GoogleAppsScript.Spreadsheet.Range|null} El rango modificado para encadenar métodos.
    */
   const applyHeaderStyle = (range, styleKey = "default", overrideBackground) => {
-    // Salvaguarda: si el rango no es válido, salimos silenciosamente
     if (!range || typeof range.setBackground !== "function") return null;
 
-    // Resolutor de estilo seguro: si la clave no existe, cae en "default"
     const styleDefinition = TOKENS.headers[styleKey] || TOKENS.headers.default;
 
     return range
@@ -99,15 +161,23 @@ const Styles = (function() {
       .setFontWeight(styleDefinition.weight);
   };
 
-  // Exponemos el diccionario de estilos y las funciones en un solo objeto global "Styles"
+  // Exposición pública protegida
   return Object.freeze({
+    // Tokens maestros directos
+    theme: PALETTE.brand,
+    palette: PALETTE,
+    fonts: TYPOGRAPHY,
+    format: FORMATS,
+    ux: UX,
+
+    // Compatibilidad completa con propiedades existentes
     canvas: TOKENS.canvas,
-    format: TOKENS.format,
-    ux: TOKENS.ux,
     tabColors: TOKENS.tabColors,
     headers: TOKENS.headers,
     cells: TOKENS.cells,
     dashboard: TOKENS.dashboard,
+
+    // Funciones utilitarias
     applyHeaderStyle: applyHeaderStyle
   });
 })();

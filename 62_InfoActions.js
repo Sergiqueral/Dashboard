@@ -331,8 +331,8 @@ const InfoActions = (function () {
               width: 42px;
               height: 42px;
               border-radius: 12px;
-              background-color: #eff6ff;
-              color: #1d4ed8;
+              background-color: #e6f2f6;
+              color: #007da5;
               font-size: 1.4rem;
               margin-bottom: 6px;
             }
@@ -349,18 +349,18 @@ const InfoActions = (function () {
             }
             /* Bloque promocional STEL Order */
             .promo-box {
-              background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+              background: linear-gradient(135deg, #002e3d 0%, #004b63 100%);
               color: #ffffff;
               border-radius: 12px;
               padding: 14px 16px;
-              box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.15);
+              box-shadow: 0 4px 12px -2px rgba(0, 125, 165, 0.25);
             }
             .promo-badge {
               display: inline-block;
               font-size: 0.68rem;
               font-weight: 700;
               letter-spacing: 0.05em;
-              color: #38bdf8;
+              color: #00a3d7;
               text-transform: uppercase;
               margin-bottom: 4px;
             }
@@ -384,7 +384,7 @@ const InfoActions = (function () {
               display: inline-flex;
               align-items: center;
               justify-content: center;
-              background: #0284c7;
+              background: #007da5;
               color: #ffffff !important;
               text-decoration: none;
               font-size: 0.78rem;
@@ -394,7 +394,7 @@ const InfoActions = (function () {
               transition: background 0.2s;
             }
             .promo-btn-buy:hover {
-              background: #0369a1;
+              background: #005d7b;
             }
             .promo-btn-activate {
               background: rgba(255, 255, 255, 0.12);
@@ -448,13 +448,13 @@ const InfoActions = (function () {
               box-shadow: 0 5px 10px -2px rgba(0,0,0,0.06);
             }
             .btn-primary-card {
-              border-color: #2563eb;
-              background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+              border-color: #007da5;
+              background: linear-gradient(135deg, #007da5 0%, #005d7b 100%);
               color: #ffffff;
             }
             .btn-primary-card:hover {
-              background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
-              box-shadow: 0 6px 12px -2px rgba(37, 99, 235, 0.3);
+              background: linear-gradient(135deg, #005d7b 0%, #00455c 100%);
+              box-shadow: 0 6px 12px -2px rgba(0, 125, 165, 0.35);
             }
             .card-icon {
               font-size: 1.4rem;
@@ -508,10 +508,11 @@ const InfoActions = (function () {
               text-align: right;
             }
             .dev-val a {
-              color: #0284c7;
+              color: #007da5;
               text-decoration: none;
             }
             .dev-val a:hover {
+              color: #005d7b;
               text-decoration: underline;
             }
             .dev-desc {
@@ -552,8 +553,8 @@ const InfoActions = (function () {
         <body>
           <div class="header">
             <div class="header-icon">ℹ️</div>
-            <h2>Información y Soporte</h2>
-            <p>Dashboard Financiero · Serveix</p>
+            <h2>Información y soporte</h2>
+            <p>Dashboard financiero · SERVEIX</p>
             <div style="margin-top: 6px; font-size: 0.74rem; font-weight: 600; color: #0284c7; background: #e0f2fe; padding: 4px 10px; border-radius: 20px; display: inline-block;">
               🤝 Partner Oficial de STEL Order · Sistema Certificado
             </div>
@@ -661,7 +662,7 @@ const InfoActions = (function () {
     const htmlOutput = HtmlService.createHtmlOutput(htmlContent)
       .setWidth(470)
       .setHeight(480)
-      .setTitle('Información y Soporte · Serveix');
+      .setTitle('Información y soporte · Serveix');
 
     ui.showModalDialog(htmlOutput, ' ');
   }
@@ -686,10 +687,10 @@ const InfoActions = (function () {
     const headerRange = sheet.getRange("B2:D2");
     headerRange.merge();
     headerRange.setValue("📖 MANUAL OPERATIVO Y GUÍA DE INTERPRETACIÓN DEL DASHBOARD");
-    headerRange.setBackground("#1f4e78");
-    headerRange.setFontColor("#ffffff");
-    headerRange.setFontWeight("bold");
-    headerRange.setFontSize(13);
+    headerRange.setBackground(Styles.headers.default.background);
+    headerRange.setFontColor(Styles.headers.default.foreground);
+    headerRange.setFontWeight(Styles.headers.default.weight);
+    headerRange.setFontSize(Styles.fonts.sizes.title);
     headerRange.setHorizontalAlignment("center");
     headerRange.setVerticalAlignment("middle");
     sheet.setRowHeight(2, 48);
@@ -701,10 +702,10 @@ const InfoActions = (function () {
       const sectionTitleRange = sheet.getRange(currentRow, 2, 1, 3);
       sectionTitleRange.merge();
       sectionTitleRange.setValue(`${section.sectionIcon}  ${section.sectionTitle}`);
-      sectionTitleRange.setBackground("#0f172a");
+      sectionTitleRange.setBackground(Styles.theme.primaryDark);
       sectionTitleRange.setFontColor("#ffffff");
       sectionTitleRange.setFontWeight("bold");
-      sectionTitleRange.setFontSize(11);
+      sectionTitleRange.setFontSize(Styles.fonts.sizes.section);
       sectionTitleRange.setVerticalAlignment("middle");
       sheet.setRowHeight(currentRow, 32);
       currentRow++;
@@ -712,10 +713,10 @@ const InfoActions = (function () {
       // 2. Cabecera de la Tabla
       const tableHeaderRange = sheet.getRange(currentRow, 2, 1, 3);
       tableHeaderRange.setValues([section.headers]);
-      tableHeaderRange.setBackground("#e2e8f0");
-      tableHeaderRange.setFontColor("#1e293b");
+      tableHeaderRange.setBackground(Styles.palette.neutral.border);
+      tableHeaderRange.setFontColor(Styles.palette.neutral.darkText);
       tableHeaderRange.setFontWeight("bold");
-      tableHeaderRange.setFontSize(9.5);
+      tableHeaderRange.setFontSize(Styles.fonts.sizes.small);
       tableHeaderRange.setVerticalAlignment("middle");
       sheet.setRowHeight(currentRow, 26);
       currentRow++;
@@ -726,28 +727,28 @@ const InfoActions = (function () {
       contentRange.setValues(section.rows);
       contentRange.setWrap(true);
       contentRange.setVerticalAlignment("top");
-      contentRange.setFontSize(9.5);
+      contentRange.setFontSize(Styles.fonts.sizes.small);
 
       // Formato de celdas: columna B destacada, bordes sutiles
-      sheet.getRange(currentRow, 2, rowCount, 1).setFontWeight("bold").setFontColor("#0f172a");
-      sheet.getRange(currentRow, 3, rowCount, 2).setFontColor("#334155");
+      sheet.getRange(currentRow, 2, rowCount, 1).setFontWeight("bold").setFontColor(Styles.palette.neutral.darkText);
+      sheet.getRange(currentRow, 3, rowCount, 2).setFontColor(Styles.palette.neutral.darkText);
 
       // Colores alternos suaves para lectura descansada
       for (let i = 0; i < rowCount; i++) {
         const rowNum = currentRow + i;
-        const bg = (i % 2 === 0) ? "#ffffff" : "#f8fafc";
+        const bg = (i % 2 === 0) ? Styles.palette.neutral.surface : Styles.palette.neutral.surfaceAlt;
         sheet.getRange(rowNum, 2, 1, 3).setBackground(bg);
         sheet.setRowHeight(rowNum, 56);
       }
 
       // Bordes exteriores suaves
-      contentRange.setBorder(true, true, true, true, false, false, "#cbd5e1", SpreadsheetApp.BorderStyle.SOLID);
+      contentRange.setBorder(true, true, true, true, false, false, Styles.palette.neutral.divider, SpreadsheetApp.BorderStyle.SOLID);
 
       currentRow += rowCount + 1; // Espacio para la siguiente sección
     });
 
     try {
-      sheet.setTabColor("#1f4e78");
+      sheet.setTabColor(Styles.tabColors.dashboard);
     } catch (e) { }
   }
 
@@ -807,7 +808,7 @@ const InfoActions = (function () {
       "Descripción:\n" +
       dev.description;
 
-    ui.alert("Información y Soporte · Serveix", mensaje, ui.ButtonSet.OK);
+    ui.alert("Información y soporte · Serveix", mensaje, ui.ButtonSet.OK);
   }
 
   return Object.freeze({

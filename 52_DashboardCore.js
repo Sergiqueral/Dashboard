@@ -236,7 +236,7 @@ const DashboardCore = (function () {
         rows: [{
           values: [{
             userEnteredValue: { stringValue: widget.title },
-            userEnteredFormat: { textFormat: { bold: true, foregroundColor: hexColor("#444444"), fontSize: 11 }, verticalAlignment: "BOTTOM" }
+            userEnteredFormat: { textFormat: { bold: true, foregroundColor: hexColor(Styles.palette.neutral.darkText), fontSize: Styles.fonts.sizes.section }, verticalAlignment: "BOTTOM" }
           }]
         }],
         fields: "userEnteredValue,userEnteredFormat(textFormat,verticalAlignment)"
@@ -245,7 +245,7 @@ const DashboardCore = (function () {
     requests.push({
       updateBorders: {
         range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },
-        bottom: { style: "SOLID", width: 1, color: hexColor("#cccccc") }
+        bottom: { style: "SOLID", width: 1, color: hexColor(Styles.palette.neutral.divider) }
       }
     });
   }
@@ -263,12 +263,13 @@ const DashboardCore = (function () {
 
     if (engineIndex === -1) return;
 
-    requests.push({ repeatCell: { range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, cell: { userEnteredFormat: { backgroundColor: hexColor("#ffffff") } }, fields: "userEnteredFormat.backgroundColor" } });
+    const card = Styles.dashboard.kpiCard;
+    requests.push({ repeatCell: { range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, cell: { userEnteredFormat: { backgroundColor: hexColor(card.background) } }, fields: "userEnteredFormat.backgroundColor" } });
     requests.push({
       updateBorders: {
         range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },
-        top: { style: "SOLID", width: 1, color: hexColor("#e0e0e0") }, bottom: { style: "SOLID", width: 1, color: hexColor("#e0e0e0") },
-        left: { style: "SOLID", width: 1, color: hexColor("#e0e0e0") }, right: { style: "SOLID", width: 1, color: hexColor("#e0e0e0") }
+        top: { style: "SOLID", width: 1, color: hexColor(card.border) }, bottom: { style: "SOLID", width: 1, color: hexColor(card.border) },
+        left: { style: "SOLID", width: 1, color: hexColor(card.border) }, right: { style: "SOLID", width: 1, color: hexColor(card.border) }
       }
     });
 
@@ -280,7 +281,7 @@ const DashboardCore = (function () {
           values: [{
             userEnteredValue: { stringValue: engineMetrics[engineIndex].label },
             note: widget.note || "",
-            userEnteredFormat: { textFormat: { bold: true, foregroundColor: hexColor("#666666"), fontSize: 9 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
+            userEnteredFormat: { textFormat: { bold: true, foregroundColor: hexColor(card.titleText), fontSize: Styles.fonts.sizes.small }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
           }]
         }],
         fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment),note"
@@ -295,7 +296,7 @@ const DashboardCore = (function () {
         rows: [{
           values: [{
             userEnteredValue: { formulaValue: `=${widget.metricId}` },
-            userEnteredFormat: { numberFormat: getSettingNumberFormat_(metricFormat), textFormat: { bold: true, foregroundColor: hexColor("#1f4e78"), fontSize: 20 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
+            userEnteredFormat: { numberFormat: getSettingNumberFormat_(metricFormat), textFormat: { bold: true, foregroundColor: hexColor(card.valueText), fontSize: Styles.fonts.sizes.hero }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
           }]
         }],
         fields: "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
@@ -369,7 +370,7 @@ const DashboardCore = (function () {
           values: [{
             userEnteredValue: { stringValue: title },
             note: widget.note || "",
-            userEnteredFormat: { textFormat: { bold: true, foregroundColor: hexColor(card.titleText), fontSize: 9 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
+            userEnteredFormat: { textFormat: { bold: true, foregroundColor: hexColor(card.titleText), fontSize: Styles.fonts.sizes.small }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
           }]
         }],
         fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment),note"
@@ -392,7 +393,7 @@ const DashboardCore = (function () {
             values: [{
               userEnteredValue: { stringValue: component.label || metric.label },
               note: component.note || "",
-              userEnteredFormat: { textFormat: { foregroundColor: hexColor("#999999"), fontSize: 8 }, horizontalAlignment: "CENTER", verticalAlignment: "BOTTOM" }
+              userEnteredFormat: { textFormat: { foregroundColor: hexColor(Styles.palette.neutral.lightText), fontSize: Styles.fonts.sizes.micro }, horizontalAlignment: "CENTER", verticalAlignment: "BOTTOM" }
             }]
           }],
           fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment),note"
@@ -406,7 +407,7 @@ const DashboardCore = (function () {
           rows: [{
             values: [{
               userEnteredValue: { formulaValue: `=${component.metricId}` },
-              userEnteredFormat: { numberFormat: getSettingNumberFormat_(metric.format), textFormat: { bold: true, foregroundColor: hexColor(card.titleText), fontSize: 10 }, horizontalAlignment: "CENTER", verticalAlignment: "TOP" }
+              userEnteredFormat: { numberFormat: getSettingNumberFormat_(metric.format), textFormat: { bold: true, foregroundColor: hexColor(card.titleText), fontSize: Styles.fonts.sizes.body }, horizontalAlignment: "CENTER", verticalAlignment: "TOP" }
             }]
           }],
           fields: "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
@@ -427,7 +428,7 @@ const DashboardCore = (function () {
         rows: [{
           values: [{
             userEnteredValue: { formulaValue: resultFormula },
-            userEnteredFormat: { numberFormat: getSettingNumberFormat_(resultFormat), textFormat: { bold: true, foregroundColor: hexColor(card.valueText), fontSize: 20 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
+            userEnteredFormat: { numberFormat: getSettingNumberFormat_(resultFormat), textFormat: { bold: true, foregroundColor: hexColor(card.valueText), fontSize: Styles.fonts.sizes.hero }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
           }]
         }],
         fields: "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)"

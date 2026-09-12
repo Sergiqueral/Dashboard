@@ -779,20 +779,27 @@ const CashflowMatrix = (function () {
 
     sheet.setFrozenRows(1);
     sheet.setFrozenColumns(METADATA_HEADERS.length);
+    const headerStyle = (typeof Styles !== "undefined" && Styles.headers && Styles.headers.default)
+      ? Styles.headers.default
+      : { background: "#007da5", foreground: "#ffffff", weight: "bold" };
+    const formats = (typeof Styles !== "undefined" && Styles.format)
+      ? Styles.format
+      : { monthYear: "mmm-yy", number: "#,##0.00", percentage: "0.00%", currency: "#,##0.00 €" };
+
     sheet.getRange(1, 1, 1, headers.length)
-      .setBackground("#1f4e78")
-      .setFontColor("#ffffff")
-      .setFontWeight("bold");
-    sheet.getRange(1, METADATA_HEADERS.length + 1, 1, timeline.months.length).setNumberFormat("mmm-yy");
-    sheet.getRange(2, METADATA_HEADERS.length + 1, rows.length, timeline.months.length + 2).setNumberFormat("#,##0.00");
+      .setBackground(headerStyle.background)
+      .setFontColor(headerStyle.foreground)
+      .setFontWeight(headerStyle.weight);
+    sheet.getRange(1, METADATA_HEADERS.length + 1, 1, timeline.months.length).setNumberFormat(formats.monthYear || "mmm-yy");
+    sheet.getRange(2, METADATA_HEADERS.length + 1, rows.length, timeline.months.length + 2).setNumberFormat(formats.number || "#,##0.00");
 
     metrics.forEach((metric, index) => {
       if (metric.unit === "percentage") {
-        sheet.getRange(index + 2, METADATA_HEADERS.length + 1, 1, timeline.months.length + 2).setNumberFormat("0.00%");
+        sheet.getRange(index + 2, METADATA_HEADERS.length + 1, 1, timeline.months.length + 2).setNumberFormat(formats.percentage || "0.00%");
       } else if (metric.unit === "currency") {
-        sheet.getRange(index + 2, METADATA_HEADERS.length + 1, 1, timeline.months.length + 2).setNumberFormat("#,##0.00 €");
+        sheet.getRange(index + 2, METADATA_HEADERS.length + 1, 1, timeline.months.length + 2).setNumberFormat(formats.currency || "#,##0.00 €");
       } else if (metric.unit === "number") {
-        sheet.getRange(index + 2, METADATA_HEADERS.length + 1, 1, timeline.months.length + 2).setNumberFormat("#,##0.00");
+        sheet.getRange(index + 2, METADATA_HEADERS.length + 1, 1, timeline.months.length + 2).setNumberFormat(formats.number || "#,##0.00");
       }
     });
 
