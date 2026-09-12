@@ -511,7 +511,7 @@ const CashflowMatrix = (function () {
     const purchases = accumulateTransactions_(purchaseRows, timeline, today);
     const expenses = accumulateTransactions_(expenseRows, timeline, today);
     const fixedRows = readRows_(ss, "Gastos Fijos", 15, MASTER_COLS.CONCEPTO);
-    const recurringRows = readRows_(ss, "Ingresos Recurentes", 15, MASTER_COLS.CONCEPTO);
+    const recurringRows = readRows_(ss, "Ingresos Recurrentes", 15, MASTER_COLS.CONCEPTO);
     const teamRows = readRows_(ss, "Equipo", 26, 1);
     const balanceRows = readRows_(ss, "Ajustes de Saldo", 8, BALANCE_COLS.FECHA);
     const inventoryRows = readRows_(ss, "Inventario", 6, INVENTORY_COLS.FECHA_CIERRE);
@@ -867,7 +867,7 @@ const CashflowMatrix = (function () {
     const spreadsheet = ss || SpreadsheetApp.getActiveSpreadsheet();
     return {
       gastos: reclassifySheet_(spreadsheet, "Gastos Fijos"),
-      ingresos: reclassifySheet_(spreadsheet, "Ingresos Recurentes")
+      ingresos: reclassifySheet_(spreadsheet, "Ingresos Recurrentes")
     };
   }
 
