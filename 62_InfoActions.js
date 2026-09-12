@@ -75,7 +75,7 @@ const InfoActions = (function () {
       rows: [
         [
           "🚀 Instalación del Dashboard",
-          "Se ejecuta desde el menú '📊 Panel financiero' > 'Instalar Dashboard'. Crea y configura automáticamente todas las hojas necesarias (Ajustes, Dashboard, Cálculos, etc.) sin interferir con otras hojas del documento.",
+          "Se ejecuta desde el menú '📊 Panel financiero' > '🚀 Instalar dashboard'. Crea y configura automáticamente todas las hojas necesarias (Ajustes, Dashboard, Cálculos, etc.) sin interferir con otras hojas del documento.",
           "Solo se ejecuta la primera vez. Si el sistema ya está instalado, te ofrecerá reparar o reconfigurar de manera segura sin sobreescribir datos."
         ],
         [
@@ -175,7 +175,7 @@ const InfoActions = (function () {
           "Requiere confirmación escrita explícita para evitar pérdidas involuntarias."
         ],
         [
-          "🗑️ Desinstalar Dashboard (Superadmin)",
+          "🗑️ Desinstalar dashboard (Superadmin)",
           "Elimina las hojas del sistema, desprotege el archivo y resetea las propiedades internas, dejando el libro en su estado previo.",
           "Acción de máxima seguridad: requiere contraseña de administrador y confirmación de seguridad."
         ],

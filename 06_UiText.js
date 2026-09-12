@@ -11,7 +11,7 @@ const UiText = (function () {
     /** Textos para los menús desplegables superiores de Google Sheets. */
     menu: Object.freeze({
       mainLabel: "📊 Panel financiero",
-      install: "🚀 Instalar Dashboard",
+      install: "🚀 Instalar dashboard",
       repairInstall: "🛠️ Reparar / Reinstalar Sistema",
       connectProvider: "🔌 Conectar proveedor",
       sync: "🔁 Sincronizar datos",
@@ -29,7 +29,7 @@ const UiText = (function () {
       reconfigure: "🔀 Cambiar o conectar proveedor",
       reset: "🧹 Vaciar datos importados",
       migrateData: "📦 Migrar datos desde otro Dashboard",
-      uninstall: "🗑️ Desinstalar Dashboard",
+      uninstall: "🗑️ Desinstalar dashboard",
       installExternalModule: "🔌 Conectar STEL Order (Licencia)",
       menuConnectStelOrder: "💎 Conectar STEL Order (Licencia)",
       serveixAdmin: "🔐 Serveix Control",
