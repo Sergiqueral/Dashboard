@@ -119,6 +119,33 @@ const UiActions = (function () {
   // ORQUESTACIÓN DE ACCIONES DE MENÚ
   // ==========================================================================
 
+  /**
+   * Comprueba si el módulo STEL Order está desbloqueado. Si no lo está,
+   * muestra el diálogo comercial de Serveix (10€ de por vida) y permite introducir la clave.
+   */
+  function ensureStelOrderLicense_() {
+    if (ProviderGateway.isProviderUnlocked("STEL_ORDER")) return true;
+
+    const ui = getSafeUi();
+    if (!ui) return false;
+
+    const response = askText(
+      UiText.dialogs.licenseTitle,
+      UiText.dialogs.licenseRequiredPrompt
+    );
+
+    if (!response || response.getSelectedButton() !== ui.Button.OK) return false;
+
+    const key = response.getResponseText().trim();
+    if (key && ProviderGateway.unlockProvider("STEL_ORDER", key)) {
+      showInfo(UiText.dialogs.licenseSuccessTitle, UiText.dialogs.licenseSuccessMessage);
+      return true;
+    }
+
+    showInfo(UiText.dialogs.licenseInvalidTitle, UiText.dialogs.licenseInvalidMessage);
+    return false;
+  }
+
   /** Muestra los proveedores disponibles y pide al usuario que elija uno. */
   function selectProvider() {
     const providers = ProviderGateway.getProviders();
@@ -136,6 +163,11 @@ const UiActions = (function () {
       showInfo("Selección inválida", "El número introducido no corresponde a ningún proveedor.");
       return null;
     }
+
+    if (selectedProvider.id === "STEL_ORDER" && !ensureStelOrderLicense_()) {
+      return null;
+    }
+
     return selectedProvider.id;
   }
 
@@ -168,7 +200,25 @@ const UiActions = (function () {
       showInfo("Selección inválida", UiText.dialogs.installModeInvalid);
       return null;
     }
+
+    if (chosenMode === "PROVIDER:STEL_ORDER" && !ensureStelOrderLicense_()) {
+      return null;
+    }
+
     return chosenMode;
+  }
+
+  /** Permite al usuario activar manualmente su licencia del módulo STEL Order. */
+  function activateLicense() {
+    const ui = getSafeUi();
+    if (!ui) return false;
+
+    if (ProviderGateway.isProviderUnlocked("STEL_ORDER")) {
+      showInfo("Módulo Activo", "Tu licencia de STEL Order ya está activada de por vida con derecho a actualizaciones.");
+      return true;
+    }
+
+    return ensureStelOrderLicense_();
   }
 
   function installSystem() {
@@ -363,6 +413,101 @@ const UiActions = (function () {
     return true;
   }
 
+  /**
+   * Asistente de migración 1-clic:
+   * Importa automáticamente las tablas operativas manuales y configuraciones de una versión o copia previa.
+   */
+  function migrateDataFromPreviousSheet() {
+    return withSuperadmin("REPAIR", () => {
+      const ui = getSafeUi();
+      if (!ui) return false;
+
+      const response = askText(
+        UiText.dialogs.migrateTitle,
+        UiText.dialogs.migratePrompt
+      );
+      if (!response || response.getSelectedButton() !== ui.Button.OK) return false;
+
+      const input = response.getResponseText().trim();
+      if (!input) return false;
+
+      let sourceId = input;
+      const urlMatch = input.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (urlMatch && urlMatch[1]) {
+        sourceId = urlMatch[1];
+      }
+
+      let sourceSs = null;
+      try {
+        sourceSs = SpreadsheetApp.openById(sourceId);
+      } catch (e) {
+        showInfo(UiText.dialogs.migrateTitle, UiText.dialogs.migrateInvalidUrl);
+        return false;
+      }
+
+      const targetSs = SpreadsheetApp.getActiveSpreadsheet();
+      if (sourceSs.getId() === targetSs.getId()) {
+        showInfo(UiText.dialogs.migrateTitle, "El documento seleccionado es este mismo Dashboard. No es necesario migrar.");
+        return false;
+      }
+
+      if (!confirm(UiText.dialogs.migrateConfirmTitle, UiText.dialogs.migrateConfirmPrompt)) {
+        return false;
+      }
+
+      const targetSheets = [
+        "Gastos Fijos",
+        "Ingresos Recurentes",
+        "Bancos",
+        "Equipo",
+        "Ajustes de Saldo",
+        "Inventario",
+        "Ajustes"
+      ];
+
+      const report = [];
+
+      targetSheets.forEach(sheetName => {
+        const sourceSheet = sourceSs.getSheetByName(sheetName);
+        const targetSheet = targetSs.getSheetByName(sheetName);
+
+        if (!sourceSheet || !targetSheet) return;
+
+        const sourceLastRow = sourceSheet.getLastRow();
+        const sourceLastCol = sourceSheet.getLastColumn();
+
+        if (sourceLastRow >= 2 && sourceLastCol >= 1) {
+          const numDataRows = sourceLastRow - 1;
+          const sourceData = sourceSheet.getRange(2, 1, numDataRows, sourceLastCol).getValues();
+
+          const targetLastRow = targetSheet.getLastRow();
+          if (targetLastRow >= 2) {
+            targetSheet.getRange(2, 1, targetLastRow - 1, targetSheet.getLastColumn()).clearContent();
+          }
+
+          targetSheet.getRange(2, 1, numDataRows, sourceLastCol).setValues(sourceData);
+          report.push(`• ${sheetName}: ${numDataRows} fila(s)`);
+        }
+      });
+
+      if (report.length === 0) {
+        showInfo(UiText.dialogs.migrateTitle, "No se encontraron datos manuales para transferir en el documento seleccionado.");
+        return false;
+      }
+
+      if (typeof DashboardCore !== "undefined" && DashboardCore.refreshDashboard) {
+        DashboardCore.refreshDashboard();
+      }
+
+      showInfo(
+        UiText.dialogs.migrateSuccessTitle,
+        UiText.format(UiText.dialogs.migrateSuccessMessage, { details: report.join("\n") })
+      );
+
+      return true;
+    });
+  }
+
   // Revelamos la API pública de UiActions
   return Object.freeze({
     installSystem,
@@ -374,10 +519,12 @@ const UiActions = (function () {
     resetData,
     uninstallSystem,
     classifyFlowTypes,
+    migrateData: migrateDataFromPreviousSheet,
     confirm,
     showInfo,
     selectProvider,
-    selectInstallMode
+    selectInstallMode,
+    activateLicense
   });
 })();
 
@@ -403,6 +550,8 @@ function uiSyncProvider() { return UiActions.syncProvider(); }
 function uiResetData() { return UiActions.resetData(); }
 function uiUninstallSystem() { return UiActions.uninstallSystem(); }
 function uiClassifyFlowTypes() { return UiActions.classifyFlowTypes(); }
+function uiActivateLicense() { return UiActions.activateLicense(); }
+function uiMigrateData() { return UiActions.migrateData(); }
 
 // Delegados para uso cruzado en 51_Installation.js (Compatibilidad)
 function uiConfirm(title, prompt) { return UiActions.confirm(title, prompt); }

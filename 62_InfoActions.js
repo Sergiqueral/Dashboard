@@ -4,8 +4,8 @@
  * Nivel: Capa de Presentación (UI)
  * Responsabilidad: Gestión del diálogo interactivo de Información, generación
  * y actualización completa de la hoja de Instrucciones (manual operativo,
- * botones, sincronización y guía exhaustiva de métricas), y visualización
- * de la información del desarrollador.
+ * licenciamiento Freemium vs STEL Order de Serveix, botones y métricas),
+ * y visualización de la información del desarrollador Sergio Queral Tolos.
  * Patrón: Namespace (IIFE) + Puentes Globales para Google Apps Script.
  * ============================================================================
  */
@@ -22,21 +22,32 @@ const InfoActions = (function () {
   }
 
   /**
-   * Obtiene los datos del desarrollador centralizados en CONFIG o aplica valores por defecto.
+   * Obtiene los datos oficiales del desarrollador y del estado de licencia de Serveix.
    */
   function getDeveloperInfo_() {
     const fallback = {
-      name: "Sergi Queralt",
-      email: "contacto@tudominio.com",
+      name: "Sergio Queral Tolos",
+      brand: "Serveix",
+      email: "info@serveix.me",
+      website: "https://www.serveix.me",
+      checkoutUrl: "https://www.serveix.me/comprar-modulo-stel-order",
+      stelOrderPrice: "10 €",
+      licenseType: "Pago único de por vida con derecho a actualizaciones",
       version: typeof CONFIG !== "undefined" && CONFIG.version ? CONFIG.version : "1.0.0",
-      description: "Dashboard financiero y motor de control de tesorería para Google Sheets.",
-      repo: "https://github.com/Sergiqueral/Dashboard"
+      description: "Soluciones de control financiero, automatización e integración con STEL Order para Google Sheets."
     };
 
+    let info = Object.assign({}, fallback);
     if (typeof CONFIG !== "undefined" && CONFIG.developer) {
-      return Object.assign({}, fallback, CONFIG.developer);
+      info = Object.assign(info, CONFIG.developer);
     }
-    return fallback;
+
+    // Comprobar si STEL Order está desbloqueado
+    info.isStelOrderUnlocked = typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked
+      ? ProviderGateway.isProviderUnlocked("STEL_ORDER")
+      : false;
+
+    return info;
   }
 
   /**
@@ -67,30 +78,40 @@ const InfoActions = (function () {
       ]
     },
     {
-      sectionTitle: "2. MODOS DE INSTALACIÓN Y SINCRONIZACIÓN",
-      sectionIcon: "🔌",
-      badge: "CONEXIÓN DE DATOS",
-      headers: ["Modo / Proveedor", "Descripción del Flujo", "Cuándo Utilizarlo"],
+      sectionTitle: "2. LICENCIAMIENTO: VERSIÓN GRATUITA VS MÓDULO STEL ORDER",
+      sectionIcon: "🏷️",
+      badge: "PLANES Y CONECTIVIDAD",
+      headers: ["Modelo / Módulo", "Características y Alcance", "Precios y Activación"],
       rows: [
         [
-          "🌱 Instalación Limpia (Sin Datos)",
-          "Instala toda la infraestructura vacía sin registros ficticios. Las hojas operativas quedan listas para recibir datos y el Dashboard muestra ceros limpios.",
-          "Elige este modo si vas a introducir datos directamente a mano o si vas a vincular tu ERP más adelante desde el menú 'Conectar proveedor'."
+          "🌱 Versión Gratuita (Modo Limpio o Demo)",
+          "100% Funcional sin coste. Permite usar el Dashboard introduciendo manualmente los registros en las hojas operativas ('Gastos Fijos', 'Bancos', etc.) o cargando datos de prueba simulados (Mock ERP).",
+          "Gratis para siempre. Incluye todo el motor financiero, matriz de cashflow, métricas de solvencia, Runway y semáforos."
         ],
         [
-          "🧪 Modo Prueba / Demo (Mock ERP)",
-          "Puebla el sistema con un paquete completo de facturas, clientes, compras y cobros simulados.",
-          "Ideal para familiarizarse con el Dashboard, comprobar cómo cambian los semáforos de liquidez y aprender a interpretar las métricas sin riesgo."
+          "⚡ Módulo STEL Order (Conector Oficial)",
+          "Conexión directa y automatizada mediante la API de STEL Order. Descarga e importa en un clic facturas emitidas, compras, abonos, cobros, pagos y fechas de vencimiento reales.",
+          "10 € (Pago Único de por vida). Sin cuotas mensuales ni renovaciones. Da derecho a actualizaciones futuras y soporte técnico oficial."
         ],
         [
-          "🏢 Conectar con STEL Order (ERP Real)",
-          "Requiere tu API Key y URL de acceso de STEL Order. Al validar la conexión, descarga ventas, compras, abonos, cobros y pagos con sus fechas de vencimiento reales.",
-          "La API Key se almacena cifrada en propiedades de usuario. Cada sincronización clasifica automáticamente las facturas pagadas y pendientes."
+          "🛒 Compra y Activación de Licencia",
+          "Adquiere tu clave oficial de STEL Order en www.serveix.me (pago único de 10 €). Tras el pago recibirás tu clave para activarla en el menú 'Desbloquear Módulo STEL Order' o en el panel de Información.",
+          "Desarrollado por Sergio Queral Tolos (Serveix). Web: www.serveix.me | Contacto: info@serveix.me."
         ],
         [
-          "🔁 Sincronizar Proveedor Activo",
-          "Acción del menú principal que consulta el ERP y actualiza las bases de datos con los últimos movimientos emitidos o cobrados desde la última sincronización.",
-          "Ejecútala al iniciar tu jornada o tras registrar cobros o pagos masivos en tu ERP para tener la foto de tesorería al día."
+          "🤝 Acreditación Partner Oficial STEL Order",
+          "Sergio Queral Tolos (Serveix) es Partner Oficial acreditado de STEL Order. El sistema ha sido verificado y aprobado para garantizar una integración fluida y segura con las APIs oficiales.",
+          "Mayor tranquilidad: las actualizaciones del conector están alineadas con la evolución técnica de STEL Order."
+        ],
+        [
+          "📦 Migración entre Versiones (1 Clic)",
+          "Si en el futuro descargas una nueva versión o plantilla (/copy) del Dashboard, puedes importar todos tus datos manuales desde 'Superadmin' > 'Migrar datos desde otro Dashboard'.",
+          "Solo pegas el enlace de tu hoja anterior y el sistema transfiere Gastos Fijos, Bancos, Equipo y Ajustes en 3 segundos sin copiar a mano."
+        ],
+        [
+          "🔁 Sincronización Continua",
+          "Con el módulo STEL Order activado, ejecuta 'Sincronizar proveedor activo' en el menú superior para actualizar las bases de datos contables en cuestión de segundos.",
+          "Recomendado ejecutar al iniciar la jornada o tras contabilizar facturas y cobros en STEL Order."
         ]
       ]
     },
@@ -111,8 +132,13 @@ const InfoActions = (function () {
           "Asegura que el cálculo de la 'Matriz_Cashflow' y el EBITDA no se distorsionen con gastos financieros o de capital."
         ],
         [
+          "💎 Desbloquear Módulo STEL Order",
+          "Permite introducir la clave de licencia adquirida por 10 € en www.serveix.me para activar la conexión API con STEL Order.",
+          "Una vez activada, la opción desaparece del menú y se habilita la sincronización automática de por vida."
+        ],
+        [
           "🔀 Cambiar / Conectar Proveedor",
-          "Permite modificar la API Key de tu ERP actual o alternar entre el entorno de pruebas (Mock) y tu cuenta de producción.",
+          "Permite modificar la API Key de tu ERP o alternar entre el entorno de pruebas (Mock) y tu cuenta real de STEL Order.",
           "Valida las credenciales antes de guardar y te pregunta si deseas sincronizar de inmediato."
         ],
         [
@@ -126,6 +152,11 @@ const InfoActions = (function () {
           "Muy útil si alguien ha pegado celdas con formatos externos de Excel o estilos rotos."
         ],
         [
+          "📦 Migrar datos desde otro Dashboard (Superadmin)",
+          "Transfiere automáticamente las tablas manuales y configuraciones de una versión o copia anterior del Dashboard.",
+          "Asistente en 1 clic: solo introduce el enlace de la hoja previa y los datos se vuelcan sin tocar fórmulas."
+        ],
+        [
           "🧹 Limpiar Datos (Superadmin)",
           "Elimina permanentemente los registros de las hojas de datos importados ('Ventas', 'Compras', etc.) respetando la estructura y tus hojas manuales.",
           "Requiere confirmación escrita explícita para evitar pérdidas involuntarias."
@@ -137,7 +168,7 @@ const InfoActions = (function () {
         ],
         [
           "ℹ️ Información y Ayuda",
-          "Abre el diálogo modal con acceso rápido a esta guía de instrucciones y a la tarjeta de contacto del desarrollador.",
+          "Abre el diálogo modal con acceso rápido a esta guía de instrucciones, opciones de activación y contacto de Serveix.",
           "Puedes llamarlo tanto desde el menú superior como desde el botón gráfico de la hoja."
         ]
       ]
@@ -233,13 +264,31 @@ const InfoActions = (function () {
   ]);
 
   /**
-   * Abre la ventana modal HTML interactiva.
+   * Abre la ventana modal HTML interactiva con información, licencia de STEL Order y manual.
    */
   function showInfoModal() {
     const ui = getSafeUi_();
     if (!ui) return;
 
     const dev = getDeveloperInfo_();
+
+    const licenseBadgeHtml = dev.isStelOrderUnlocked
+      ? `<div class="license-badge license-active">✅ Módulo STEL Order Activado (Licencia de por vida · Partner Oficial)</div>`
+      : `
+        <div class="promo-box">
+          <div class="promo-badge">⚡ MÓDULO OFICIAL STEL ORDER · PARTNER ACREDITADO</div>
+          <div class="promo-title">Conexión con tu ERP en 1 Clic · 10 €</div>
+          <div class="promo-desc">
+            Desarrollado por <strong>Sergio Queral Tolos (Serveix)</strong>, Partner Oficial de STEL Order.
+            Descarga automática de facturas, abonos, cobros y pagos 100% verificada.
+            <strong>Pago único de por vida (10 €)</strong> con derecho a todas las actualizaciones.
+          </div>
+          <div class="promo-buttons">
+            <a href="${dev.checkoutUrl}" target="_blank" class="promo-btn-buy">🛒 Comprar Licencia (10 €)</a>
+            <button type="button" class="promo-btn-activate" onclick="handleActivateLicense()">🔑 Activar Clave</button>
+          </div>
+        </div>
+      `;
 
     const htmlContent = `
       <!DOCTYPE html>
@@ -252,10 +301,10 @@ const InfoActions = (function () {
             body {
               background-color: #f8fafc;
               color: #1e293b;
-              padding: 22px;
+              padding: 20px;
               display: flex;
               flex-direction: column;
-              gap: 16px;
+              gap: 14px;
             }
             .header {
               text-align: center;
@@ -265,36 +314,112 @@ const InfoActions = (function () {
               display: inline-flex;
               align-items: center;
               justify-content: center;
-              width: 44px;
-              height: 44px;
+              width: 42px;
+              height: 42px;
               border-radius: 12px;
               background-color: #eff6ff;
               color: #1d4ed8;
-              font-size: 1.5rem;
-              margin-bottom: 8px;
+              font-size: 1.4rem;
+              margin-bottom: 6px;
             }
             .header h2 {
-              font-size: 1.25rem;
+              font-size: 1.2rem;
               font-weight: 700;
               color: #0f172a;
               letter-spacing: -0.02em;
             }
             .header p {
-              font-size: 0.85rem;
+              font-size: 0.82rem;
               color: #64748b;
-              margin-top: 4px;
+              margin-top: 2px;
             }
+            /* Bloque promocional STEL Order */
+            .promo-box {
+              background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+              color: #ffffff;
+              border-radius: 12px;
+              padding: 14px 16px;
+              box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.15);
+            }
+            .promo-badge {
+              display: inline-block;
+              font-size: 0.68rem;
+              font-weight: 700;
+              letter-spacing: 0.05em;
+              color: #38bdf8;
+              text-transform: uppercase;
+              margin-bottom: 4px;
+            }
+            .promo-title {
+              font-size: 0.95rem;
+              font-weight: 700;
+              margin-bottom: 4px;
+            }
+            .promo-desc {
+              font-size: 0.78rem;
+              color: #cbd5e1;
+              line-height: 1.35;
+              margin-bottom: 10px;
+            }
+            .promo-buttons {
+              display: flex;
+              gap: 8px;
+              align-items: center;
+            }
+            .promo-btn-buy {
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              background: #0284c7;
+              color: #ffffff !important;
+              text-decoration: none;
+              font-size: 0.78rem;
+              font-weight: 600;
+              padding: 8px 14px;
+              border-radius: 6px;
+              transition: background 0.2s;
+            }
+            .promo-btn-buy:hover {
+              background: #0369a1;
+            }
+            .promo-btn-activate {
+              background: rgba(255, 255, 255, 0.12);
+              color: #ffffff;
+              border: 1px solid rgba(255, 255, 255, 0.25);
+              font-size: 0.78rem;
+              font-weight: 600;
+              padding: 7px 12px;
+              border-radius: 6px;
+              cursor: pointer;
+              transition: background 0.2s;
+            }
+            .promo-btn-activate:hover {
+              background: rgba(255, 255, 255, 0.22);
+            }
+            .license-badge {
+              border-radius: 8px;
+              padding: 10px 14px;
+              font-size: 0.82rem;
+              font-weight: 600;
+              text-align: center;
+            }
+            .license-active {
+              background: #f0fdf4;
+              color: #166534;
+              border: 1px solid #bbf7d0;
+            }
+            /* Botones de acción principales */
             .buttons-list {
               display: flex;
               flex-direction: column;
-              gap: 12px;
+              gap: 10px;
             }
             .btn-card {
               display: flex;
               align-items: center;
-              gap: 14px;
+              gap: 12px;
               width: 100%;
-              padding: 14px 16px;
+              padding: 12px 14px;
               border-radius: 10px;
               border: 1px solid #e2e8f0;
               background: #ffffff;
@@ -302,26 +427,23 @@ const InfoActions = (function () {
               cursor: pointer;
               transition: all 0.2s ease;
               text-align: left;
-              box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+              box-shadow: 0 1px 3px rgba(0,0,0,0.03);
             }
             .btn-card:hover {
               transform: translateY(-2px);
-              box-shadow: 0 6px 12px -2px rgba(0,0,0,0.08);
-            }
-            .btn-card:active {
-              transform: translateY(0);
+              box-shadow: 0 5px 10px -2px rgba(0,0,0,0.06);
             }
             .btn-primary-card {
-              border-color: #3b82f6;
+              border-color: #2563eb;
               background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
               color: #ffffff;
             }
             .btn-primary-card:hover {
               background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
-              box-shadow: 0 6px 14px -2px rgba(37, 99, 235, 0.35);
+              box-shadow: 0 6px 12px -2px rgba(37, 99, 235, 0.3);
             }
             .card-icon {
-              font-size: 1.5rem;
+              font-size: 1.4rem;
               display: flex;
               align-items: center;
               justify-content: center;
@@ -333,32 +455,32 @@ const InfoActions = (function () {
               gap: 2px;
             }
             .card-title {
-              font-size: 0.95rem;
+              font-size: 0.9rem;
               font-weight: 600;
             }
             .card-subtitle {
-              font-size: 0.78rem;
+              font-size: 0.75rem;
               opacity: 0.88;
             }
             #devDetailsCard {
               display: none;
               background: #ffffff;
               border-radius: 10px;
-              padding: 16px;
+              padding: 14px;
               border: 1px solid #e2e8f0;
-              box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+              box-shadow: 0 2px 6px rgba(0,0,0,0.04);
               animation: fadeIn 0.2s ease-out;
             }
             @keyframes fadeIn {
-              from { opacity: 0; transform: translateY(-6px); }
+              from { opacity: 0; transform: translateY(-4px); }
               to { opacity: 1; transform: translateY(0); }
             }
             .dev-row {
               display: flex;
               justify-content: space-between;
-              padding: 5px 0;
+              padding: 4px 0;
               border-bottom: 1px solid #f1f5f9;
-              font-size: 0.84rem;
+              font-size: 0.82rem;
             }
             .dev-row:last-child {
               border-bottom: none;
@@ -371,28 +493,35 @@ const InfoActions = (function () {
               color: #0f172a;
               text-align: right;
             }
+            .dev-val a {
+              color: #0284c7;
+              text-decoration: none;
+            }
+            .dev-val a:hover {
+              text-decoration: underline;
+            }
             .dev-desc {
               margin-top: 8px;
-              font-size: 0.78rem;
+              font-size: 0.75rem;
               color: #64748b;
-              line-height: 1.4;
+              line-height: 1.35;
               background: #f8fafc;
               padding: 8px 10px;
               border-radius: 6px;
             }
             .status-container {
-              min-height: 22px;
+              min-height: 20px;
               text-align: center;
-              font-size: 0.83rem;
+              font-size: 0.8rem;
               font-weight: 500;
             }
             .status-loading { color: #2563eb; }
             .status-success { color: #16a34a; }
             .status-error { color: #dc2626; }
             .footer-links {
-              margin-top: 4px;
+              margin-top: 2px;
               text-align: center;
-              font-size: 0.78rem;
+              font-size: 0.75rem;
               color: #64748b;
             }
             .footer-links a {
@@ -409,9 +538,15 @@ const InfoActions = (function () {
         <body>
           <div class="header">
             <div class="header-icon">ℹ️</div>
-            <h2>Centro de Información</h2>
-            <p>Guía operativa y documentación del sistema</p>
+            <h2>Información y Soporte</h2>
+            <p>Dashboard Financiero · Serveix</p>
+            <div style="margin-top: 6px; font-size: 0.74rem; font-weight: 600; color: #0284c7; background: #e0f2fe; padding: 4px 10px; border-radius: 20px; display: inline-block;">
+              🤝 Partner Oficial de STEL Order · Sistema Certificado
+            </div>
           </div>
+
+          <!-- Módulo STEL Order / Licencia -->
+          ${licenseBadgeHtml}
 
           <div class="buttons-list">
             <!-- Botón 1: Hoja de Instrucciones -->
@@ -427,8 +562,8 @@ const InfoActions = (function () {
             <button type="button" class="btn-card" onclick="handleToggleDevInfo()">
               <div class="card-icon">👨‍💻</div>
               <div class="card-texts">
-                <div class="card-title">Información del Desarrollador</div>
-                <div class="card-subtitle">Versión, contacto y soporte técnico</div>
+                <div class="card-title">Desarrollador y Contacto</div>
+                <div class="card-subtitle">${dev.name} · ${dev.brand}</div>
               </div>
             </button>
           </div>
@@ -440,8 +575,20 @@ const InfoActions = (function () {
               <span class="dev-val">${dev.name}</span>
             </div>
             <div class="dev-row">
-              <span class="dev-label">Contacto</span>
-              <span class="dev-val">${dev.email}</span>
+              <span class="dev-label">Acreditación</span>
+              <span class="dev-val" style="color: #0284c7; font-weight: 600;">🤝 Partner Oficial STEL Order</span>
+            </div>
+            <div class="dev-row">
+              <span class="dev-label">Marca / Proyecto</span>
+              <span class="dev-val">${dev.brand}</span>
+            </div>
+            <div class="dev-row">
+              <span class="dev-label">Sitio Web</span>
+              <span class="dev-val"><a href="${dev.website}" target="_blank">www.serveix.me</a></span>
+            </div>
+            <div class="dev-row">
+              <span class="dev-label">Email de Contacto</span>
+              <span class="dev-val"><a href="mailto:${dev.email}">${dev.email}</a></span>
             </div>
             <div class="dev-row">
               <span class="dev-label">Versión</span>
@@ -482,6 +629,11 @@ const InfoActions = (function () {
                 .uiOpenInstructionsSheet(forceRebuild);
             }
 
+            function handleActivateLicense() {
+              google.script.host.close();
+              google.script.run.uiActivateLicense();
+            }
+
             function handleToggleDevInfo() {
               var card = document.getElementById('devDetailsCard');
               var isVisible = (card.style.display === 'block');
@@ -493,9 +645,9 @@ const InfoActions = (function () {
     `;
 
     const htmlOutput = HtmlService.createHtmlOutput(htmlContent)
-      .setWidth(450)
-      .setHeight(440)
-      .setTitle('Información y Ayuda');
+      .setWidth(470)
+      .setHeight(480)
+      .setTitle('Información y Soporte · Serveix');
 
     ui.showModalDialog(htmlOutput, ' ');
   }
@@ -513,7 +665,7 @@ const InfoActions = (function () {
     // Ajuste ergonómico de columnas
     sheet.setColumnWidth(1, 24);   // Margen A
     sheet.setColumnWidth(2, 240);  // B: Concepto / Métrica
-    sheet.setColumnWidth(3, 460);  // C: Descripción / Qué hace
+    sheet.setColumnWidth(3, 470);  // C: Descripción / Qué hace
     sheet.setColumnWidth(4, 380);  // D: Interpretación / Consejos
 
     // Fila 2: Cabecera Principal del Manual
@@ -631,13 +783,17 @@ const InfoActions = (function () {
       "👨‍💻 INFORMACIÓN DEL DESARROLLADOR\n" +
       "--------------------------------------------------\n" +
       "• Desarrollador: " + dev.name + "\n" +
+      "• Marca: " + dev.brand + "\n" +
+      "• Sitio Web: " + dev.website + "\n" +
       "• Contacto: " + dev.email + "\n" +
-      "• Versión del Sistema: " + dev.version + "\n" +
-      "• Repositorio: " + dev.repo + "\n\n" +
+      "• Versión del Sistema: " + dev.version + "\n\n" +
+      "🏷️ Módulo STEL Order:\n" +
+      "• Precio: " + dev.stelOrderPrice + " (Pago Único de por vida con actualizaciones)\n" +
+      "• Estado: " + (dev.isStelOrderUnlocked ? "✅ Activado" : "🔒 No activado (Versión Gratuita)") + "\n\n" +
       "Descripción:\n" +
       dev.description;
 
-    ui.alert("Información del Desarrollador", mensaje, ui.ButtonSet.OK);
+    ui.alert("Información y Soporte · Serveix", mensaje, ui.ButtonSet.OK);
   }
 
   return Object.freeze({

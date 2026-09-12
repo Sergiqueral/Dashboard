@@ -66,6 +66,12 @@ const MenuBuilder = (function () {
     }),
     Object.freeze({
       type: "item",
+      textKey: "unlockStelOrder",
+      handler: "uiActivateLicense",
+      condition: () => typeof ProviderGateway !== "undefined" && !ProviderGateway.isProviderUnlocked("STEL_ORDER")
+    }),
+    Object.freeze({
+      type: "item",
       textKey: "infoModal",
       handler: "uiShowInfoModal"
     }),
@@ -83,6 +89,7 @@ const MenuBuilder = (function () {
         // Con proveedor se ofrece "Cambiar proveedor"; sin él ya existe "Conectar proveedor" en la raíz
         Object.freeze({ textKey: "reconfigure", handler: "uiReconfigureSystem", condition: () => hasProvider() }),
         Object.freeze({ textKey: "reset", handler: "uiResetData" }),
+        Object.freeze({ textKey: "migrateData", handler: "uiMigrateData" }),
         Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem" })
       ])
     })

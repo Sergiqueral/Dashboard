@@ -5,7 +5,7 @@
  * Patrón: Namespace (IIFE) para aislar el registro y evitar la contaminación global.
  */
 
-const ProviderGateway = (function() {
+const ProviderGateway = (function () {
   const DEFAULT_PROVIDER_ID = "STEL_ORDER";
 
   // Resolutor de dependencias seguro para los adaptadores (Soporta versiones refactorizadas y antiguas)
@@ -159,6 +159,35 @@ const ProviderGateway = (function() {
     return credentials;
   }
 
+  /**
+   * Comprueba si un proveedor está desbloqueado/licenciado.
+   * La versión gratuita permite MOCK_ERP y modos locales. STEL_ORDER requiere licencia de Serveix (10€).
+   */
+  function isProviderUnlocked(providerId) {
+    if (providerId !== "STEL_ORDER") return true;
+    const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
+    const licenseProp = typeof CONFIG !== "undefined" && CONFIG.licenseProperty ? CONFIG.licenseProperty : "STEL_ORDER_LICENSE_KEY";
+    const key = propGet(licenseProp);
+    const unlockedFlag = propGet("STEL_ORDER_UNLOCKED");
+    return Boolean(unlockedFlag === "true" || (key && key.trim().length >= 4));
+  }
+
+  /**
+   * Registra y desbloquea la licencia del Módulo STEL Order.
+   */
+  function unlockProvider(providerId, licenseKey) {
+    if (!licenseKey || typeof licenseKey !== "string" || licenseKey.trim().length < 4) {
+      return false;
+    }
+    const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
+    const licenseProp = typeof CONFIG !== "undefined" && CONFIG.licenseProperty ? CONFIG.licenseProperty : "STEL_ORDER_LICENSE_KEY";
+    propSet({
+      [licenseProp]: licenseKey.trim(),
+      STEL_ORDER_UNLOCKED: "true"
+    });
+    return true;
+  }
+
   // Revelamos únicamente el contrato público del Gateway
   return Object.freeze({
     adapters: PROVIDER_ADAPTERS,
@@ -166,6 +195,8 @@ const ProviderGateway = (function() {
     getInstallationOptions,
     getProvider,
     getCredentials: getProviderCredentials,
-    persistCredentials
+    persistCredentials,
+    isProviderUnlocked,
+    unlockProvider
   });
 })();

@@ -18,10 +18,12 @@ const UiText = (function () {
       sync: "🔁 Sincronizar proveedor activo",
       dashboard: "📈 Actualizar Dashboard",
       classifyFlowTypes: "🗂️ Clasificar Tipo de Flujo (Gastos/Ingresos Recurrentes)",
+      unlockStelOrder: "💎 Desbloquear Módulo STEL Order (10€)",
       infoModal: "ℹ️ Información y Ayuda",
       superadmin: "🛡️ Superadmin",
       resetFormats: "🖌️ Restablecer formato de las hojas",
       reset: "🧹 Limpiar datos",
+      migrateData: "📦 Migrar datos desde otro Dashboard",
       uninstall: "🗑️ Desinstalar Dashboard"
     }),
 
@@ -43,9 +45,15 @@ const UiText = (function () {
       installCleanDoneTitle: "✅ Instalación limpia completada",
       installCleanDoneMessage: "El Dashboard está instalado y vacío.\n\nCuando estés listo, ve al menú y usa «Conectar proveedor» para vincular tu ERP y descargar datos.",
 
-      // Credenciales
+      // Credenciales y Licenciamiento
       apiKeyTitle: "🔑 API KEY activa",
       apiKeyPrompt: "Introduce las credenciales de acceso de tu proveedor:",
+      licenseTitle: "🔒 Módulo STEL Order (Serveix)",
+      licenseRequiredPrompt: "La versión gratuita te permite usar el Dashboard con datos manuales o de prueba.\n\nPara sincronizar con las APIs oficiales de STEL Order, adquiere el módulo por solo 10 € (pago único de por vida con actualizaciones):\n👉 Compra tu licencia en: https://www.serveix.me\n\nSi ya tienes tu clave de licencia, escríbela a continuación:",
+      licenseSuccessTitle: "🎉 ¡Módulo Desbloqueado!",
+      licenseSuccessMessage: "Licencia de STEL Order activada de por vida con derecho a actualizaciones. Ya puedes configurar tu API Key.",
+      licenseInvalidTitle: "⚠️ Clave no válida",
+      licenseInvalidMessage: "La clave introducida no es válida. Puedes conseguir tu clave en https://www.serveix.me por 10 €.",
 
       // Seguridad y Autorización
       authorizationTitle: "🔒 CONTRASEÑA",
@@ -79,6 +87,15 @@ const UiText = (function () {
       resetDoneMessage: "El sistema ha vaciado correctamente todos los datos importados.",
       nothingToResetTitle: "ℹ️ Acción no disponible",
       nothingToResetMessage: "El Dashboard todavía no está instalado, por lo que no hay datos que borrar.",
+
+      // Migración entre Dashboards
+      migrateTitle: "📦 Migrar datos desde otro Dashboard",
+      migratePrompt: "Pega el enlace (URL) o ID de tu Dashboard anterior para importar automáticamente tus tablas manuales (Gastos Fijos, Bancos, Equipo, Ajustes):",
+      migrateConfirmTitle: "⚠️ Confirmar Importación",
+      migrateConfirmPrompt: "Se van a importar los datos del Dashboard anterior a este documento.\n\nLas filas de tus hojas operativas serán actualizadas con los valores importados.\n\n¿Deseas continuar?",
+      migrateInvalidUrl: "No se pudo acceder al documento indicado. Comprueba que el enlace sea correcto y que tu cuenta de Google tenga permisos de lectura.",
+      migrateSuccessTitle: "✅ Migración Completada",
+      migrateSuccessMessage: "Se han transferido con éxito tus datos:\n\n{details}\n\nEl Dashboard ha sido recalculado automáticamente.",
 
       // Desinstalación
       uninstallTitle: "🛑 BORRAR TODO: ACCIÓN IRREVERSIBLE",
