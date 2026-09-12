@@ -93,6 +93,7 @@ const Core = (function () {
      */
     getSystemHealth: function () {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const getSysSheet = SystemDefinitions.getSystemSheetByKey;
       const defs = SystemDefinitions.getSystemSheetDefinitions();
       const existingSheets = ss.getSheets().map(s => s.getName());
 
@@ -112,6 +113,22 @@ const Core = (function () {
       const expectedMetrics = (typeof Engine !== "undefined" && Engine.metrics) ? Engine.metrics.map(m => m.id) : [];
       const missingNamedRanges = expectedMetrics.filter(id => !existingNamedRangeNames.includes(id));
 
+      const expectedConfigRanges = [
+        "CFG_FISCAL_MONTH_START",
+        "CFG_TAX_CORPORATE",
+        "CFG_TAX_IVA_PRORATA",
+        "CFG_TAX_IVA_REGIME",
+        "CFG_PENDING_IVA",
+        "CFG_PENDING_CORPORATE_TAX_BASE",
+        "CFG_PENDING_TAX_DEDUCTIONS",
+        "CFG_AVAILABLE_CREDIT",
+        "CFG_MIN_CASH",
+        "CFG_MIN_CASH_PROTECTED",
+        "CFG_ALERT_IVA_THRESHOLD",
+        "CFG_MARGIN_TARGET"
+      ];
+      const missingConfigRanges = expectedConfigRanges.filter(name => !existingNamedRangeNames.includes(name));
+
       const providerId = SystemProperties.get(CONFIG.activeProviderProperty);
       let providerInfo = { id: providerId || "CLEAN", label: "Modo Limpio (Sin ERP)", isUnlocked: true };
       if (providerId && typeof ProviderGateway !== "undefined" && ProviderGateway.adapters[providerId]) {
@@ -124,12 +141,92 @@ const Core = (function () {
         };
       }
 
-      const installMode = SystemProperties.get(CONFIG.installationModeProperty) || "Desconocido";
+      const rawInstallMode = SystemProperties.get(CONFIG.installationModeProperty) || "CLEAN";
+      let installModeLabel = "Modo Limpio (Plantilla Autónoma)";
+      if (rawInstallMode === "PROVIDER") installModeLabel = `Conector ERP (${providerInfo.label})`;
+      else if (rawInstallMode === "SAMPLE") installModeLabel = "Demostración (Datos de ejemplo)";
+
+      // Volúmenes de datos en hojas principales (sin sobrecarga I/O, usando getLastRow)
+      const dataVolume = {
+        sales: 0,
+        purchases: 0,
+        fixed_expenses: 0,
+        recurring_income: 0,
+        banks: 0
+      };
+      [
+        { key: "sales", defKey: "sales" },
+        { key: "purchases", defKey: "purchases" },
+        { key: "fixed_expenses", defKey: "fixed_expenses" },
+        { key: "recurring_income", defKey: "recurring_income" },
+        { key: "banks", defKey: "banks" }
+      ].forEach(item => {
+        const def = getSysSheet(item.defKey);
+        if (def) {
+          const sh = ss.getSheetByName(def.name);
+          if (sh) {
+            dataVolume[item.key] = Math.max(0, sh.getLastRow() - 1);
+          }
+        }
+      });
+
+      // Última sincronización desde la hoja de Registro (si existe)
+      let lastSync = null;
+      const logDef = getSysSheet("log");
+      if (logDef) {
+        const logSheet = ss.getSheetByName(logDef.name);
+        if (logSheet && logSheet.getLastRow() >= 2) {
+          const lRow = logSheet.getLastRow();
+          const scanCount = Math.min(lRow - 1, 50);
+          const lRows = logSheet.getRange(lRow - scanCount + 1, 1, scanCount, 6).getValues();
+          for (let i = lRows.length - 1; i >= 0; i--) {
+            const [ts, res, act, , , det] = lRows[i];
+            if (res === "OK" && typeof act === "string" && act.startsWith("Sincronización")) {
+              const dateStr = ts instanceof Date
+                ? Utilities.formatDate(ts, Session.getScriptTimeZone() || "Europe/Madrid", "dd/MM/yyyy HH:mm")
+                : String(ts);
+              const userMatch = String(det || "").match(/\|\s*User:\s*([^|\]\r\n]+)/);
+              lastSync = {
+                date: dateStr,
+                action: act,
+                user: userMatch ? userMatch[1].trim() : "Sistema"
+              };
+              break;
+            }
+          }
+        }
+      }
+
+      // Ajustes clave declarados
+      let settings = null;
+      if (typeof SettingsReader !== "undefined") {
+        try {
+          settings = SettingsReader.getAll();
+        } catch (e) {
+          // Si la hoja Ajustes no está o está vacía
+        }
+      }
+
+      // Verificación de protección de Cálculos
+      let isEngineProtected = false;
+      const engineDef = getSysSheet("engine");
+      if (engineDef) {
+        const engineSheet = ss.getSheetByName(engineDef.name);
+        if (engineSheet) {
+          try {
+            const prots = engineSheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
+            isEngineProtected = prots && prots.length > 0;
+          } catch (e) {
+            // Entorno sin permisos de protección
+          }
+        }
+      }
 
       return {
         installed: Core.isSystemInstalled(),
         corrupted: Core.isSystemCorrupted(),
-        installMode,
+        installMode: rawInstallMode,
+        installModeLabel,
         sheets: {
           total: defs.length,
           present: presentSheets.length,
@@ -137,8 +234,14 @@ const Core = (function () {
         },
         engine: {
           totalMetrics: expectedMetrics.length,
-          missingRanges: missingNamedRanges
+          missingRanges: missingNamedRanges,
+          totalConfigRanges: expectedConfigRanges.length,
+          missingConfigRanges: missingConfigRanges,
+          isProtected: isEngineProtected
         },
+        dataVolume,
+        settings,
+        lastSync,
         provider: providerInfo,
         version: CONFIG.version
       };
