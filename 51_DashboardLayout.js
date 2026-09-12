@@ -33,43 +33,59 @@ const DashboardLayout = (function () {
     // SECCIÓN 1: LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)
     // ==========================================================================
     Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)", height: 1 }),
+    // Fila A: Tira de 5 KPIs estándar (4x3 cada uno, separados por 1 celda -> 24 columnas útiles)
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "SALDO_BANCARIO", width: 4, height: 3, note: "Suma de los saldos de las cuentas bancarias activas. Base bruta de tesorería." }),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "CAJA_DISPONIBLE", width: 4, height: 3, dangerThresholdKey: "min_cash_protected", thresholdKey: "min_cash", note: "Tesorería real menos la reserva estimada para IVA, retenciones e Impuesto de Sociedades." }),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "RUNWAY_MESES", width: 4, height: 3, dangerThresholdValue: 0, thresholdKey: "security_reserve_months", note: "Meses que la caja disponible cubre al ritmo de consumo mensual promedio." }),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "COBERTURA_DEUDAS", width: 4, height: 3, dangerThresholdValue: 0.75, thresholdValue: 1, note: "Tesorería más cobros pendientes dividido entre pagos pendientes (Test ácido)." }),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "IMPUESTOS_PENDIENTES", width: 4, height: 3, invertColorLogic: true, thresholdKey: "alert_iva_threshold", note: "Reserva fiscal estimada acumulada (IVA neto + Retenciones IRPF + Sociedades). Pasivo no disponible." }),
+
+    // Fila B: Bloque comparativo estándar (8x5)
     Object.freeze({
       type: WIDGET_TYPES.KPI_COMPARE, metricId: "POSICION_NETA", width: 8, height: 5, thresholdValue: 0,
+      title: "PROYECCIÓN DE TESORERÍA",
       components: [
         { metricId: "SALDO_BANCARIO", label: "Saldo Real Tesorería" },
         { metricId: "SALDO_TRAS_PENDIENTES", label: "Saldo Tras Pendientes" }
       ],
       note: "Impacto neto de cobrar y pagar todos los documentos pendientes. Positivo = posición a favor; negativo = obligaciones netas."
     }),
-    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "CAJA_DISPONIBLE", width: 4, height: 5, dangerThresholdKey: "min_cash_protected", thresholdKey: "min_cash", note: "Tesorería real menos la reserva estimada para IVA, retenciones e Impuesto de Sociedades." }),
-    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "RUNWAY_MESES", width: 4, height: 5, dangerThresholdValue: 0, thresholdKey: "security_reserve_months", note: "Meses que la caja disponible cubre al ritmo de consumo mensual promedio." }),
-    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "COBERTURA_DEUDAS", width: 4, height: 5, dangerThresholdValue: 0.75, thresholdValue: 1, note: "Tesorería más cobros pendientes dividido entre pagos pendientes (Test ácido)." }),
-    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "IMPUESTOS_PENDIENTES", width: 4, height: 5, invertColorLogic: true, thresholdKey: "alert_iva_threshold", note: "Reserva fiscal estimada acumulada (IVA neto + Retenciones IRPF + Sociedades). Pasivo no disponible." }),
+    Object.freeze({
+      type: WIDGET_TYPES.KPI_COMPARE, metricId: "POSICION_NETA", width: 8, height: 5, thresholdValue: 0,
+      title: "POSICIÓN COMERCIAL NETA",
+      components: [
+        { metricId: "PENDIENTE_COBRO", label: "Cobros Pendientes" },
+        { metricId: "PENDIENTE_PAGO", label: "Pagos Pendientes" }
+      ],
+      note: "Diferencial de circulante: cobros pendientes de clientes menos pagos pendientes a proveedores."
+    }),
 
     // ==========================================================================
     // SECCIÓN 2: PULSO DEL MES · DEVENGO VS CAJA Y RENTABILIDAD
     // ==========================================================================
     Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "PULSO DEL MES · DEVENGO VS CAJA Y RENTABILIDAD", height: 1 }),
-    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "VENTAS_NETAS", width: 6, height: 3, thresholdValue: 0, note: "Ingresos netos acumulados de ventas y abonos facturados." }),
-    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "RESULTADO_OPERATIVO", width: 6, height: 3, thresholdValue: 0, note: "EBITDA: Resultado económico antes de financiación e impuestos (Criterio de devengo)." }),
-    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FLUJO_CAJA_MES", width: 6, height: 3, thresholdValue: 0, note: "Cobros menos pagos reales del mes en curso (Criterio de caja puro)." }),
-    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "CONVERSION_CAJA_MES", width: 6, height: 3, dangerThresholdValue: 0.5, thresholdValue: 0.9, note: "Ratio de conversión de beneficio a caja (Flujo de Caja / EBITDA). Evalúa la calidad de cobro." }),
+    // Fila única: 5 KPIs estándar (4x3 cada uno -> 24 columnas útiles)
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "VENTAS_NETAS", width: 4, height: 3, thresholdValue: 0, note: "Ingresos netos acumulados de ventas y abonos facturados." }),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "RESULTADO_OPERATIVO", width: 4, height: 3, thresholdValue: 0, note: "EBITDA: Resultado económico antes de financiación e impuestos (Criterio de devengo)." }),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "MARGEN_OPERATIVO", width: 4, height: 3, thresholdValue: 0.15, dangerThresholdValue: 0.05, note: "Margen operativo (EBITDA / Ventas Netas). Eficiencia de beneficio puro por euro facturado." }),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "FLUJO_CAJA_MES", width: 4, height: 3, thresholdValue: 0, note: "Cobros menos pagos reales del mes en curso (Criterio de caja puro)." }),
+    Object.freeze({ type: WIDGET_TYPES.KPI_CARD, metricId: "CONVERSION_CAJA_MES", width: 4, height: 3, dangerThresholdValue: 0.5, thresholdValue: 0.9, note: "Ratio de conversión de beneficio a caja (Flujo de Caja / EBITDA). Evalúa la calidad de cobro." }),
 
     // ==========================================================================
     // SECCIÓN 3: ACCIÓN INMEDIATA Y CALENDARIO FISCAL AEAT
     // ==========================================================================
     Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "ACCIÓN INMEDIATA Y CALENDARIO FISCAL AEAT", height: 1 }),
-    // Fila A: Top Morosos (12 cols) + Top Próximos Pagos (12 cols)
-    Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Clientes Morosos", sourceSheetKey: "sales", mode: "overdue", width: 12, height: 7, columns: [2, 3, 3, 4], rightDivider: true }),
-    Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Próximos Pagos", sourceSheetKey: "purchases", mode: "upcoming", width: 12, height: 7, columns: [2, 3, 3, 4] }),
+    // Fila A: Top Morosos (11 cols) + Top Próximos Pagos (11 cols) -> 11 + 1 gap + 11 = 23 cols
+    Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Clientes Morosos", sourceSheetKey: "sales", mode: "overdue", width: 11, height: 7, columns: [2, 3, 3, 3], rightDivider: true }),
+    Object.freeze({ type: WIDGET_TYPES.DATA_LIST, title: "Top 5 Próximos Pagos", sourceSheetKey: "purchases", mode: "upcoming", width: 11, height: 7, columns: [2, 3, 3, 3] }),
 
-    // Fila B: Previsión Próximos Cobros (12 cols) + Calendario Fiscal AEAT & Reservas (12 cols)
+    // Fila B: Previsión Próximos Cobros (11 cols) + Calendario Fiscal AEAT & Reservas (11 cols)
     Object.freeze({
       type: WIDGET_TYPES.PAYMENT_FORECAST,
       title: "Previsión de Cobros · Próximos 5 Ingresos",
       sourceSheetKeys: ["sales", "refunds"],
-      width: 12, height: 8,
-      columns: [3, 2, 4, 3],
+      width: 11, height: 7,
+      columns: [3, 2, 3, 3],
       headers: ["Vencimiento", "Recibos", "Clientes", "Importe del Día"],
       columnTypes: ["date", "number", null, "currency"],
       rightDivider: true
@@ -77,7 +93,7 @@ const DashboardLayout = (function () {
     Object.freeze({
       type: WIDGET_TYPES.METRIC_LIST,
       title: "CALENDARIO FISCAL AEAT & RESERVAS",
-      width: 12, height: 8, labelColumns: 8,
+      width: 11, height: 8, labelColumns: 7,
       rows: [
         { metricId: "DIAS_HASTA_CIERRE_TRIMESTRE", label: "Días hasta liquidación trimestral", note: "Días restantes para el próximo plazo legal ante la AEAT (20 abr, 20 jul, 20 oct, 30 ene)." },
         { metricId: "IVA_NETO", label: "Modelo 303 · IVA Neto Estimado", note: "IVA repercutido menos soportado corregido por prorrata de deducción." },
@@ -96,7 +112,7 @@ const DashboardLayout = (function () {
     Object.freeze({
       type: WIDGET_TYPES.METRIC_LIST,
       title: "DESGLOSE DE PAGOS EN EFECTIVO POR NATURALEZA",
-      width: 12, height: 7, labelColumns: 8, rightDivider: true,
+      width: 11, height: 7, labelColumns: 7, rightDivider: true,
       rows: [
         { metricId: "COSTE_DIRECTO_SALIDAS_MES", label: "( – ) Costes Directos / COGS (Mes)", note: "Compras y consumibles directamente asociados a la venta o servicio." },
         { metricId: "GASTOS_FUNCIONAMIENTO_SALIDAS_MES", label: "( – ) Gastos de Funcionamiento / OPEX (Mes)", note: "Alquiler, seguros, gestoría, suscripciones tecnológicas, suministros y servicios exteriores." },
@@ -109,7 +125,7 @@ const DashboardLayout = (function () {
     Object.freeze({
       type: WIDGET_TYPES.METRIC_LIST,
       title: "FLUJOS POR ACTIVIDAD Y CIRCULANTE",
-      width: 12, height: 7, labelColumns: 8,
+      width: 11, height: 7, labelColumns: 7,
       rows: [
         { metricId: "FCO", label: "Flujo de Caja Operativo (FCO)", note: "Efectivo generado por la actividad económica principal." },
         { metricId: "FCI", label: "Flujo de Caja de Inversión (FCI)", note: "Movimientos derivados de adquisición o venta de activos e inversiones." },
@@ -155,8 +171,8 @@ const DashboardLayout = (function () {
     startRow: 2,       // Empezamos en la fila 2 (margen superior visual)
     startCol: 2,       // Empezamos en la Columna B (margen izquierdo)
     maxGridWidth: 24,  // Ancho útil = columnas totales (26) menos los 2 márgenes laterales
-    gapX: 0,           // Sin columnas vacías intermedias (las tarjetas tienen bordes propios y suman 24)
-    gapY: 1            // 1 fila de separación vertical
+    gapX: 1,           // 1 celda de separación horizontal entre widgets de la misma fila
+    gapY: 1            // 1 celda de separación vertical entre filas de widgets
   });
 
   /**
