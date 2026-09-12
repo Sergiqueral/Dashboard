@@ -11,7 +11,7 @@ const UiText = (function () {
     /** Textos para los menús desplegables superiores de Google Sheets. */
     menu: Object.freeze({
       mainLabel: "📊 Panel financiero",
-      install: "🚀 Instalar dashboard",
+      install: "🚀 Instalar por primera vez",
       repairInstall: "🛠️ Reparar / Reinstalar Sistema",
       connectProvider: "🔌 Conectar proveedor",
       sync: "🔁 Sincronizar datos",
@@ -51,9 +51,26 @@ const UiText = (function () {
       // Selección del modo de instalación
       installModeTitle: "🚀 Modo de instalación",
       installModePrompt: "Elige el modo de instalación escribiendo su número. Las opciones disponibles se detectan automáticamente:",
+      installModeCleanLabel: "Instalación limpia",
+      installModeCleanDesc: "Sin datos ni proveedor. Lo configurarás tú más adelante.",
+      installModeDemoLabel: "Datos de ejemplo",
+      installModeDemoDesc: "Crea una empresa demo para probar el sistema.",
+      installModeStelLabel: "Conectar STEL Order (Módulo oficial)",
+      installModeStelDesc: "Sincroniza tus facturas y cobros reales en tiempo real. Requiere licencia en https://www.serveix.me",
+      installModeStelBanner: "💡 ¿Utilizas STEL Order en tu empresa?\nExiste un conector oficial desarrollado por SERVEIX para sincronizar tus ventas, compras y tesorería automáticamente.\n👉 Adquiere tu licencia en: https://www.serveix.me\n(Escribe 3 para activar tu clave ahora o adquiérela en la web).",
       installModeInvalid: "Opción no válida. Se ha cancelado la instalación.",
       installCleanDoneTitle: "✅ Instalación limpia completada",
-      installCleanDoneMessage: "El Dashboard está instalado y vacío.\n\nCuando estés listo, ve al menú y usa «Conectar proveedor» para vincular tu ERP y descargar datos.",
+      installCleanDoneMessage: "El Dashboard está instalado y vacío.\n\n💡 ¿Utilizas STEL Order? Sincroniza tus facturas y cobros reales adquiriendo tu conector oficial en https://www.serveix.me y actívalo desde el menú «💎 Conectar Módulo STEL Order».",
+
+      // Instalación y entrega de módulos externos (STEL Order)
+      installModuleTitle: "💎 Conectar Módulo STEL Order",
+      installModulePrompt: "Para sincronizar con STEL Order en tiempo real se requiere el conector oficial de SERVEIX (Licencia comercial de por vida con actualizaciones por 10 €).\n\n👉 Compra tu licencia en: https://www.serveix.me\n\nSi ya dispones de tu clave de licencia (ej. STEL-XXXX-XXXX-XXXX), escríbela a continuación:",
+      installModuleSuccess: "🎉 ¡Módulo STEL Order descargado e instalado con éxito en este Dashboard!",
+      installModuleConfigureApiKeyPrompt: "¿Deseas configurar tu API Key ahora para sincronizar tus transacciones?",
+      installModuleFailed: "No se pudo activar el conector:\n\n{error}\n\n👉 Puedes obtener o revisar tu licencia en: https://www.serveix.me",
+      installModuleConnecting: "Validando licencia y descargando conector oficial...",
+      installModuleHelpTitle: "💡 Adquirir Módulo STEL Order",
+      installModuleHelpMessage: "Puedes adquirir tu licencia oficial en cualquier momento en https://www.serveix.me.\n\nUna vez la recibas por correo electrónico, pulsa en el menú «💎 Conectar Módulo STEL Order» para activarla al instante.",
 
       // Credenciales y Licenciamiento
       apiKeyTitle: "🔑 API KEY activa",

@@ -166,23 +166,46 @@ const UiActions = (function () {
     const ui = getSafeUi();
     if (!ui) return null;
 
+    const hasStel = typeof ProviderGateway !== "undefined" && ProviderGateway.hasProvider("STEL_ORDER");
+
     const modes = [{
       mode: "CLEAN",
-      label: "Instalación limpia",
-      description: "Sin datos ni proveedor. Lo configurarás tú más adelante."
+      label: UiText.dialogs.installModeCleanLabel || "Instalación limpia",
+      description: UiText.dialogs.installModeCleanDesc || "Sin datos ni proveedor. Lo configurarás tú más adelante."
     }].concat(ProviderGateway.getInstallationOptions());
+
     const menuText = modes
       .map((option, index) => `${index + 1}. ${option.label}: ${option.description}`)
       .join("\n\n");
 
+    let promptMessage = `${UiText.dialogs.installModePrompt}\n\n${menuText}`;
+
+    // Si el conector oficial de STEL Order aún no está integrado, guiamos al usuario hacia el embudo de venta
+    if (!hasStel) {
+      const optionNum = modes.length + 1;
+      const stelOption = `${optionNum}. ${UiText.dialogs.installModeStelLabel || "Conectar STEL Order (Módulo oficial)"}: ${UiText.dialogs.installModeStelDesc || "Sincroniza tus facturas y cobros reales en tiempo real. Requiere licencia en https://www.serveix.me"}`;
+      promptMessage += `\n\n${stelOption}\n\n──────────────────────────────────────\n${UiText.dialogs.installModeStelBanner || "💡 ¿Utilizas STEL Order en tu empresa?\nExiste un conector oficial desarrollado por SERVEIX para sincronizar tus ventas, compras y tesorería automáticamente.\n👉 Adquiere tu licencia en: https://www.serveix.me\n(Escribe 3 para activar tu clave ahora o adquiérela en la web)."}`;
+    }
+
     const response = askText(
       UiText.dialogs.installModeTitle,
-      `${UiText.dialogs.installModePrompt}\n\n${menuText}`
+      promptMessage
     );
     if (!response || response.getSelectedButton() !== ui.Button.OK) return null;
 
+    const rawInput = response.getResponseText().trim();
+
+    // Atajo para conectar STEL Order directamente
+    if (!hasStel && (rawInput === String(modes.length + 1) || rawInput.toUpperCase() === "STEL" || rawInput.toUpperCase() === "STEL ORDER")) {
+      const installed = installExternalModule();
+      if (installed) {
+        return "PROVIDER:STEL_ORDER";
+      }
+      return selectInstallMode();
+    }
+
     const selectedOption = modes.find((option, index) =>
-      response.getResponseText().trim() === String(index + 1)
+      rawInput === String(index + 1)
     );
     const chosenMode = selectedOption && selectedOption.mode;
 
@@ -582,13 +605,16 @@ const UiActions = (function () {
 
     const keyResp = askText(
       UiText.dialogs.installModuleTitle || "💎 Conectar Módulo STEL Order",
-      UiText.dialogs.installModulePrompt || "Introduce tu clave de licencia oficial de SERVEIX (ej. STEL-XXXX-XXXX-XXXX):"
+      UiText.dialogs.installModulePrompt || "Para sincronizar con STEL Order en tiempo real se requiere el conector oficial de SERVEIX (Licencia comercial de por vida con actualizaciones por 10 €).\n\n👉 Compra tu licencia en: https://www.serveix.me\n\nSi ya dispones de tu clave de licencia (ej. STEL-XXXX-XXXX-XXXX), escríbela a continuación:"
     );
     if (!keyResp || keyResp.getSelectedButton() !== ui.Button.OK) return false;
 
     const licenseKey = keyResp.getResponseText().trim().toUpperCase();
     if (!licenseKey) {
-      showInfo("Licencia Requerida", "Debes introducir una clave de licencia válida para continuar.");
+      showInfo(
+        UiText.dialogs.installModuleHelpTitle || "💡 Adquirir Módulo STEL Order",
+        UiText.dialogs.installModuleHelpMessage || "Puedes adquirir tu licencia oficial en cualquier momento en https://www.serveix.me.\n\nUna vez la recibas por correo electrónico, pulsa en el menú «💎 Conectar Módulo STEL Order» para activarla al instante."
+      );
       return false;
     }
 
@@ -668,15 +694,23 @@ const UiActions = (function () {
         MenuBuilder.triggerMenuRebuild();
       }
 
-      // Notificar al usuario y ofrecer configurar la API Key inmediatamente
-      const configNow = confirm(
-        UiText.dialogs.installModuleTitle || "💎 STEL Order Activado",
-        (UiText.dialogs.installModuleSuccess || "🎉 ¡Módulo STEL Order descargado e instalado con éxito en este Dashboard!\n\n") +
-        (UiText.dialogs.installModuleConfigureApiKeyPrompt || "¿Deseas configurar tu API Key ahora para sincronizar tus transacciones?")
-      );
+      // Notificar al usuario y ofrecer configurar la API Key si el sistema ya estaba instalado
+      if (typeof Core !== "undefined" && Core.isSystemInstalled && Core.isSystemInstalled()) {
+        const configNow = confirm(
+          UiText.dialogs.installModuleTitle || "💎 STEL Order Activado",
+          (UiText.dialogs.installModuleSuccess || "🎉 ¡Módulo STEL Order descargado e instalado con éxito en este Dashboard!\n\n") +
+          (UiText.dialogs.installModuleConfigureApiKeyPrompt || "¿Deseas configurar tu API Key ahora para sincronizar tus transacciones?")
+        );
 
-      if (configNow) {
-        configureApiKey();
+        if (configNow) {
+          configureApiKey();
+        }
+      } else {
+        showInfo(
+          UiText.dialogs.installModuleTitle || "💎 STEL Order Activado",
+          (UiText.dialogs.installModuleSuccess || "🎉 ¡Módulo STEL Order descargado e instalado con éxito en este Dashboard!\n\n") +
+          "El sistema continuará ahora con la instalación y configuración de tu cuenta."
+        );
       }
 
       return true;
