@@ -514,38 +514,109 @@ const UiActions = (function () {
     if (!ui) return false;
 
     const health = Core.getSystemHealth();
+    const isOk = health.installed && !health.corrupted;
+
+    const formatMoney = val => {
+      if (typeof val !== "number") return String(val || "0 €");
+      return Math.round(val).toLocaleString("es-ES") + " €";
+    };
 
     const lines = [
-      "========================================",
-      `ESTADO GENERAL: ${health.installed ? "✅ INSTALADO Y OPERATIVO" : (health.corrupted ? "⚠️ DAÑADO / INCOMPLETO" : "❌ NO INSTALADO")}`,
-      `Versión del Sistema: v${health.version}`,
-      `Modo de Instalación: ${health.installMode}`,
-      "========================================",
+      "==================================================",
+      "          🔍 DIAGNÓSTICO DE SALUD DEL SISTEMA",
+      "==================================================",
+      `ESTADO GENERAL: ${isOk ? "✅ INSTALADO Y OPERATIVO" : (health.corrupted ? "⚠️ DAÑADO / INCOMPLETO" : "❌ NO INSTALADO")}`,
+      `• Versión del Sistema: v${health.version}`,
+      `• Modo de Instalación: ${health.installModeLabel}`,
+      "--------------------------------------------------",
       "",
-      `📁 HOJAS DEL SISTEMA: ${health.sheets.present}/${health.sheets.total} presentes`,
+      `📁 HOJAS DEL SISTEMA: ${health.sheets.present}/${health.sheets.total} presentes`
     ];
 
     if (health.sheets.missing.length > 0) {
       lines.push(`⚠️ Faltan ${health.sheets.missing.length} hojas: ${health.sheets.missing.join(", ")}`);
-      lines.push("👉 Sugerencia: Ejecuta «Reparar estructura» en el menú de Mantenimiento.");
+      lines.push("👉 Acción recomendada: Ejecuta «Reparar hojas, fórmulas y rangos».");
     } else {
-      lines.push("✅ Todas las hojas requeridas existen.");
+      lines.push("✅ Todas las hojas requeridas existen y están correctamente estructuradas.");
     }
 
     lines.push("");
-    lines.push(`🧮 MOTOR FINANCIERO: ${health.engine.totalMetrics - health.engine.missingRanges.length}/${health.engine.totalMetrics} rangos enlazados`);
-    if (health.engine.missingRanges.length > 0) {
-      lines.push(`⚠️ Rangos pendientes: ${health.engine.missingRanges.slice(0, 5).join(", ")}${health.engine.missingRanges.length > 5 ? "..." : ""}`);
-    } else {
-      lines.push("✅ Fórmulas del motor y rangos con nombre sincronizados.");
+    lines.push("🧮 MOTOR FINANCIERO Y FÓRMULAS");
+    const metricsLinked = health.engine.totalMetrics - health.engine.missingRanges.length;
+    lines.push(`• Métricas del Motor: ${metricsLinked}/${health.engine.totalMetrics} rangos enlazados ${health.engine.missingRanges.length === 0 ? "✅" : "⚠️"}`);
+
+    if (health.engine.totalConfigRanges) {
+      const cfgLinked = health.engine.totalConfigRanges - health.engine.missingConfigRanges.length;
+      lines.push(`• Parámetros de Ajustes: ${cfgLinked}/${health.engine.totalConfigRanges} rangos CFG vinculados ${health.engine.missingConfigRanges.length === 0 ? "✅" : "⚠️"}`);
+    }
+    lines.push(`• Protección de Cálculos: ${health.engine.isProtected ? "🔒 Activa (Protegida contra edición)" : "🔓 Desbloqueada"}`);
+
+    if (health.settings) {
+      lines.push("");
+      lines.push("🏢 AJUSTES DE EMPRESA Y FISCALIDAD");
+      const s = health.settings;
+      const compName = s.company_name || "[Sin configurar]";
+      const compNif = s.company_cif || "[Sin configurar]";
+      lines.push(`• Empresa: ${compName} (NIF: ${compNif})`);
+      lines.push(`• Ejercicio Fiscal: Inicio en ${s.fiscal_month_start || "Enero"} · Tipo: ${s.company_type || "S.L."}`);
+
+      const ivaPct = s.tax_iva != null ? Math.round(s.tax_iva * 100) + "%" : "21%";
+      const irpfPct = s.tax_irpf != null ? Math.round(s.tax_irpf * 100) + "%" : "15%";
+      const isPct = s.tax_corporate != null ? Math.round(s.tax_corporate * 100) + "%" : "25%";
+      lines.push(`• Fiscalidad: IVA ${ivaPct} (${s.tax_iva_regime || "General"}) · IRPF ${irpfPct} · IS ${isPct}`);
+
+      lines.push(`• Tesorería: Colchón ${formatMoney(s.min_cash)} · Intocable ${formatMoney(s.min_cash_protected)} · Nóminas día ${s.payroll_day || 28}`);
+      lines.push(`• Dashboard: ${s.dashboard_columns || 26} columnas · Moneda ${s.currency_symbol || "EUR (€)"}`);
+    }
+
+    if (health.dataVolume) {
+      lines.push("");
+      lines.push("📊 VOLUMEN DE REGISTROS EN EL LIBRO");
+      lines.push(`• Facturas de Venta: ${health.dataVolume.sales} registros`);
+      lines.push(`• Facturas y Gastos de Compra: ${health.dataVolume.purchases} registros`);
+      lines.push(`• Gastos Fijos programados: ${health.dataVolume.fixed_expenses} conceptos`);
+      lines.push(`• Ingresos Recurrentes: ${health.dataVolume.recurring_income} conceptos`);
+      lines.push(`• Cuentas Bancarias operativas: ${health.dataVolume.banks} cuentas`);
     }
 
     lines.push("");
-    lines.push(`🔌 PROVEEDOR DE DATOS: ${health.provider.label}`);
-    if (health.provider.credentials) {
-      lines.push(`• API Key: ${health.provider.credentials.maskedKey}`);
+    lines.push("🔌 PROVEEDOR Y ORIGEN DE DATOS");
+    if (health.provider.id === "CLEAN" || !health.provider.id) {
+      lines.push("• Modo actual: Modo Limpio (Plantilla Autónoma sin ERP)");
+      lines.push("• Flujo de trabajo: Carga manual y gestión financiera directa en Sheets.");
+      lines.push("• Conector STEL Order: Disponible (Conectable en cualquier momento desde el menú).");
+    } else {
+      lines.push(`• Conector Activo: ${health.provider.label}`);
+      lines.push(`• Licencia: ${health.provider.isUnlocked ? "✅ Licencia Activa y Desbloqueada" : "🔒 Modo Demo / Bloqueado"}`);
+      if (health.provider.credentials) {
+        lines.push(`• API Key: ${health.provider.credentials.maskedKey}`);
+      }
+      if (health.lastSync) {
+        lines.push(`• Última Sincronización: ${health.lastSync.date} (${health.lastSync.user})`);
+      } else {
+        lines.push("• Última Sincronización: Sin sincronizaciones exitosas registradas.");
+      }
     }
-    lines.push("• Estado: Conector STEL Order habilitado");
+
+    lines.push("");
+    lines.push("💡 RECOMENDACIONES:");
+    const recommendations = [];
+    if (health.sheets.missing.length > 0 || health.engine.missingRanges.length > 0) {
+      recommendations.push("• Ejecuta «Reparar hojas, fórmulas y rangos» para restaurar la coherencia del libro.");
+    }
+    if (health.settings && (!health.settings.company_cif || health.settings.company_cif === "B00000000")) {
+      recommendations.push("• Introduce el NIF y Razón Social de tu empresa en la hoja «Ajustes».");
+    }
+    if (health.dataVolume && health.dataVolume.banks === 0) {
+      recommendations.push("• Añade tus cuentas bancarias y saldos en la hoja «Bancos».");
+    }
+    if (health.provider.id === "CLEAN" && health.dataVolume && (health.dataVolume.sales === 0 && health.dataVolume.purchases === 0)) {
+      recommendations.push("• Comienza registrando facturas en «Ventas» o conecta STEL Order para sincronizar.");
+    }
+    if (recommendations.length === 0) {
+      recommendations.push("✨ Todo en orden. El sistema está calibrado y funcionando a pleno rendimiento.");
+    }
+    lines.push(recommendations.join("\n"));
 
     showInfo(UiText.dialogs.diagnosticTitle, lines.join("\n"));
     return true;
