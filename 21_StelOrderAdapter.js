@@ -6,7 +6,7 @@
  * Ninguna lógica de red, paginación, metadatos comerciales o cruce de datos sale de este archivo.
  */
 
-const StelOrderProvider = (function () {
+var StelOrderProvider = (function () {
   const SETTINGS = Object.freeze({
     // Paginación: 500 es el máximo real admitido por la API de Stel Order
     // (confirmado en su OpenAPI: "limited to 100 items per request by default
@@ -368,3 +368,7 @@ const StelOrderProvider = (function () {
     fetchData: fetchData
   });
 })();
+
+if (typeof globalThis !== "undefined") {
+  globalThis.StelOrderProvider = StelOrderProvider;
+}
