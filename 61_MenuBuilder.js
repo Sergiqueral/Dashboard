@@ -92,6 +92,19 @@ const MenuBuilder = (function () {
         Object.freeze({ textKey: "migrateData", handler: "uiMigrateData" }),
         Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem" })
       ])
+    }),
+
+    // ========================================================================
+    // MENÚ MAESTRO DE CONTROL SERVEIX (Modular: solo activo si existe LicenseServer)
+    // ========================================================================
+    Object.freeze({
+      type: "submenu",
+      textKey: "serveixAdmin",
+      condition: () => typeof LicenseServer !== "undefined",
+      items: Object.freeze([
+        Object.freeze({ textKey: "issueLicense", handler: "uiAdminIssueLicense" }),
+        Object.freeze({ textKey: "openLicenses", handler: "uiAdminOpenLicensesSheet" })
+      ])
     })
   ]);
 

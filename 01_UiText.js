@@ -24,7 +24,10 @@ const UiText = (function () {
       resetFormats: "🖌️ Restablecer formato de las hojas",
       reset: "🧹 Limpiar datos",
       migrateData: "📦 Migrar datos desde otro Dashboard",
-      uninstall: "🗑️ Desinstalar Dashboard"
+      uninstall: "🗑️ Desinstalar Dashboard",
+      serveixAdmin: "🔐 Serveix Control",
+      issueLicense: "🔑 Emitir Clave de Licencia",
+      openLicenses: "📋 Ver Base de Licencias"
     }),
 
     /** Textos para ventanas emergentes, confirmaciones y avisos. */

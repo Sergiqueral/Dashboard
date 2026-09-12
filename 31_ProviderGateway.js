@@ -165,6 +165,9 @@ const ProviderGateway = (function () {
    */
   function isProviderUnlocked(providerId) {
     if (providerId !== "STEL_ORDER") return true;
+    if (typeof LicenseClient !== "undefined" && typeof LicenseClient.isUnlocked === "function") {
+      return LicenseClient.isUnlocked();
+    }
     const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
     const licenseProp = typeof CONFIG !== "undefined" && CONFIG.licenseProperty ? CONFIG.licenseProperty : "STEL_ORDER_LICENSE_KEY";
     const key = propGet(licenseProp);
@@ -173,9 +176,13 @@ const ProviderGateway = (function () {
   }
 
   /**
-   * Registra y desbloquea la licencia del Módulo STEL Order.
+   * Registra y desbloquea la licencia del Módulo STEL Order delegando en LicenseClient.
    */
   function unlockProvider(providerId, licenseKey) {
+    if (providerId === "STEL_ORDER" && typeof LicenseClient !== "undefined" && typeof LicenseClient.activate === "function") {
+      const result = LicenseClient.activate(licenseKey);
+      return result.success;
+    }
     if (!licenseKey || typeof licenseKey !== "string" || licenseKey.trim().length < 4) {
       return false;
     }

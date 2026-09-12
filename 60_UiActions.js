@@ -137,9 +137,22 @@ const UiActions = (function () {
     if (!response || response.getSelectedButton() !== ui.Button.OK) return false;
 
     const key = response.getResponseText().trim();
-    if (key && ProviderGateway.unlockProvider("STEL_ORDER", key)) {
-      showInfo(UiText.dialogs.licenseSuccessTitle, UiText.dialogs.licenseSuccessMessage);
-      return true;
+    if (key) {
+      if (typeof LicenseClient !== "undefined" && typeof LicenseClient.activate === "function") {
+        const result = LicenseClient.activate(key);
+        if (result.success) {
+          triggerMenuRebuild();
+          showInfo(UiText.dialogs.licenseSuccessTitle, result.message || UiText.dialogs.licenseSuccessMessage);
+          return true;
+        } else {
+          showInfo(UiText.dialogs.licenseInvalidTitle, result.message || UiText.dialogs.licenseInvalidMessage);
+          return false;
+        }
+      } else if (ProviderGateway.unlockProvider("STEL_ORDER", key)) {
+        triggerMenuRebuild();
+        showInfo(UiText.dialogs.licenseSuccessTitle, UiText.dialogs.licenseSuccessMessage);
+        return true;
+      }
     }
 
     showInfo(UiText.dialogs.licenseInvalidTitle, UiText.dialogs.licenseInvalidMessage);
