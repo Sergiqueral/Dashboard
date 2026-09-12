@@ -389,7 +389,7 @@ const UiActions = (function () {
     });
   }
 
-  /** Rellena por palabras clave el Tipo de Flujo de las filas en blanco de Gastos/Ingresos Recurentes. */
+  /** Rellena por palabras clave el Tipo de Flujo de las filas en blanco de Gastos/Ingresos Recurrentes. */
   function classifyFlowTypes() {
     if (!Core.isSystemInstalled()) {
       showInfo(UiText.dialogs.nothingToResetTitle, UiText.dialogs.nothingToResetMessage);
@@ -455,7 +455,7 @@ const UiActions = (function () {
 
       const targetSheets = [
         "Gastos Fijos",
-        "Ingresos Recurentes",
+        "Ingresos Recurrentes",
         "Bancos",
         "Equipo",
         "Ajustes de Saldo",
