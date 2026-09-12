@@ -289,7 +289,11 @@ const Core = (function () {
             "pending_iva",
             "pending_corporate_tax_base",
             "pending_tax_deductions",
-            "available_credit"
+            "available_credit",
+            "min_cash",
+            "min_cash_protected",
+            "alert_iva_threshold",
+            "margin_target"
           ].forEach(settingId => {
             const rowIndex = SettingsLayout.findIndex(setting => setting.id === settingId);
             if (rowIndex === -1) return;

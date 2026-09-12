@@ -68,7 +68,7 @@ const SystemDefinitions = (function () {
   });
 
   const SYSTEM_COLUMN_WIDTHS = Object.freeze({
-    config: Object.freeze({ "Parámetro": 220, "Valor": 250, "Descripción": 400 }),
+    config: Object.freeze({ "Parámetro": 240, "Valor": 250, "Descripción": 450 }),
     fixed_expenses: Object.freeze({ Activo: 70, Concepto: 220, "Categoría": 150, "Tipo de Flujo": 120, Tercero: 170, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 90, "Importe Base": 110, "% IVA": 70, "% Ret. IRPF": 95, "Importe Total": 120, "Forma de Pago": 150, "Cuenta Bancaria": 190, "Notas Internas": 300 }),
     recurring_income: Object.freeze({ Activo: 70, Concepto: 220, "Categoría": 150, "Tipo de Flujo": 120, Tercero: 170, Periodicidad: 100, "Mes 1er Cargo": 110, "Día de Cargo": 90, "Importe Base": 110, "% IVA": 70, "% Ret. IRPF": 95, "Importe Total": 120, "Forma de Cobro": 150, "Cuenta Bancaria": 190, "Notas Internas": 300 }),
     banks: Object.freeze({ Activo: 70, Nombre: 200, Tipo: 170, "IBAN / Identificador": 220, "Saldo Inicial": 120, "Saldo Actual": 120, Uso: 210, Notas: 300 }),
@@ -96,7 +96,7 @@ const SystemDefinitions = (function () {
   });
 
   const SYSTEM_SHEET_PROFILES = Object.freeze({
-    config: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.config, format: "config", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.config.length }),
+    config: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.config, format: "config", gridlines: true, formats: [], rows: 60, columns: SYSTEM_HEADER_SCHEMAS.config.length }),
     dashboard: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.dashboard, format: "canvas", gridlines: false, formats: [], rows: 100, columns: 26 }),
     data: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.data, format: "data", gridlines: false, formats: DATA_SHEET_FORMATS, rows: 10, columns: SYSTEM_HEADER_SCHEMAS.data.length }),
     fixed_expenses: Object.freeze({ headers: SYSTEM_HEADER_SCHEMAS.fixed_expenses, format: "data", gridlines: true, formats: [], rows: 50, columns: SYSTEM_HEADER_SCHEMAS.fixed_expenses.length }),
