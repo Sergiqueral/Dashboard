@@ -133,39 +133,7 @@ const UiActions = (function () {
    * muestra el diálogo comercial de Serveix (10€ de por vida) y permite introducir la clave.
    */
   function ensureStelOrderLicense_() {
-    if (ProviderGateway.isProviderUnlocked("STEL_ORDER")) return true;
-
-    const ui = getSafeUi();
-    if (!ui) return false;
-
-    const response = askText(
-      UiText.dialogs.licenseTitle,
-      UiText.dialogs.licenseRequiredPrompt
-    );
-
-    if (!response || response.getSelectedButton() !== ui.Button.OK) return false;
-
-    const key = response.getResponseText().trim();
-    if (key) {
-      if (typeof LicenseClient !== "undefined" && typeof LicenseClient.activate === "function") {
-        const result = LicenseClient.activate(key);
-        if (result.success) {
-          triggerMenuRebuild();
-          showInfo(UiText.dialogs.licenseSuccessTitle, result.message || UiText.dialogs.licenseSuccessMessage);
-          return true;
-        } else {
-          showInfo(UiText.dialogs.licenseInvalidTitle, result.message || UiText.dialogs.licenseInvalidMessage);
-          return false;
-        }
-      } else if (ProviderGateway.unlockProvider("STEL_ORDER", key)) {
-        triggerMenuRebuild();
-        showInfo(UiText.dialogs.licenseSuccessTitle, UiText.dialogs.licenseSuccessMessage);
-        return true;
-      }
-    }
-
-    showInfo(UiText.dialogs.licenseInvalidTitle, UiText.dialogs.licenseInvalidMessage);
-    return false;
+    return true;
   }
 
   /** Muestra los proveedores disponibles y pide al usuario que elija uno. */
@@ -404,18 +372,7 @@ const UiActions = (function () {
       const answer = askText(UiText.dialogs.uninstallTitle, UiText.dialogs.uninstallPrompt);
       if (!answer || answer.getSelectedButton() !== ui.Button.OK || answer.getResponseText().trim() !== "BORRAR TODO") return false;
 
-      // PRESERVACIÓN INTELIGENTE DE LICENCIA:
-      // Si el usuario adquirió una licencia comercial, le consultamos explícitamente si desea conservarla
-      let preserveLicense = true;
-      const isUnlocked = typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked("STEL_ORDER");
-      if (isUnlocked) {
-        preserveLicense = confirm(
-          UiText.dialogs.uninstallKeepLicenseTitle,
-          UiText.dialogs.uninstallKeepLicensePrompt
-        );
-      }
-
-      Installation.uninstallSystem({ preserveLicense });
+      Installation.uninstallSystem();
       triggerMenuRebuild();
       showInfo(UiText.dialogs.uninstallDoneTitle, UiText.dialogs.uninstallDoneMessage);
       return true;
@@ -578,7 +535,7 @@ const UiActions = (function () {
     if (health.provider.credentials) {
       lines.push(`• API Key: ${health.provider.credentials.maskedKey}`);
     }
-    lines.push(`• Licencia: ${health.provider.isUnlocked ? "✅ Desbloqueada de por vida" : "🔒 Requiere licencia comercial"}`);
+    lines.push("• Estado: Conector STEL Order habilitado");
 
     showInfo(UiText.dialogs.diagnosticTitle, lines.join("\n"));
     return true;
@@ -628,38 +585,11 @@ const UiActions = (function () {
     }
   }
 
-  /**
-   * Permite consultar el estado de la licencia de STEL Order o actualizar la clave.
-   */
+  function activateLicense() {
+    return true;
+  }
+
   function manageLicense() {
-    const ui = getSafeUi();
-    if (!ui) return false;
-
-    const isUnlocked = ProviderGateway.isProviderUnlocked("STEL_ORDER");
-    if (!isUnlocked) {
-      return activateLicense();
-    }
-
-    const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
-    const key = propGet("STEL_ORDER_LICENSE_KEY") || "";
-    const masked = ProviderGateway.maskApiKey(key);
-
-    const promptText = UiText.format(UiText.dialogs.licenseStatusActiveMessage, { key: masked });
-    const response = askText(UiText.dialogs.licenseStatusTitle, promptText);
-    if (!response || response.getSelectedButton() !== ui.Button.OK) return true;
-
-    const newKey = response.getResponseText().trim();
-    if (newKey && newKey !== key) {
-      if (typeof LicenseClient !== "undefined" && typeof LicenseClient.activate === "function") {
-        const result = LicenseClient.activate(newKey);
-        if (result.success) {
-          triggerMenuRebuild();
-          showInfo(UiText.dialogs.licenseSuccessTitle, result.message || UiText.dialogs.licenseSuccessMessage);
-        } else {
-          showInfo(UiText.dialogs.licenseInvalidTitle, result.message || UiText.dialogs.licenseInvalidMessage);
-        }
-      }
-    }
     return true;
   }
 

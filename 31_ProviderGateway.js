@@ -161,41 +161,16 @@ const ProviderGateway = (function () {
 
   /**
    * Comprueba si un proveedor está desbloqueado/licenciado.
-   * La versión gratuita permite MOCK_ERP y modos locales. STEL_ORDER requiere licencia de Serveix (10€).
+   * En la rama de módulo directo, todos los proveedores registrados están habilitados.
    */
   function isProviderUnlocked(providerId) {
-    if (providerId !== "STEL_ORDER") return true;
-    if (typeof LicenseClient !== "undefined" && typeof LicenseClient.isUnlocked === "function") {
-      return LicenseClient.isUnlocked();
-    }
-    const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
-    const provider = PROVIDER_ADAPTERS[providerId];
-    const licenseProp = (provider && provider.licenseProperty) || "STEL_ORDER_LICENSE_KEY";
-    const unlockedFlagProp = (provider && provider.unlockedFlagProperty) || "STEL_ORDER_UNLOCKED";
-    const key = propGet(licenseProp);
-    const unlockedFlag = propGet(unlockedFlagProp);
-    return Boolean(unlockedFlag === "true" || (key && key.trim().length >= 4));
+    return true;
   }
 
   /**
-   * Registra y desbloquea la licencia del Módulo STEL Order delegando en LicenseClient.
+   * Registra y desbloquea la licencia de un proveedor.
    */
   function unlockProvider(providerId, licenseKey) {
-    if (providerId === "STEL_ORDER" && typeof LicenseClient !== "undefined" && typeof LicenseClient.activate === "function") {
-      const result = LicenseClient.activate(licenseKey);
-      return result.success;
-    }
-    if (!licenseKey || typeof licenseKey !== "string" || licenseKey.trim().length < 4) {
-      return false;
-    }
-    const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
-    const provider = PROVIDER_ADAPTERS[providerId];
-    const licenseProp = (provider && provider.licenseProperty) || "STEL_ORDER_LICENSE_KEY";
-    const unlockedFlagProp = (provider && provider.unlockedFlagProperty) || "STEL_ORDER_UNLOCKED";
-    propSet({
-      [licenseProp]: licenseKey.trim(),
-      [unlockedFlagProp]: "true"
-    });
     return true;
   }
 

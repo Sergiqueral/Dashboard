@@ -91,18 +91,6 @@ const MenuBuilder = (function () {
     }),
     Object.freeze({
       type: "item",
-      textKey: "unlockStelOrder",
-      handler: "uiActivateLicense",
-      condition: () => isInstalled() && typeof ProviderGateway !== "undefined" && !ProviderGateway.isProviderUnlocked("STEL_ORDER")
-    }),
-    Object.freeze({
-      type: "item",
-      textKey: "manageLicense",
-      handler: "uiManageLicense",
-      condition: () => isInstalled() && typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked("STEL_ORDER")
-    }),
-    Object.freeze({
-      type: "item",
       textKey: "infoModal",
       handler: "uiShowInfoModal"
     }),
@@ -123,19 +111,6 @@ const MenuBuilder = (function () {
         Object.freeze({ textKey: "reset", handler: "uiResetData", condition: () => hasProvider() }),
         Object.freeze({ textKey: "migrateData", handler: "uiMigrateData" }),
         Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem" })
-      ])
-    }),
-
-    // ========================================================================
-    // MENÚ MAESTRO DE CONTROL SERVEIX (Modular: solo activo si existe LicenseServer)
-    // ========================================================================
-    Object.freeze({
-      type: "submenu",
-      textKey: "serveixAdmin",
-      condition: () => typeof LicenseServer !== "undefined",
-      items: Object.freeze([
-        Object.freeze({ textKey: "issueLicense", handler: "uiAdminIssueLicense" }),
-        Object.freeze({ textKey: "openLicenses", handler: "uiAdminOpenLicensesSheet" })
       ])
     })
   ]);
