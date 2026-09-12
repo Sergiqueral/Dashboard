@@ -5,7 +5,7 @@
  * Patrón: Namespace (IIFE) para aislar los datos iniciales del ámbito global.
  */
 
-const MasterSeeds = (function() {
+const MasterSeeds = (function () {
 
   const FIXED_EXPENSES_SEEDS = Object.freeze([
     Object.freeze(["NO", "RLC", "Laboral y Seguridad Social", "Operativo", "Seguridad Social", "Mensual", "Enero", 30, 1450, 0, 0, "[FORMULA]", "Domiciliación bancaria", "Cuenta Operativa Demo", "Referencia manual desactivada: Equipo ya incorpora la Seguridad Social empresarial y activarla duplicaría el coste."]),

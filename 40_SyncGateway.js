@@ -5,7 +5,7 @@
  * Patrón: Namespace (IIFE) para aislar la lógica transaccional del ámbito global.
  */
 
-const SyncGateway = (function() {
+const SyncGateway = (function () {
 
   /**
    * PRIVADA: Ejecuta una sincronización preparada con commit compensatorio.
@@ -21,7 +21,7 @@ const SyncGateway = (function() {
     const getSettingFn = typeof SettingsReader !== "undefined" ? SettingsReader.get : getSetting;
     const replaceDataFn = typeof Storage !== "undefined" ? Storage.replaceData : replaceData;
     // Fallback hacia DashboardCore (52_DashboardCore.js)
-    const refreshDashboardFn = typeof DashboardCore !== "undefined" ? DashboardCore.refreshDashboard : (typeof refreshDashboard !== "undefined" ? refreshDashboard : () => {});
+    const refreshDashboardFn = typeof DashboardCore !== "undefined" ? DashboardCore.refreshDashboard : (typeof refreshDashboard !== "undefined" ? refreshDashboard : () => { });
 
     // 1. Leer parámetros de negocio desde la configuración
     const syncOptions = {
@@ -151,15 +151,15 @@ const SyncGateway = (function() {
      * @param {Object} credentials Las credenciales (API Key, URL).
      * @return {Object} Resultado de la sincronización.
      */
-    runSynchronizedSync: function(provider, credentials) {
+    runSynchronizedSync: function (provider, credentials) {
       // Resolución de dependencias seguras
       const withLock = typeof DocumentLock !== "undefined" ? DocumentLock.withLock : withDocumentLock;
       const logger = typeof Storage !== "undefined" ? Storage.log : log;
 
       // Funciones de core que aún no están refactorizadas
-      const removeProts = typeof Installation !== "undefined" && Installation.removeProtections ? Installation.removeProtections : (typeof removeProtections !== "undefined" ? removeProtections : () => {});
-      const ensureShts = typeof Core !== "undefined" && Core.ensureSheets ? Core.ensureSheets : (typeof ensureSheets !== "undefined" ? ensureSheets : () => {});
-      const applyPolicy = typeof Installation !== "undefined" && Installation.applySheetPolicy ? Installation.applySheetPolicy : (typeof applySheetPolicy !== "undefined" ? applySheetPolicy : () => {});
+      const removeProts = typeof Installation !== "undefined" && Installation.removeProtections ? Installation.removeProtections : (typeof removeProtections !== "undefined" ? removeProtections : () => { });
+      const ensureShts = typeof Core !== "undefined" && Core.ensureSheets ? Core.ensureSheets : (typeof ensureSheets !== "undefined" ? ensureSheets : () => { });
+      const applyPolicy = typeof Installation !== "undefined" && Installation.applySheetPolicy ? Installation.applySheetPolicy : (typeof applySheetPolicy !== "undefined" ? applySheetPolicy : () => { });
 
       // Envolvemos todo en nuestro soldado de concurrencia
       return withLock(1000, () => {

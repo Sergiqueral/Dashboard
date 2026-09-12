@@ -5,7 +5,7 @@
  * Patrón: Namespace (IIFE) para aislar la lógica del ámbito global.
  */
 
-const Core = (function() {
+const Core = (function () {
 
   // Variable de estado protegida para la caché de infraestructura en esta ejecución
   let _sheetsEnsuredThisRun = false;
@@ -48,7 +48,7 @@ const Core = (function() {
      *
      * @return {boolean} True si el sistema está instalado y listo para operar.
      */
-    isSystemInstalled: function() {
+    isSystemInstalled: function () {
       // Instalado = existe la marca del modo de instalación (todas las instalaciones la escriben,
       // incluida la limpia "CLEAN", que no registra proveedor) o, en instalaciones antiguas,
       // un proveedor activo registrado.
@@ -60,7 +60,7 @@ const Core = (function() {
      * Las instalaciones limpias están instaladas pero NO tienen proveedor hasta que se conecta uno.
      * @return {boolean} True si existe un proveedor activo registrado.
      */
-    hasActiveProvider: function() {
+    hasActiveProvider: function () {
       const providerId = SystemProperties.get(CONFIG.activeProviderProperty);
       if (!providerId) return false;
       return typeof ProviderGateway !== "undefined" && Boolean(ProviderGateway.adapters[providerId]);
@@ -71,7 +71,7 @@ const Core = (function() {
      * Google Sheets no permite eliminar la última hoja visible, aunque existan hojas ocultas.
      * @param {string[]} namesToDelete Nombres de las hojas que se van a eliminar.
      */
-    preventEmptySpreadsheet: function(namesToDelete) {
+    preventEmptySpreadsheet: function (namesToDelete) {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       const survivingSheets = ss.getSheets().filter(sheet => !namesToDelete.includes(sheet.getName()));
 
@@ -91,7 +91,7 @@ const Core = (function() {
      * Ignora silenciosamente las hojas que no existen.
      * @param {string[]} sheetNames Array de nombres de hojas a destruir.
      */
-    deleteSheetsByName: function(sheetNames) {
+    deleteSheetsByName: function (sheetNames) {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       sheetNames.forEach(name => {
         const sheet = ss.getSheetByName(name);
@@ -102,7 +102,7 @@ const Core = (function() {
     /**
      * SOLDADO: Invalida la caché de infraestructura en memoria.
      */
-    invalidateSheetCache: function() {
+    invalidateSheetCache: function () {
       _sheetsEnsuredThisRun = false;
     },
 
@@ -110,7 +110,7 @@ const Core = (function() {
      * Elimina hojas externas vacías (0 datos) para no dejar restos como "Hoja 6" tras instalar/desinstalar.
      * Nunca deja el libro sin hojas ni toca hojas externas con contenido.
      */
-    cleanupBlankExternalSheets: function() {
+    cleanupBlankExternalSheets: function () {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       const managedNames = Object.values(CONFIG.sheets);
       const allSheets = ss.getSheets();
@@ -130,7 +130,7 @@ const Core = (function() {
      * Idempotente dentro de una misma ejecución.
      * @return {Spreadsheet} Libro activo preparado.
      */
-    ensureSheets: function(options) {
+    ensureSheets: function (options) {
       const settings = options || {};
       const forceReconcile = settings.forceReconcile === true;
       const seedSampleData = settings.seedSampleData !== false; // Instalación limpia pasa "false" para no crear datos de muestra
@@ -252,7 +252,7 @@ const Core = (function() {
      *
      * @param {string|string[]} sheetNames Nombre o array de nombres de hojas.
      */
-    clearSheetBodies: function(sheetNames) {
+    clearSheetBodies: function (sheetNames) {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       const names = Array.isArray(sheetNames) ? sheetNames : [sheetNames];
 
@@ -272,7 +272,7 @@ const Core = (function() {
     },
 
     /** Vacía todas las hojas de datos sin tocar cabeceras, fórmulas ni hojas externas. */
-    clearManagedData: function(options) {
+    clearManagedData: function (options) {
       const settings = options || {};
 
       const getDefs = SystemDefinitions.getSystemSheetDefinitions;
@@ -301,7 +301,7 @@ const Core = (function() {
      * @param {Sheet} sheet Hoja del sistema.
      * @param {Object=} definition Definicion declarativa; se resuelve por nombre si falta.
      */
-    ensureDataHeader: function(sheet, definition) {
+    ensureDataHeader: function (sheet, definition) {
       const sysSheets = SystemDefinitions.sheets;
       const getTpl = SheetUtils.getHeaderTemplate;
       const applyHdr = SheetUtils.applyConfiguredHeader;

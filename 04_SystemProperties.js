@@ -6,7 +6,7 @@
  * Patrón: Namespace (IIFE) para aislar la caché del ámbito global.
  */
 
-const SystemProperties = (function() {
+const SystemProperties = (function () {
   // Variable privada y protegida gracias al closure de la IIFE.
   let _sysPropertiesCache = null;
 

@@ -5,7 +5,7 @@
  * Patrón: Namespace (IIFE) para aislar la lógica y evitar la contaminación del ámbito global.
  */
 
-const BodyTemplates = (function() {
+const BodyTemplates = (function () {
 
   // Variables privadas, inaccesibles desde fuera del módulo
   const TEMPLATES = Object.freeze({

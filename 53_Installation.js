@@ -7,7 +7,7 @@
  * ============================================================================
  */
 
-const Installation = (function() {
+const Installation = (function () {
 
   /** Devuelve el proveedor activo si existe y sigue registrado; si no, null. */
   function getActiveProviderOrNull_() {
@@ -47,9 +47,9 @@ const Installation = (function() {
       let credentials;
       if (installation.credentials) {
         credentials = {
-            apiKey: installation.credentials.apiKey,
-            baseUrl: installation.credentials.baseUrl || provider.defaultBaseUrl
-          };
+          apiKey: installation.credentials.apiKey,
+          baseUrl: installation.credentials.baseUrl || provider.defaultBaseUrl
+        };
         provider.testConnection(credentials);
       } else {
         credentials = ProviderGateway.getCredentials(provider, { persist: false, forcePrompt: true });
@@ -96,7 +96,7 @@ const Installation = (function() {
     // Resolutores de dependencias para UI (por si aún no están en Namespace)
     const selectProvider = typeof uiSelectProvider !== "undefined" ? uiSelectProvider : () => null;
     const confirm = typeof uiConfirm !== "undefined" ? uiConfirm : () => true;
-    const showInfo = typeof uiShowInfo !== "undefined" ? uiShowInfo : () => {};
+    const showInfo = typeof uiShowInfo !== "undefined" ? uiShowInfo : () => { };
 
     if (intent === "REPAIR") {
       // La reparación jamás debe sembrar datos de ejemplo salvo que la instalación original fuera la demo.
@@ -288,17 +288,23 @@ const Installation = (function() {
       const state = states[definition.name];
       if (!state) return;
 
-      requests.push({ updateSheetProperties: {
-        properties: { sheetId: state.sheetId, hidden: !definition.visible },
-        fields: "hidden"
-      } });
+      requests.push({
+        updateSheetProperties: {
+          properties: { sheetId: state.sheetId, hidden: !definition.visible },
+          fields: "hidden"
+        }
+      });
 
       if (definition.protected && !state.hasSystemProtection) {
-        requests.push({ addProtectedRange: { protectedRange: {
-          range: { sheetId: state.sheetId },
-          description: CONFIG.protectionSignature,
-          warningOnly: true
-        } } });
+        requests.push({
+          addProtectedRange: {
+            protectedRange: {
+              range: { sheetId: state.sheetId },
+              description: CONFIG.protectionSignature,
+              warningOnly: true
+            }
+          }
+        });
       }
     });
 
@@ -346,7 +352,7 @@ const Installation = (function() {
   function performReconfiguration() {
     const selectProvider = typeof uiSelectProvider !== "undefined" ? uiSelectProvider : () => null;
     const confirm = typeof uiConfirm !== "undefined" ? uiConfirm : () => true;
-    const showInfo = typeof uiShowInfo !== "undefined" ? uiShowInfo : () => {};
+    const showInfo = typeof uiShowInfo !== "undefined" ? uiShowInfo : () => { };
 
     const chosenProviderId = selectProvider();
     if (!chosenProviderId) return false;
