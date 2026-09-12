@@ -90,20 +90,20 @@ const DashboardLayout = (function () {
     }),
 
     // ==========================================================================
-    // SECCIÓN 4: DESGLOSE DE SALIDAS (PLANTILLA STEL ORDER) Y ACTIVIDAD
+    // SECCIÓN 4: DESGLOSE DE SALIDAS DE CAJA Y ACTIVIDAD
     // ==========================================================================
-    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "DESGLOSE DE SALIDAS (PLANTILLA STEL ORDER) Y ACTIVIDAD", height: 1 }),
+    Object.freeze({ type: WIDGET_TYPES.SECTION_TITLE, title: "DESGLOSE DE SALIDAS DE CAJA Y ACTIVIDAD", height: 1 }),
     Object.freeze({
       type: WIDGET_TYPES.METRIC_LIST,
-      title: "DESGLOSE DE PAGOS EN EFECTIVO (Plantilla STEL Order)",
+      title: "DESGLOSE DE PAGOS EN EFECTIVO POR NATURALEZA",
       width: 12, height: 7, labelColumns: 8, rightDivider: true,
       rows: [
         { metricId: "COSTE_DIRECTO_SALIDAS_MES", label: "( – ) Costes Directos / COGS (Mes)", note: "Compras y consumibles directamente asociados a la venta o servicio." },
-        { metricId: "GASTOS_FUNCIONAMIENTO_SALIDAS_MES", label: "( – ) Gastos de Funcionamiento / OPEX (Mes)", note: "Alquiler, seguros, gestoría, software STEL Order, suministros y servicios exteriores." },
+        { metricId: "GASTOS_FUNCIONAMIENTO_SALIDAS_MES", label: "( – ) Gastos de Funcionamiento / OPEX (Mes)", note: "Alquiler, seguros, gestoría, suscripciones tecnológicas, suministros y servicios exteriores." },
         { metricId: "NOMINAS_MES", label: "( – ) Coste de Personal y Seguridad Social", note: "Nóminas brutas más cuota empresarial de Seguridad Social del equipo activo." },
         { metricId: "GASTOS_ADICIONALES_SALIDAS_MES", label: "( – ) Gastos Adicionales (Financiación e Impuestos)", note: "Costes financieros de préstamos y prorrata mensual de la reserva fiscal." },
         { metricId: "PAGOS_TOTALES_MES", label: "TOTAL PAGOS EN EFECTIVO (Mes)", note: "Suma consolidada de salidas de tesorería del mes." },
-        { metricId: "FLUJO_CAJA_MES", label: "CAMBIO NETO DE EFECTIVO (Mes)", note: "Recibos en efectivo menos pagos en efectivo del mes (Plantilla STEL Order)." }
+        { metricId: "FLUJO_CAJA_MES", label: "CAMBIO NETO DE EFECTIVO (Mes)", note: "Recibos en efectivo menos pagos en efectivo del mes (Criterio de caja puro)." }
       ]
     }),
     Object.freeze({

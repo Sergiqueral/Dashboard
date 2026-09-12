@@ -299,6 +299,69 @@ const ProviderGateway = (function () {
     };
   }
 
+  /**
+   * Catálogo de anuncios/promociones comerciales configurado por SERVEIX para cada proveedor.
+   * Totalmente desacoplado: permite al embudo de venta actuar como anuncio dinámico sin inducir a error.
+   */
+  const DEFAULT_PROVIDER_ADS = Object.freeze({
+    STEL_ORDER: Object.freeze({
+      providerId: "STEL_ORDER",
+      label: "STEL Order",
+      symbol: "🦍",
+      brandColor: "#FD6C00",
+      secondaryColor: "#282848",
+      claim: "Haz tu negocio y tu vida más fácil",
+      rating: "4,9/5 (+3.000 reseñas)",
+      price: "10 €",
+      checkoutUrl: "https://www.serveix.me",
+      licenseType: "Licencia comercial de SERVEIX (Pago único con actualizaciones)",
+      partnerBadge: "Solution Partner de STEL Order",
+      systemApproval: "Desarrollo independiente de SERVEIX · Soporte directo",
+      description: "Sincroniza tus facturas, cobros y pagos con STEL Order en tiempo real.",
+      legalNotice: "Aviso legal y de responsabilidad: Esta plantilla de Google Sheets y su conector han sido desarrollados íntegramente por SERVEIX de forma independiente. SERVEIX es Solution Partner de STEL Order. No es un software oficial de STEL Order, ni está avalado, recomendado ni soportado por STEL Order. STEL Order no es responsable del funcionamiento, integridad de datos, soporte o mantenimiento de esta plantilla. El soporte técnico es gestionado exclusivamente por SERVEIX."
+    })
+  });
+
+  /**
+   * Devuelve el anuncio o información comercial por defecto para un proveedor (embudo de venta).
+   */
+  function getDefaultAd(providerId) {
+    return DEFAULT_PROVIDER_ADS[providerId] || null;
+  }
+
+  /**
+   * Obtiene el manifiesto completo del proveedor consultando su adaptador si está presente,
+   * o recurriendo al anuncio configurado por SERVEIX si el módulo aún no está instalado.
+   */
+  function getProviderManifest(providerId) {
+    loadDynamicModules_();
+    const adapter = resolveAdapter(providerId);
+    if (adapter) {
+      if (typeof adapter.getManifest === "function") {
+        return adapter.getManifest();
+      }
+      if (adapter.commercial) {
+        return Object.freeze({
+          id: adapter.id,
+          label: adapter.label,
+          commercial: adapter.commercial,
+          legalNotice: adapter.commercial.legalNotice || (getDefaultAd(providerId) ? getDefaultAd(providerId).legalNotice : "")
+        });
+      }
+    }
+    return getDefaultAd(providerId);
+  }
+
+  /**
+   * Devuelve los metadatos comerciales y legales de un proveedor (precio, badge, disclaimer, etc.).
+   */
+  function getCommercialInfo(providerId) {
+    const manifest = getProviderManifest(providerId);
+    if (!manifest) return null;
+    if (manifest.commercial) return manifest.commercial;
+    return manifest;
+  }
+
   // Revelamos únicamente el contrato público del Gateway
   return Object.freeze({
     adapters: PROVIDER_ADAPTERS,
@@ -314,6 +377,9 @@ const ProviderGateway = (function () {
     hasProvider,
     registerDynamicModule,
     removeDynamicModule,
-    loadDynamicModules: loadDynamicModules_
+    loadDynamicModules: loadDynamicModules_,
+    getDefaultAd,
+    getProviderManifest,
+    getCommercialInfo
   });
 })();
