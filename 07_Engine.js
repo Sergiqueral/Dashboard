@@ -709,7 +709,7 @@ const Engine = (function () {
     }),
 
     // ==========================================================================
-    // BLOQUE 8: DESGLOSE DE SALIDAS DE CAJA (PLANTILLA STEL ORDER)
+    // BLOQUE 8: DESGLOSE DE SALIDAS DE CAJA POR NATURALEZA
     // ==========================================================================
 
     Object.freeze({
@@ -717,7 +717,7 @@ const Engine = (function () {
       label: "Coste de Bienes y Servicios (COGS · Mes)",
       formula: "=PAGOS_PROVEEDORES_MES",
       format: "currency",
-      notas: "Pagos reales por compras de mercancías y suministros directos del mes (Plantilla STEL Order: Coste de los Bienes Vendidos)."
+      notas: "Pagos reales por compras de mercancías, suministros directos y aprovisionamientos del mes (Coste de Ventas / COGS)."
     }),
 
     Object.freeze({
@@ -725,7 +725,7 @@ const Engine = (function () {
       label: "Gastos de Funcionamiento (OPEX · Mes)",
       formula: "=PAGOS_GASTOS_MES + GASTOS_FIJOS_MES_OPERATIVO",
       format: "currency",
-      notas: "Pagos de gastos operativos del mes más la cuota mensual de gastos fijos operativos (Plantilla STEL Order: Gastos de Funcionamiento)."
+      notas: "Pagos de gastos operativos del mes más la cuota mensual de gastos fijos operativos (Gastos de Explotación / OPEX)."
     }),
 
     Object.freeze({
@@ -733,7 +733,7 @@ const Engine = (function () {
       label: "Gastos Adicionales (Financiación e Impuestos · Mes)",
       formula: "=GASTOS_FIJOS_MES_FINANCIACION + IFERROR(IMPUESTOS_PENDIENTES / 3, 0)",
       format: "currency",
-      notas: "Cuota de préstamos/intereses más la prorrata mensual de la reserva fiscal (Plantilla STEL Order: Gastos Adicionales)."
+      notas: "Cuota de préstamos/intereses más la prorrata mensual de la reserva fiscal (Financiación e Impuestos)."
     })
   ]);
 
