@@ -461,7 +461,7 @@ const VisualCompiler = (function () {
         requests.push({
           repeatCell: {
             range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: 0, endColumnIndex: 3 },
-            cell: { userEnteredFormat: { backgroundColor: hexColor("#1f4e78"), textFormat: { foregroundColor: hexColor("#ffffff"), bold: true } } },
+            cell: { userEnteredFormat: { backgroundColor: hexColor(Styles.headers.config.background), textFormat: { foregroundColor: hexColor(Styles.headers.config.foreground), bold: true } } },
             fields: "userEnteredFormat(backgroundColor,textFormat)"
           }
         });
@@ -668,8 +668,8 @@ const VisualCompiler = (function () {
           bandedRange: {
             range: { sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: 0, endColumnIndex: definition.columns },
             rowProperties: {
-              firstBandColor: hexColor("#ffffff"), // Fila 1: Blanco
-              secondBandColor: hexColor("#f3f3f3") // Fila 2: Gris muy claro
+              firstBandColor: hexColor(Styles.palette.neutral.surface), // Fila 1: Blanco
+              secondBandColor: hexColor(Styles.palette.neutral.surfaceAlt) // Fila 2: Gris muy claro
             }
           }
         }
@@ -864,7 +864,7 @@ const VisualCompiler = (function () {
             ranges: [{ sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: activoColumnIndex, endColumnIndex: activoColumnIndex + 1 }],
             booleanRule: {
               condition: { type: "TEXT_EQ", values: [{ userEnteredValue: "SÍ" }] },
-              format: { backgroundColor: hexColor("#d9ead3"), textFormat: { foregroundColor: hexColor("#274e13"), bold: true } }
+              format: { backgroundColor: hexColor(Styles.dashboard.trafficLight.success.background), textFormat: { foregroundColor: hexColor(Styles.dashboard.trafficLight.success.foreground), bold: true } }
             }
           },
           index: 0
@@ -878,7 +878,7 @@ const VisualCompiler = (function () {
             ranges: [{ sheetId, startRowIndex: dataStartRowIndex, endRowIndex: dataEndRowIndex, startColumnIndex: activoColumnIndex, endColumnIndex: activoColumnIndex + 1 }],
             booleanRule: {
               condition: { type: "TEXT_EQ", values: [{ userEnteredValue: "NO" }] },
-              format: { backgroundColor: hexColor("#f4cccc"), textFormat: { foregroundColor: hexColor("#990000"), bold: true } }
+              format: { backgroundColor: hexColor(Styles.dashboard.trafficLight.danger.background), textFormat: { foregroundColor: hexColor(Styles.dashboard.trafficLight.danger.foreground), bold: true } }
             }
           },
           index: 1
