@@ -8,25 +8,18 @@ const CONFIG = (function () {
 
   return Object.freeze({
     // --------------------------------------------------------------------------
-    // 1. IDENTIDAD, AUTORÍA Y LICENCIAMIENTO
+    // 1. IDENTIDAD, AUTORÍA Y PLATAFORMA (Agnóstico al ERP)
     // --------------------------------------------------------------------------
-    version: "2.0.0",
+    version: "2.1.0",
     activeProviderProperty: "ACTIVE_PROVIDER",
     installationModeProperty: "INSTALLATION_MODE", // "CLEAN" o "PROVIDER:<id>" (también admite modos antiguos)
-    licenseProperty: "STEL_ORDER_LICENSE_KEY",
 
     developer: Object.freeze({
       name: "Sergio Queral Tolos",
       brand: "Serveix",
       email: "info@serveix.me",
       website: "https://www.serveix.me",
-      checkoutUrl: "https://www.serveix.me/comprar-modulo-stel-order",
-      stelOrderPrice: "10 €",
-      licenseType: "Pago único de por vida con derecho a actualizaciones",
-      isStelOrderPartner: true,
-      partnerBadge: "Partner Oficial de STEL Order",
-      systemApproval: "Sistema Aprobado y Certificado por STEL Order",
-      description: "Soluciones de control financiero, automatización e integración con STEL Order para Google Sheets."
+      description: "Soluciones de control financiero, automatización e integración ERP para Google Sheets."
     }),
 
     // [POST-MVP] Preparación para entornos múltiples y auditoría profunda

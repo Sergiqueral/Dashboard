@@ -23,9 +23,11 @@ const LicenseClient = (function () {
    */
   function isUnlocked() {
     const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
-    const licenseProp = typeof CONFIG !== "undefined" && CONFIG.licenseProperty ? CONFIG.licenseProperty : "STEL_ORDER_LICENSE_KEY";
+    const stelProvider = typeof StelOrderProvider !== "undefined" ? StelOrderProvider : null;
+    const licenseProp = (stelProvider && stelProvider.licenseProperty) || "STEL_ORDER_LICENSE_KEY";
+    const unlockedFlagProp = (stelProvider && stelProvider.unlockedFlagProperty) || "STEL_ORDER_UNLOCKED";
 
-    const unlockedFlag = propGet("STEL_ORDER_UNLOCKED");
+    const unlockedFlag = propGet(unlockedFlagProp);
     const storedKey = propGet(licenseProp);
 
     return Boolean(unlockedFlag === "true" || (storedKey && storedKey.trim().length >= 4));
@@ -107,11 +109,13 @@ const LicenseClient = (function () {
    */
   function saveUnlockedState_(key) {
     const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
-    const licenseProp = typeof CONFIG !== "undefined" && CONFIG.licenseProperty ? CONFIG.licenseProperty : "STEL_ORDER_LICENSE_KEY";
+    const stelProvider = typeof StelOrderProvider !== "undefined" ? StelOrderProvider : null;
+    const licenseProp = (stelProvider && stelProvider.licenseProperty) || "STEL_ORDER_LICENSE_KEY";
+    const unlockedFlagProp = (stelProvider && stelProvider.unlockedFlagProperty) || "STEL_ORDER_UNLOCKED";
 
     propSet({
       [licenseProp]: key,
-      STEL_ORDER_UNLOCKED: "true"
+      [unlockedFlagProp]: "true"
     });
   }
 

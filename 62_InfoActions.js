@@ -30,16 +30,30 @@ const InfoActions = (function () {
       brand: "Serveix",
       email: "info@serveix.me",
       website: "https://www.serveix.me",
-      checkoutUrl: "https://www.serveix.me/comprar-modulo-stel-order",
-      stelOrderPrice: "10 €",
-      licenseType: "Pago único de por vida con derecho a actualizaciones",
-      version: typeof CONFIG !== "undefined" && CONFIG.version ? CONFIG.version : "1.0.0",
-      description: "Soluciones de control financiero, automatización e integración con STEL Order para Google Sheets."
+      version: typeof CONFIG !== "undefined" && CONFIG.version ? CONFIG.version : "2.1.0",
+      description: "Soluciones de control financiero, automatización e integración ERP para Google Sheets."
     };
 
     let info = Object.assign({}, fallback);
     if (typeof CONFIG !== "undefined" && CONFIG.developer) {
       info = Object.assign(info, CONFIG.developer);
+    }
+
+    // Obtener metadatos comerciales desacoplados desde el adaptador oficial de STEL Order
+    const stelProvider = typeof ProviderGateway !== "undefined" && ProviderGateway.adapters
+      ? ProviderGateway.adapters.STEL_ORDER
+      : (typeof StelOrderProvider !== "undefined" ? StelOrderProvider : null);
+
+    if (stelProvider && stelProvider.commercial) {
+      info.checkoutUrl = stelProvider.commercial.checkoutUrl;
+      info.stelOrderPrice = stelProvider.commercial.price;
+      info.licenseType = stelProvider.commercial.licenseType;
+      info.partnerBadge = stelProvider.commercial.partnerBadge;
+      info.systemApproval = stelProvider.commercial.systemApproval;
+    } else {
+      info.checkoutUrl = "https://www.serveix.me/comprar-modulo-stel-order";
+      info.stelOrderPrice = "10 €";
+      info.licenseType = "Pago único de por vida con derecho a actualizaciones";
     }
 
     // Comprobar si STEL Order está desbloqueado

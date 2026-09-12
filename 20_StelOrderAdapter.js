@@ -320,19 +320,50 @@ const StelOrderProvider = (function () {
     return new SystemError(`Error al conectar con Stel Order: ${originalError.message}`, code || ErrorCodes.NETWORK);
   }
 
-  // Exponemos ÚNICAMENTE el contrato público (El Adaptador)
-  return Object.freeze({
+  // --------------------------------------------------------------------------
+  // MANIFIESTO, IDENTIDAD Y METADATOS EXCLUSIVOS DE STEL ORDER
+  // --------------------------------------------------------------------------
+  const MANIFEST = Object.freeze({
     id: PROVIDER_ID,
     label: "Stel Order",
     defaultBaseUrl: "https://app.stelorder.com/app",
     apiKeyProperty: "STEL_ORDER_API_KEY",
     baseUrlProperty: "STEL_ORDER_BASE_URL",
+    licenseProperty: "STEL_ORDER_LICENSE_KEY",
+    unlockedFlagProperty: "STEL_ORDER_UNLOCKED",
+
+    // Metadatos comerciales y de licenciamiento aislados en su propio conector
+    commercial: Object.freeze({
+      checkoutUrl: "https://www.serveix.me/comprar-modulo-stel-order",
+      price: "10 €",
+      licenseType: "Pago único de por vida con derecho a actualizaciones",
+      isPartner: true,
+      partnerBadge: "Partner Oficial de STEL Order",
+      systemApproval: "Sistema Aprobado y Certificado por STEL Order",
+      description: "Soluciones de control financiero, automatización e integración con STEL Order para Google Sheets."
+    }),
+
     installation: Object.freeze({
       label: "Stel Order",
       description: "Conecta tu cuenta y descarga tus datos reales al instante.",
       seedSampleData: false,
       syncImmediately: false
-    }),
+    })
+  });
+
+  // Exponemos ÚNICAMENTE el contrato público (El Adaptador)
+  return Object.freeze({
+    id: MANIFEST.id,
+    label: MANIFEST.label,
+    defaultBaseUrl: MANIFEST.defaultBaseUrl,
+    apiKeyProperty: MANIFEST.apiKeyProperty,
+    baseUrlProperty: MANIFEST.baseUrlProperty,
+    licenseProperty: MANIFEST.licenseProperty,
+    unlockedFlagProperty: MANIFEST.unlockedFlagProperty,
+    commercial: MANIFEST.commercial,
+    installation: MANIFEST.installation,
+    getCommercialInfo: () => MANIFEST.commercial,
+    getManifest: () => MANIFEST,
     testConnection: testConnection,
     fetchData: fetchData
   });
