@@ -4,7 +4,7 @@
  * Nivel: Capa de Presentación (UI)
  * Responsabilidad: Gestión del diálogo interactivo de Información, generación
  * y actualización completa de la hoja de Instrucciones (manual operativo,
- * licenciamiento Freemium vs STEL Order de Serveix, botones y métricas),
+ * licenciamiento Freemium vs STEL Order de SERVEIX, botones y métricas),
  * y visualización de la información del desarrollador Sergio Queral Tolos.
  * Patrón: Namespace (IIFE) + Puentes Globales para Google Apps Script.
  * ============================================================================
@@ -22,12 +22,12 @@ const InfoActions = (function () {
   }
 
   /**
-   * Obtiene los datos oficiales del desarrollador y del estado de licencia de Serveix.
+   * Obtiene los datos oficiales del desarrollador y del estado de licencia de SERVEIX.
    */
   function getDeveloperInfo_() {
     const fallback = {
       name: "Sergio Queral Tolos",
-      brand: "Serveix",
+      brand: "SERVEIX / Gorila",
       email: "info@serveix.me",
       website: "https://www.serveix.me",
       version: typeof CONFIG !== "undefined" && CONFIG.version ? CONFIG.version : "2.1.0",
@@ -39,27 +39,30 @@ const InfoActions = (function () {
       info = Object.assign(info, CONFIG.developer);
     }
 
-    // Obtener metadatos comerciales desacoplados desde el adaptador oficial de STEL Order
+    // Obtener metadatos comerciales desacoplados desde el adaptador oficial de STEL Order o propiedades
     const stelProvider = typeof ProviderGateway !== "undefined" && ProviderGateway.adapters
       ? ProviderGateway.adapters.STEL_ORDER
       : (typeof StelOrderProvider !== "undefined" ? StelOrderProvider : null);
 
-    if (stelProvider && stelProvider.commercial) {
-      info.checkoutUrl = stelProvider.commercial.checkoutUrl;
-      info.stelOrderPrice = stelProvider.commercial.price;
-      info.licenseType = stelProvider.commercial.licenseType;
-      info.partnerBadge = stelProvider.commercial.partnerBadge;
-      info.systemApproval = stelProvider.commercial.systemApproval;
-    } else {
-      info.checkoutUrl = "https://www.serveix.me/comprar-modulo-stel-order";
-      info.stelOrderPrice = "10 €";
-      info.licenseType = "Pago único de por vida con derecho a actualizaciones";
-    }
-
-    // Comprobar si STEL Order está desbloqueado
-    info.isStelOrderUnlocked = typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked
+    const isUnlocked = typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked
       ? ProviderGateway.isProviderUnlocked("STEL_ORDER")
-      : false;
+      : (typeof SystemProperties !== "undefined" && SystemProperties.get("STEL_ORDER_UNLOCKED") === "true");
+
+    info.isStelOrderUnlocked = isUnlocked;
+
+    if (stelProvider && stelProvider.commercial) {
+      info.checkoutUrl = stelProvider.commercial.checkoutUrl || "https://www.serveix.me";
+      info.stelOrderPrice = stelProvider.commercial.price || "10 €";
+      info.licenseType = stelProvider.commercial.licenseType || "Pago único de por vida con actualizaciones";
+      info.partnerBadge = stelProvider.commercial.partnerBadge || "Authorized Partner de STEL Order";
+      info.systemApproval = stelProvider.commercial.systemApproval || "Conector Oficial Verificado y Aprobado";
+    } else {
+      info.checkoutUrl = "https://www.serveix.me";
+      info.stelOrderPrice = "10 €";
+      info.licenseType = "Pago único de por vida con actualizaciones";
+      info.partnerBadge = "Authorized Partner de STEL Order";
+      info.systemApproval = "Conector Oficial Verificado";
+    }
 
     return info;
   }
@@ -76,7 +79,7 @@ const InfoActions = (function () {
       rows: [
         [
           "🚀 Instalación del Dashboard",
-          "Se ejecuta desde el menú 'Panel Financiero' > 'Instalar Dashboard'. Crea y configura automáticamente todas las hojas necesarias (Ajustes, Dashboard, Cálculos, etc.) sin interferir con otras hojas del documento.",
+          "Se ejecuta desde el menú '📊 Panel financiero' > '🚀 Instalar dashboard'. Crea y configura automáticamente todas las hojas necesarias (Ajustes, Dashboard, Cálculos, etc.) sin interferir con otras hojas del documento.",
           "Solo se ejecuta la primera vez. Si el sistema ya está instalado, te ofrecerá reparar o reconfigurar de manera segura sin sobreescribir datos."
         ],
         [
@@ -103,19 +106,19 @@ const InfoActions = (function () {
           "Gratis para siempre. Incluye todo el motor financiero, matriz de cashflow, métricas de solvencia, Runway y semáforos."
         ],
         [
-          "⚡ Módulo STEL Order (Conector Oficial)",
-          "Conexión directa y automatizada mediante la API de STEL Order. Descarga e importa en un clic facturas emitidas, compras, abonos, cobros, pagos y fechas de vencimiento reales.",
-          "10 € (Pago Único de por vida). Sin cuotas mensuales ni renovaciones. Da derecho a actualizaciones futuras y soporte técnico oficial."
+          "🦍 Módulo STEL Order (Conector Oficial)",
+          "Conexión directa y automatizada mediante la API oficial de STEL Order. Sincroniza en un clic facturas emitidas, compras, abonos, cobros, pagos y vencimientos. «Haz tu negocio y tu vida más fácil».",
+          "10 € (Pago Único de por vida con actualizaciones). Sin suscripciones mensuales. Desarrollado por SERVEIX (Authorized Partner)."
         ],
         [
           "🛒 Compra y Activación de Licencia",
-          "Adquiere tu clave oficial de STEL Order en www.serveix.me (pago único de 10 €). Tras el pago recibirás tu clave para activarla en el menú 'Desbloquear Módulo STEL Order' o en el panel de Información.",
-          "Desarrollado por Sergio Queral Tolos (Serveix). Web: www.serveix.me | Contacto: info@serveix.me."
+          "Adquiere tu clave oficial de STEL Order en https://www.serveix.me (10 €). Tras el pago recibirás tu clave para activarla en el menú '🦍 Conectar STEL Order (Licencia)' o en el panel de Información.",
+          "Desarrollado por Sergio Queral Tolos (SERVEIX). Web: www.serveix.me | Contacto: info@serveix.me."
         ],
         [
-          "🤝 Acreditación Partner Oficial STEL Order",
-          "Sergio Queral Tolos (Serveix) es Partner Oficial acreditado de STEL Order. El sistema ha sido verificado y aprobado para garantizar una integración fluida y segura con las APIs oficiales.",
-          "Mayor tranquilidad: las actualizaciones del conector están alineadas con la evolución técnica de STEL Order."
+          "🤝 Acreditación Authorized Partner STEL Order",
+          "Sergio Queral Tolos (SERVEIX) es Authorized Partner oficial acreditado de STEL Order. El software ha sido auditado para garantizar una integración fluida, fiable y de alto rendimiento.",
+          "Tranquilidad total: el conector evoluciona de forma coordinada con las novedades y APIs de STEL Order (4,9/5 con +3.000 reseñas)."
         ],
         [
           "📦 Migración entre Versiones (1 Clic)",
@@ -130,7 +133,7 @@ const InfoActions = (function () {
       ]
     },
     {
-      sectionTitle: "3. GUÍA DE BOTONES Y MENÚ 'PANEL FINANCIERO'",
+      sectionTitle: "3. GUÍA DE BOTONES Y MENÚ '📊 PANEL FINANCIERO'",
       sectionIcon: "🖱️",
       badge: "OPERATIVA DIARIA",
       headers: ["Botón / Opción del Menú", "¿Para qué sirve exactamente?", "Resultado esperado en el libro"],
@@ -146,7 +149,7 @@ const InfoActions = (function () {
           "Asegura que el cálculo de la 'Matriz_Cashflow' y el EBITDA no se distorsionen con gastos financieros o de capital."
         ],
         [
-          "💎 Desbloquear Módulo STEL Order",
+          "🦍 Conectar STEL Order (Licencia)",
           "Permite introducir la clave de licencia adquirida por 10 € en www.serveix.me para activar la conexión API con STEL Order.",
           "Una vez activada, la opción desaparece del menú y se habilita la sincronización automática de por vida."
         ],
@@ -176,13 +179,13 @@ const InfoActions = (function () {
           "Requiere confirmación escrita explícita para evitar pérdidas involuntarias."
         ],
         [
-          "🗑️ Desinstalar Dashboard (Superadmin)",
+          "🗑️ Desinstalar dashboard (Superadmin)",
           "Elimina las hojas del sistema, desprotege el archivo y resetea las propiedades internas, dejando el libro en su estado previo.",
           "Acción de máxima seguridad: requiere contraseña de administrador y confirmación de seguridad."
         ],
         [
-          "ℹ️ Información y Ayuda",
-          "Abre el diálogo modal con acceso rápido a esta guía de instrucciones, opciones de activación y contacto de Serveix.",
+          "ℹ️ Información y ayuda",
+          "Abre el diálogo modal con acceso rápido a esta guía de instrucciones, opciones de activación y contacto de SERVEIX.",
           "Puedes llamarlo tanto desde el menú superior como desde el botón gráfico de la hoja."
         ]
       ]
@@ -287,15 +290,13 @@ const InfoActions = (function () {
     const dev = getDeveloperInfo_();
 
     const licenseBadgeHtml = dev.isStelOrderUnlocked
-      ? `<div class="license-badge license-active">✅ Módulo STEL Order Activado (Licencia de por vida · Partner Oficial)</div>`
+      ? `<div class="license-badge license-active">✅ Módulo STEL Order activado (Licencia de por vida · Incluye actualizaciones)</div>`
       : `
         <div class="promo-box">
-          <div class="promo-badge">⚡ MÓDULO OFICIAL STEL ORDER · PARTNER ACREDITADO</div>
-          <div class="promo-title">Conexión con tu ERP en 1 Clic · 10 €</div>
+          <div class="promo-badge">🦍 MÓDULO OFICIAL STEL ORDER · AUTHORIZED PARTNER</div>
+          <div class="promo-title">Conexión en 1 Clic · Haz tu negocio y tu vida más fácil</div>
           <div class="promo-desc">
-            Desarrollado por <strong>Sergio Queral Tolos (Serveix)</strong>, Partner Oficial de STEL Order.
-            Descarga automática de facturas, abonos, cobros y pagos 100% verificada.
-            <strong>Pago único de por vida (10 €)</strong> con derecho a todas las actualizaciones.
+            Sincroniza tus facturas, cobros y pagos con el software de gestión líder mejor valorado (4,9/5 ⭐ con más de 3.000 reseñas). Desarrollado por <strong>SERVEIX</strong> (Authorized Partner). <strong>Licencia oficial de por vida (10 €)</strong> con derecho a todas las actualizaciones.
           </div>
           <div class="promo-buttons">
             <a href="${dev.checkoutUrl}" target="_blank" class="promo-btn-buy">🛒 Comprar Licencia (10 €)</a>
@@ -347,20 +348,23 @@ const InfoActions = (function () {
               color: #64748b;
               margin-top: 2px;
             }
-            /* Bloque promocional STEL Order */
+            /* Bloque promocional STEL Order (Colores oficiales: Primario #FD6C00, Secundario #282848) */
             .promo-box {
-              background: linear-gradient(135deg, #002e3d 0%, #004b63 100%);
+              background: linear-gradient(135deg, #282848 0%, #1a1a32 100%);
               color: #ffffff;
               border-radius: 12px;
               padding: 14px 16px;
-              box-shadow: 0 4px 12px -2px rgba(0, 125, 165, 0.25);
+              box-shadow: 0 4px 14px -2px rgba(40, 40, 72, 0.45);
+              border-left: 4px solid #FD6C00;
             }
             .promo-badge {
-              display: inline-block;
+              display: inline-flex;
+              align-items: center;
+              gap: 4px;
               font-size: 0.68rem;
               font-weight: 700;
               letter-spacing: 0.05em;
-              color: #00a3d7;
+              color: #FDA061;
               text-transform: uppercase;
               margin-bottom: 4px;
             }
@@ -368,12 +372,16 @@ const InfoActions = (function () {
               font-size: 0.95rem;
               font-weight: 700;
               margin-bottom: 4px;
+              color: #ffffff;
             }
             .promo-desc {
               font-size: 0.78rem;
-              color: #cbd5e1;
+              color: #FED0B0;
               line-height: 1.35;
               margin-bottom: 10px;
+            }
+            .promo-desc strong {
+              color: #ffffff;
             }
             .promo-buttons {
               display: flex;
@@ -384,7 +392,7 @@ const InfoActions = (function () {
               display: inline-flex;
               align-items: center;
               justify-content: center;
-              background: #007da5;
+              background: #FD6C00;
               color: #ffffff !important;
               text-decoration: none;
               font-size: 0.78rem;
@@ -392,9 +400,10 @@ const InfoActions = (function () {
               padding: 8px 14px;
               border-radius: 6px;
               transition: background 0.2s;
+              box-shadow: 0 2px 6px rgba(253, 108, 0, 0.35);
             }
             .promo-btn-buy:hover {
-              background: #005d7b;
+              background: #FD893A;
             }
             .promo-btn-activate {
               background: rgba(255, 255, 255, 0.12);
@@ -556,7 +565,7 @@ const InfoActions = (function () {
             <h2>Información y soporte</h2>
             <p>Dashboard financiero · SERVEIX</p>
             <div style="margin-top: 6px; font-size: 0.74rem; font-weight: 600; color: #0284c7; background: #e0f2fe; padding: 4px 10px; border-radius: 20px; display: inline-block;">
-              🤝 Partner Oficial de STEL Order · Sistema Certificado
+              🤝 Partner oficial de STEL Order · Sistema certificado
             </div>
           </div>
 
@@ -568,7 +577,7 @@ const InfoActions = (function () {
             <button type="button" class="btn-card btn-primary-card" onclick="handleOpenInstructions(false)">
               <div class="card-icon">📖</div>
               <div class="card-texts">
-                <div class="card-title">Abrir Hoja de Instrucciones</div>
+                <div class="card-title">Abrir hoja de instrucciones</div>
                 <div class="card-subtitle">Manual operativo, instalación, botones y métricas</div>
               </div>
             </button>
@@ -577,7 +586,7 @@ const InfoActions = (function () {
             <button type="button" class="btn-card" onclick="handleToggleDevInfo()">
               <div class="card-icon">👨‍💻</div>
               <div class="card-texts">
-                <div class="card-title">Desarrollador y Contacto</div>
+                <div class="card-title">Desarrollador y contacto</div>
                 <div class="card-subtitle">${dev.name} · ${dev.brand}</div>
               </div>
             </button>
@@ -591,7 +600,7 @@ const InfoActions = (function () {
             </div>
             <div class="dev-row">
               <span class="dev-label">Acreditación</span>
-              <span class="dev-val" style="color: #0284c7; font-weight: 600;">🤝 Partner Oficial STEL Order</span>
+              <span class="dev-val" style="color: #0284c7; font-weight: 600;">🤝 Partner oficial STEL Order</span>
             </div>
             <div class="dev-row">
               <span class="dev-label">Marca / Proyecto</span>
@@ -662,7 +671,7 @@ const InfoActions = (function () {
     const htmlOutput = HtmlService.createHtmlOutput(htmlContent)
       .setWidth(470)
       .setHeight(480)
-      .setTitle('Información y soporte · Serveix');
+      .setTitle('Información y soporte · SERVEIX');
 
     ui.showModalDialog(htmlOutput, ' ');
   }
@@ -795,20 +804,22 @@ const InfoActions = (function () {
     const dev = getDeveloperInfo_();
 
     const mensaje =
-      "👨‍💻 INFORMACIÓN DEL DESARROLLADOR\n" +
+      "👨‍💻 INFORMACIÓN DEL SISTEMA Y PARTNERSHIP\n" +
       "--------------------------------------------------\n" +
       "• Desarrollador: " + dev.name + "\n" +
       "• Marca: " + dev.brand + "\n" +
       "• Sitio Web: " + dev.website + "\n" +
       "• Contacto: " + dev.email + "\n" +
       "• Versión del Sistema: " + dev.version + "\n\n" +
-      "🏷️ Módulo STEL Order:\n" +
-      "• Precio: " + dev.stelOrderPrice + " (Pago Único de por vida con actualizaciones)\n" +
+      "🦍 Módulo Oficial STEL Order (Authorized Partner):\n" +
+      "• Software: STEL Order - «Haz tu negocio y tu vida más fácil»\n" +
+      "• Valoración: 4,9/5 (+3.000 reseñas reales)\n" +
+      "• Licencia: " + dev.stelOrderPrice + " (Pago Único de por vida con actualizaciones)\n" +
       "• Estado: " + (dev.isStelOrderUnlocked ? "✅ Activado" : "🔒 No activado (Versión Gratuita)") + "\n\n" +
       "Descripción:\n" +
       dev.description;
 
-    ui.alert("Información y soporte · Serveix", mensaje, ui.ButtonSet.OK);
+    ui.alert("Información y soporte · SERVEIX", mensaje, ui.ButtonSet.OK);
   }
 
   return Object.freeze({

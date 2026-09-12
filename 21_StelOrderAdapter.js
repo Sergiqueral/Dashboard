@@ -308,16 +308,16 @@ var StelOrderProvider = (function () {
     const code = originalError.code;
 
     if (code === ErrorCodes.AUTH) {
-      return new SystemError("Acceso denegado: Comprueba que tu API KEY de Stel Order sea correcta y tenga permisos.", ErrorCodes.AUTH, originalError.context);
+      return new SystemError("Acceso denegado: Comprueba que tu API KEY de STEL Order sea correcta y tenga permisos.", ErrorCodes.AUTH, originalError.context);
     }
     if (code === ErrorCodes.RATE_LIMIT) {
-      return new SystemError("Límite de la API alcanzado: Stel Order ha pausado las descargas por seguridad. Por favor, espera un par de minutos antes de volver a sincronizar.", ErrorCodes.RATE_LIMIT, originalError.context);
+      return new SystemError("Límite de la API alcanzado: STEL Order ha pausado las descargas por seguridad. Por favor, espera un par de minutos antes de volver a sincronizar.", ErrorCodes.RATE_LIMIT, originalError.context);
     }
     if (code === ErrorCodes.SERVER) {
-      return new SystemError("Los servidores de Stel Order están experimentando problemas o no responden. Inténtalo más tarde.", ErrorCodes.SERVER, originalError.context);
+      return new SystemError("Los servidores de STEL Order están experimentando problemas o no responden. Inténtalo más tarde.", ErrorCodes.SERVER, originalError.context);
     }
 
-    return new SystemError(`Error al conectar con Stel Order: ${originalError.message}`, code || ErrorCodes.NETWORK);
+    return new SystemError(`Error al conectar con STEL Order: ${originalError.message}`, code || ErrorCodes.NETWORK);
   }
 
   // --------------------------------------------------------------------------
@@ -325,7 +325,12 @@ var StelOrderProvider = (function () {
   // --------------------------------------------------------------------------
   const MANIFEST = Object.freeze({
     id: PROVIDER_ID,
-    label: "Stel Order",
+    label: "STEL Order",
+    symbol: "🦍",
+    brandColor: "#FD6C00",
+    secondaryColor: "#282848",
+    claim: "Haz tu negocio y tu vida más fácil",
+    rating: "4,9/5 (+3.000 reseñas)",
     defaultBaseUrl: "https://app.stelorder.com/app",
     apiKeyProperty: "STEL_ORDER_API_KEY",
     baseUrlProperty: "STEL_ORDER_BASE_URL",
@@ -338,14 +343,14 @@ var StelOrderProvider = (function () {
       price: "10 €",
       licenseType: "Pago único de por vida con derecho a actualizaciones",
       isPartner: true,
-      partnerBadge: "Partner Oficial de STEL Order",
+      partnerBadge: "Authorized Partner de STEL Order",
       systemApproval: "Sistema Aprobado y Certificado por STEL Order",
       description: "Soluciones de control financiero, automatización e integración con STEL Order para Google Sheets."
     }),
 
     installation: Object.freeze({
-      label: "Stel Order",
-      description: "Conecta tu cuenta y descarga tus datos reales al instante.",
+      label: "STEL Order",
+      description: "Conecta tu cuenta y descarga tus datos reales al instante. «Haz tu negocio y tu vida más fácil».",
       seedSampleData: false,
       syncImmediately: false
     })

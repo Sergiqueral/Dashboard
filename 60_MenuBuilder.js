@@ -91,6 +91,12 @@ const MenuBuilder = (function () {
     }),
     Object.freeze({
       type: "item",
+      textKey: "menuConnectStelOrder",
+      handler: "uiInstallExternalModule",
+      condition: () => isInstalled() && (typeof ProviderGateway === "undefined" || !ProviderGateway.hasProvider("STEL_ORDER"))
+    }),
+    Object.freeze({
+      type: "item",
       textKey: "infoModal",
       handler: "uiShowInfoModal"
     }),
@@ -107,6 +113,7 @@ const MenuBuilder = (function () {
         Object.freeze({ textKey: "repair", handler: "uiRepairSystem" }),
         Object.freeze({ textKey: "resetFormats", handler: "uiResetFormats" }),
         Object.freeze({ textKey: "configApiKey", handler: "uiConfigureApiKey", condition: () => hasProvider() }),
+        Object.freeze({ textKey: "installExternalModule", handler: "uiInstallExternalModule" }),
         Object.freeze({ textKey: "reconfigure", handler: "uiReconfigureSystem" }),
         Object.freeze({ textKey: "reset", handler: "uiResetData", condition: () => hasProvider() }),
         Object.freeze({ textKey: "migrateData", handler: "uiMigrateData" }),
@@ -124,7 +131,7 @@ const MenuBuilder = (function () {
       const ui = SpreadsheetApp.getUi();
       const textDict = typeof UiText !== "undefined" && UiText.menu ? UiText.menu : {};
 
-      const mainLabel = textDict.mainLabel || "Panel Financiero";
+      const mainLabel = textDict.mainLabel || "📊 Panel financiero";
       const menu = ui.createMenu(mainLabel);
 
       MENU_CATALOG.forEach(node => {
@@ -160,6 +167,7 @@ const MenuBuilder = (function () {
 
   // Revelamos únicamente el constructor del menú
   return Object.freeze({
-    build
+    build,
+    triggerMenuRebuild: build
   });
 })();

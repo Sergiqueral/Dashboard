@@ -234,7 +234,7 @@ const Installation = (function () {
   function getInstallModeLabel_(installMode) {
     if (installMode === "CLEAN") return "Instalación limpia (sin datos de ejemplo ni proveedor conectado)";
     if (installMode === "DEMO") return "Con datos de ejemplo (empresa demo simulada)";
-    if (installMode === "STEL_SYNC") return "Sincronización con Stel Order (datos reales)";
+    if (installMode === "STEL_SYNC") return "Sincronización con STEL Order (datos reales)";
 
     const option = ProviderGateway.getInstallationOptions()
       .find(candidate => candidate.mode === installMode);
