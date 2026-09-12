@@ -572,12 +572,130 @@ const UiActions = (function () {
     }
   }
 
+  /**
+   * Descarga, valida e inyecta dinámicamente un módulo externo (ej. STEL Order)
+   * consultando el Servidor de Licencias oficial de Serveix vía HTTPS (UrlFetchApp).
+   */
+  function installExternalModule() {
+    const ui = getSafeUi();
+    if (!ui) return false;
+
+    const keyResp = askText(
+      UiText.dialogs.installModuleTitle || "💎 Conectar Módulo STEL Order",
+      UiText.dialogs.installModulePrompt || "Introduce tu clave de licencia oficial de Serveix (ej. STEL-XXXX-XXXX-XXXX):"
+    );
+    if (!keyResp || keyResp.getSelectedButton() !== ui.Button.OK) return false;
+
+    const licenseKey = keyResp.getResponseText().trim().toUpperCase();
+    if (!licenseKey) {
+      showInfo("Licencia Requerida", "Debes introducir una clave de licencia válida para continuar.");
+      return false;
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const spreadsheetId = ss.getId();
+
+    // Resolver URL del Servidor de Licencias
+    const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
+    let serverUrl = propGet("SERVEIX_LICENSE_SERVER_URL");
+    if (!serverUrl && typeof CONFIG !== "undefined" && CONFIG.developer && CONFIG.developer.licenseServerUrl) {
+      serverUrl = CONFIG.developer.licenseServerUrl;
+    }
+
+    // Si aún no está configurada, permitir al usuario introducir la URL de la Web App
+    if (!serverUrl || serverUrl.indexOf("http") !== 0) {
+      const urlResp = askText(
+        "🌐 Servidor de Licencias Serveix",
+        "Introduce la URL de la Web App del Servidor de Licencias Serveix:\n\n(Revisa el email con tu compra o introduce la URL de tu servidor):"
+      );
+      if (urlResp && urlResp.getSelectedButton() === ui.Button.OK) {
+        serverUrl = urlResp.getResponseText().trim();
+        if (serverUrl) {
+          const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
+          propSet({ "SERVEIX_LICENSE_SERVER_URL": serverUrl });
+        }
+      }
+    }
+
+    if (!serverUrl || serverUrl.indexOf("http") !== 0) {
+      showInfo("Configuración incompleta", "No se especificó la dirección del servidor de entrega de módulos de Serveix.");
+      return false;
+    }
+
+    try {
+      if (typeof SpreadsheetApp !== "undefined" && SpreadsheetApp.getActiveSpreadsheet()) {
+        SpreadsheetApp.getActiveSpreadsheet().toast(
+          UiText.dialogs.installModuleConnecting || "Validando licencia y descargando conector oficial...",
+          "🔌 Serveix Cloud",
+          10
+        );
+      }
+
+      const requestUrl = `${serverUrl}?action=fetchModule&key=${encodeURIComponent(licenseKey)}&sheetId=${encodeURIComponent(spreadsheetId)}`;
+      const response = UrlFetchApp.fetch(requestUrl, { muteHttpExceptions: true });
+      const statusCode = response.getResponseCode();
+      const content = response.getContentText();
+
+      let payload = null;
+      try {
+        payload = JSON.parse(content);
+      } catch (e) {
+        throw new Error("Respuesta inválida del servidor (Código " + statusCode + "): " + content.slice(0, 150));
+      }
+
+      if (!payload.success || !payload.code) {
+        const errorMsg = payload.message || "La licencia no es válida o ya se encuentra asociada a otro documento.";
+        showInfo(
+          "Error de Activación",
+          UiText.format(UiText.dialogs.installModuleFailed, { error: errorMsg })
+        );
+        return false;
+      }
+
+      // Registrar dinámicamente el módulo e inyectar su código
+      ProviderGateway.registerDynamicModule("STEL_ORDER", payload.code);
+
+      // Guardar propiedades de licencia
+      const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
+      propSet({
+        "STEL_ORDER_LICENSE_KEY": licenseKey,
+        "STEL_ORDER_UNLOCKED": "true",
+        [CONFIG.activeProviderProperty]: "STEL_ORDER"
+      });
+
+      // Reconstruir el menú para que aparezca "🔁 Sincronizar STEL Order"
+      if (typeof MenuBuilder !== "undefined" && MenuBuilder.triggerMenuRebuild) {
+        MenuBuilder.triggerMenuRebuild();
+      }
+
+      // Notificar al usuario y ofrecer configurar la API Key inmediatamente
+      const configNow = confirm(
+        UiText.dialogs.installModuleTitle || "💎 STEL Order Activado",
+        (UiText.dialogs.installModuleSuccess || "🎉 ¡Módulo STEL Order descargado e instalado con éxito en este Dashboard!\n\n") +
+        (UiText.dialogs.installModuleConfigureApiKeyPrompt || "¿Deseas configurar tu API Key ahora para sincronizar tus transacciones?")
+      );
+
+      if (configNow) {
+        configureApiKey();
+      }
+
+      return true;
+
+    } catch (err) {
+      showInfo(
+        "Error de Descarga",
+        `Ocurrió un error al conectar con el servidor de Serveix:\n\n${err.message}\n\nComprueba tu conexión o contacta a info@serveix.me`
+      );
+      return false;
+    }
+  }
+
   function activateLicense() {
-    return true;
+    return installExternalModule();
   }
 
   function manageLicense() {
-    return true;
+    return installExternalModule();
   }
 
   // Revelamos la API pública de UiActions
@@ -595,6 +713,7 @@ const UiActions = (function () {
     diagnoseSystem,
     configureApiKey,
     manageLicense,
+    installExternalModule,
     confirm,
     showInfo,
     selectProvider,
@@ -630,6 +749,7 @@ function uiManageLicense() { return UiActions.manageLicense(); }
 function uiDiagnoseSystem() { return UiActions.diagnoseSystem(); }
 function uiConfigureApiKey() { return UiActions.configureApiKey(); }
 function uiMigrateData() { return UiActions.migrateData(); }
+function uiInstallExternalModule() { return UiActions.installExternalModule(); }
 
 // Delegados para uso cruzado en 53_Installation.js (Compatibilidad)
 function uiConfirm(title, prompt) { return UiActions.confirm(title, prompt); }

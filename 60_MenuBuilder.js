@@ -91,6 +91,12 @@ const MenuBuilder = (function () {
     }),
     Object.freeze({
       type: "item",
+      textKey: "menuConnectStelOrder",
+      handler: "uiInstallExternalModule",
+      condition: () => isInstalled() && (typeof ProviderGateway === "undefined" || !ProviderGateway.hasProvider("STEL_ORDER"))
+    }),
+    Object.freeze({
+      type: "item",
       textKey: "infoModal",
       handler: "uiShowInfoModal"
     }),
@@ -107,6 +113,7 @@ const MenuBuilder = (function () {
         Object.freeze({ textKey: "repair", handler: "uiRepairSystem" }),
         Object.freeze({ textKey: "resetFormats", handler: "uiResetFormats" }),
         Object.freeze({ textKey: "configApiKey", handler: "uiConfigureApiKey", condition: () => hasProvider() }),
+        Object.freeze({ textKey: "installExternalModule", handler: "uiInstallExternalModule" }),
         Object.freeze({ textKey: "reconfigure", handler: "uiReconfigureSystem" }),
         Object.freeze({ textKey: "reset", handler: "uiResetData", condition: () => hasProvider() }),
         Object.freeze({ textKey: "migrateData", handler: "uiMigrateData" }),
@@ -160,6 +167,7 @@ const MenuBuilder = (function () {
 
   // Revelamos únicamente el constructor del menú
   return Object.freeze({
-    build
+    build,
+    triggerMenuRebuild: build
   });
 })();

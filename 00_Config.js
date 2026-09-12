@@ -19,6 +19,7 @@ const CONFIG = (function () {
       brand: "Serveix",
       email: "info@serveix.me",
       website: "https://www.serveix.me",
+      licenseServerUrl: "https://script.google.com/macros/s/AKfycbzQpS8EwBfZy_serveix_licenses/exec",
       description: "Soluciones de control financiero, automatización e integración ERP para Google Sheets."
     }),
 

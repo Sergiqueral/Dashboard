@@ -8,19 +8,113 @@
 const ProviderGateway = (function () {
   const DEFAULT_PROVIDER_ID = "MOCK_ERP";
 
-  // Resolutor de dependencias seguro para los adaptadores
+  const _dynamicAdapters = {};
+  let _dynamicModulesLoaded = false;
+
+  // Resolutor de dependencias seguro para los adaptadores (estáticos y dinámicos)
   const resolveAdapter = (name) => {
-    if (name === "MOCK_ERP") return typeof MockProvider !== "undefined" ? MockProvider : (typeof MOCK_PROVIDER !== "undefined" ? MOCK_PROVIDER : null);
-    return null;
+    if (name === "MOCK_ERP") {
+      return typeof MockProvider !== "undefined" ? MockProvider : (typeof MOCK_PROVIDER !== "undefined" ? MOCK_PROVIDER : null);
+    }
+    if (name === "STEL_ORDER") {
+      if (typeof StelOrderProvider !== "undefined") return StelOrderProvider;
+      if (typeof globalThis !== "undefined" && globalThis.StelOrderProvider) return globalThis.StelOrderProvider;
+      return _dynamicAdapters["STEL_ORDER"] || null;
+    }
+    return _dynamicAdapters[name] || null;
   };
 
   /** Registro extensible de proveedores registrados en el sistema. */
   const PROVIDER_ADAPTERS = Object.freeze({
-    get MOCK_ERP() { return resolveAdapter("MOCK_ERP"); }
+    get MOCK_ERP() { return resolveAdapter("MOCK_ERP"); },
+    get STEL_ORDER() { return resolveAdapter("STEL_ORDER"); }
   });
+
+  /**
+   * Carga dinámica de módulos instalados en las propiedades del documento.
+   * Permite que un Dashboard limpio reciba conectores externos sin modificar su repositorio.
+   */
+  function loadDynamicModules_() {
+    if (_dynamicModulesLoaded) return;
+    try {
+      const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
+      const stelCode = propGet("DYNAMIC_MODULE_STEL_ORDER");
+      if (stelCode && typeof stelCode === "string" && stelCode.trim() !== "") {
+        const loader = new Function(stelCode);
+        loader();
+        if (typeof StelOrderProvider !== "undefined") {
+          _dynamicAdapters["STEL_ORDER"] = StelOrderProvider;
+        } else if (typeof globalThis !== "undefined" && globalThis.StelOrderProvider) {
+          _dynamicAdapters["STEL_ORDER"] = globalThis.StelOrderProvider;
+        }
+      }
+    } catch (err) {
+      console.warn("Aviso: Error al instanciar módulo dinámico STEL Order:", err.message);
+    }
+    _dynamicModulesLoaded = true;
+  }
+
+  /**
+   * Registra e inyecta dinámicamente el código de un módulo externo.
+   *
+   * @param {string} moduleId Identificador del módulo (ej: STEL_ORDER).
+   * @param {string} code Código fuente JavaScript descargado desde el servidor de licencias.
+   * @return {Object} El adaptador registrado y validado.
+   */
+  function registerDynamicModule(moduleId, code) {
+    if (!moduleId || !code || typeof code !== "string" || code.trim() === "") {
+      throw new Error("Código de módulo externo vacío o inválido.");
+    }
+
+    // Ejecutar en sandbox
+    const loader = new Function(code);
+    loader();
+
+    let adapter = null;
+    if (moduleId === "STEL_ORDER") {
+      adapter = (typeof StelOrderProvider !== "undefined")
+        ? StelOrderProvider
+        : (typeof globalThis !== "undefined" ? globalThis.StelOrderProvider : null);
+    }
+    if (!adapter) {
+      throw new Error(`El módulo ${moduleId} no definió un adaptador válido.`);
+    }
+
+    validateProviderAdapter_(adapter);
+    _dynamicAdapters[moduleId] = adapter;
+
+    // Persistir código en Script Properties
+    const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
+    propSet({ ["DYNAMIC_MODULE_" + moduleId]: code });
+    _dynamicModulesLoaded = true;
+
+    return adapter;
+  }
+
+  /**
+   * Desinstala un módulo dinámico del sistema y borra su código persistido.
+   */
+  function removeDynamicModule(moduleId) {
+    delete _dynamicAdapters[moduleId];
+    if (moduleId === "STEL_ORDER") {
+      if (typeof globalThis !== "undefined") delete globalThis.StelOrderProvider;
+    }
+    const propDelete = typeof SystemProperties !== "undefined" ? SystemProperties.delete : null;
+    if (propDelete) propDelete("DYNAMIC_MODULE_" + moduleId);
+    _dynamicModulesLoaded = false;
+  }
+
+  /**
+   * Comprueba si un proveedor específico está disponible y cargado en el sistema.
+   */
+  function hasProvider(providerId) {
+    loadDynamicModules_();
+    return Boolean(resolveAdapter(providerId));
+  }
 
   /** Devuelve todos los adaptadores registrados y valida su contrato. */
   function getProviders() {
+    loadDynamicModules_();
     return Object.values(PROVIDER_ADAPTERS)
       .filter(provider => provider !== null)
       .map(provider => {
@@ -157,17 +251,26 @@ const ProviderGateway = (function () {
   }
 
   /**
-   * Comprueba si un proveedor está desbloqueado/licenciado.
-   * En la rama de módulo directo, todos los proveedores registrados están habilitados.
+   * Comprueba si un proveedor está disponible y desbloqueado en el sistema.
+   * Si no está cargado el conector STEL Order, devuelve false para mostrar opciones de compra/instalación.
    */
   function isProviderUnlocked(providerId) {
-    return true;
+    if (providerId === "MOCK_ERP") return true;
+    if (providerId === "STEL_ORDER") {
+      return hasProvider("STEL_ORDER");
+    }
+    return false;
   }
 
   /**
    * Registra y desbloquea la licencia de un proveedor.
    */
   function unlockProvider(providerId, licenseKey) {
+    const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
+    propSet({
+      [`${providerId}_LICENSE_KEY`]: licenseKey,
+      [`${providerId}_UNLOCKED`]: "true"
+    });
     return true;
   }
 
@@ -207,6 +310,10 @@ const ProviderGateway = (function () {
     isProviderUnlocked,
     unlockProvider,
     maskApiKey,
-    getActiveCredentialsState
+    getActiveCredentialsState,
+    hasProvider,
+    registerDynamicModule,
+    removeDynamicModule,
+    loadDynamicModules: loadDynamicModules_
   });
 })();

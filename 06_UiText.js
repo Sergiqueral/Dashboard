@@ -30,6 +30,8 @@ const UiText = (function () {
       reset: "🧹 Vaciar datos importados",
       migrateData: "📦 Migrar datos desde otro Dashboard",
       uninstall: "🗑️ Desinstalar Dashboard",
+      installExternalModule: "🔌 Conectar STEL Order (Licencia)",
+      menuConnectStelOrder: "💎 Conectar STEL Order (Licencia)",
       serveixAdmin: "🔐 Serveix Control",
       issueLicense: "🔑 Emitir Clave de Licencia",
       openLicenses: "📋 Ver Base de Licencias"
@@ -149,7 +151,15 @@ const UiText = (function () {
       classifyFlowTypesTitle: "🗂️ Clasificación de Flujo de Caja",
       classifyFlowTypesPrompt: "El sistema buscará palabras clave en el Concepto de tus Gastos Fijos e Ingresos Recurrentes para asignarles automáticamente un «Tipo de Flujo» si la celda está vacía.\n\nLas filas que ya clasificaste no se tocarán.\n\n¿Deseas continuar?",
       classifyFlowTypesNothingToDo: "ℹ️ No hay nada que clasificar. Todas tus partidas ya tienen un Tipo de Flujo asignado. Puedes cambiarlas a mano usando los desplegables de las celdas.",
-      classifyFlowTypesDone: "✅ Se han clasificado {count} partidas automáticamente:\n\n{details}\n\nPor favor, revisa la columna «Tipo de Flujo» y usa los desplegables si necesitas corregir alguna."
+      classifyFlowTypesDone: "✅ Se han clasificado {count} partidas automáticamente:\n\n{details}\n\nPor favor, revisa la columna «Tipo de Flujo» y usa los desplegables si necesitas corregir alguna.",
+
+      // Instalación dinámica de módulos remotos
+      installModuleTitle: "💎 Conectar Módulo STEL Order",
+      installModulePrompt: "Introduce tu clave de licencia oficial de Serveix (ej. STEL-XXXX-XXXX-XXXX):\n\nSi todavía no la tienes, puedes adquirirla en https://www.serveix.me",
+      installModuleConnecting: "Validando licencia y descargando conector oficial...",
+      installModuleSuccess: "🎉 ¡Módulo STEL Order descargado e instalado con éxito en este Dashboard!",
+      installModuleConfigureApiKeyPrompt: "El conector de STEL Order ya está activo en tu sistema.\n\n¿Deseas configurar tu API Key ahora para sincronizar tus transacciones?",
+      installModuleFailed: "No se pudo activar el módulo:\n\n{error}\n\nSi necesitas ayuda o adquirir una licencia, visita https://www.serveix.me o escribe a info@serveix.me"
     }),
 
     /** Mensajes de excepciones para capturar errores de ejecución. */
