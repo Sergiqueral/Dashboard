@@ -25,7 +25,7 @@ function parchearColumnasInmovilizadas() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
 
     // Los nombres exactos de tus hojas según el catálogo
-    const hojas = ["Gastos Fijos", "Ingresos Recurentes"];
+    const hojas = ["Gastos Fijos", "Ingresos Recurrentes"];
 
     hojas.forEach(nombreHoja => {
         const sheet = ss.getSheetByName(nombreHoja);
@@ -37,5 +37,5 @@ function parchearColumnasInmovilizadas() {
         }
     });
 
-    SpreadsheetApp.getUi().alert("Columnas A y B inmovilizadas con éxito en Gastos e Ingresos Recurentes.");
+    SpreadsheetApp.getUi().alert("Columnas A y B inmovilizadas con éxito en Gastos e Ingresos Recurrentes.");
 }

@@ -277,6 +277,30 @@ const Engine = (function () {
     }),
 
     Object.freeze({
+      id: "DIAS_HASTA_CIERRE_TRIMESTRE",
+      label: "Días hasta liquidación trimestral AEAT",
+      formula: "=MIN(IF(DATE(YEAR(TODAY()),4,20)>=TODAY(),DATE(YEAR(TODAY()),4,20),DATE(YEAR(TODAY())+1,4,20)),IF(DATE(YEAR(TODAY()),7,20)>=TODAY(),DATE(YEAR(TODAY()),7,20),DATE(YEAR(TODAY())+1,7,20)),IF(DATE(YEAR(TODAY()),10,20)>=TODAY(),DATE(YEAR(TODAY()),10,20),DATE(YEAR(TODAY())+1,10,20)),IF(DATE(YEAR(TODAY()),1,30)>=TODAY(),DATE(YEAR(TODAY()),1,30),DATE(YEAR(TODAY())+1,1,30)))-TODAY()",
+      format: "number",
+      notas: "Días restantes para el próximo cierre y presentación de modelos ante la AEAT (20 abr, 20 jul, 20 oct, 30 ene)."
+    }),
+
+    Object.freeze({
+      id: "FONDO_IMPUESTOS_APARTADO",
+      label: "Fondos fiscales en reserva (Cuentas protegidas)",
+      formula: '=SUMIFS(Bancos!F2:F, Bancos!A2:A, "SÍ", Bancos!G2:G, "*Impuestos*") + SUMIFS(Bancos!F2:F, Bancos!A2:A, "SÍ", Bancos!G2:G, "*Reserva*")',
+      format: "currency",
+      notas: "Saldo total disponible en cuentas bancarias clasificadas con uso 'Impuestos' o 'Reserva'. Evita mezclar el dinero de Hacienda con la tesorería de operaciones."
+    }),
+
+    Object.freeze({
+      id: "COBERTURA_RESERVA_FISCAL",
+      label: "Cobertura de reserva fiscal protegida",
+      formula: "=IF(IMPUESTOS_PENDIENTES<=0, 1, IFERROR(FONDO_IMPUESTOS_APARTADO / IMPUESTOS_PENDIENTES, 0))",
+      format: "percentage",
+      notas: "Porcentaje del pasivo fiscal (IVA + IRPF + IS) que ya está efectivamente reservado en cuentas protegidas. Objetivo: 100%."
+    }),
+
+    Object.freeze({
       id: "SEPARADOR_4",
       label: "",
       formula: '=""',
@@ -415,7 +439,7 @@ const Engine = (function () {
     Object.freeze({
       id: "INGRESOS_FIJOS_MES_OPERATIVO",
       label: "Ingresos recurrentes operativos (Media mensual)",
-      formula: monthlyEquivalentFormula_("Ingresos Recurentes", "Operativo"),
+      formula: monthlyEquivalentFormula_("Ingresos Recurrentes", "Operativo"),
       format: "currency",
       notas: "Base de ingresos seguros. Sirve para calcular el RESULTADO_RECURRENTE_MES y la COBERTURA_ESTRUCTURA."
     }),
@@ -423,7 +447,7 @@ const Engine = (function () {
     Object.freeze({
       id: "INGRESOS_FIJOS_MES_INVERSION",
       label: "Ingresos recurrentes de inversión (Media mensual)",
-      formula: monthlyEquivalentFormula_("Ingresos Recurentes", "Inversión"),
+      formula: monthlyEquivalentFormula_("Ingresos Recurrentes", "Inversión"),
       format: "currency",
       notas: "Ingresos pasivos/desinversiones. Componente sumatorio del FCI."
     }),
@@ -431,7 +455,7 @@ const Engine = (function () {
     Object.freeze({
       id: "INGRESOS_FIJOS_MES_FINANCIACION",
       label: "Ingresos recurrentes de financiación (Media mensual)",
-      formula: monthlyEquivalentFormula_("Ingresos Recurentes", "Financiación"),
+      formula: monthlyEquivalentFormula_("Ingresos Recurrentes", "Financiación"),
       format: "currency",
       notas: "Inyecciones recurrentes de liquidez externa. Componente sumatorio del FCF."
     }),
@@ -682,6 +706,34 @@ const Engine = (function () {
       formula: "=SALDO_BANCARIO + POSICION_NETA",
       format: "currency",
       notas: "Simulación de liquidez. Suma el SALDO_BANCARIO (Bloque 1) y la POSICION_NETA (Bloque 3, cobros pendientes menos pagos pendientes)."
+    }),
+
+    // ==========================================================================
+    // BLOQUE 8: DESGLOSE DE SALIDAS DE CAJA (PLANTILLA STEL ORDER)
+    // ==========================================================================
+
+    Object.freeze({
+      id: "COSTE_DIRECTO_SALIDAS_MES",
+      label: "Coste de Bienes y Servicios (COGS · Mes)",
+      formula: "=PAGOS_PROVEEDORES_MES",
+      format: "currency",
+      notas: "Pagos reales por compras de mercancías y suministros directos del mes (Plantilla STEL Order: Coste de los Bienes Vendidos)."
+    }),
+
+    Object.freeze({
+      id: "GASTOS_FUNCIONAMIENTO_SALIDAS_MES",
+      label: "Gastos de Funcionamiento (OPEX · Mes)",
+      formula: "=PAGOS_GASTOS_MES + GASTOS_FIJOS_MES_OPERATIVO",
+      format: "currency",
+      notas: "Pagos de gastos operativos del mes más la cuota mensual de gastos fijos operativos (Plantilla STEL Order: Gastos de Funcionamiento)."
+    }),
+
+    Object.freeze({
+      id: "GASTOS_ADICIONALES_SALIDAS_MES",
+      label: "Gastos Adicionales (Financiación e Impuestos · Mes)",
+      formula: "=GASTOS_FIJOS_MES_FINANCIACION + IFERROR(IMPUESTOS_PENDIENTES / 3, 0)",
+      format: "currency",
+      notas: "Cuota de préstamos/intereses más la prorrata mensual de la reserva fiscal (Plantilla STEL Order: Gastos Adicionales)."
     })
   ]);
 
