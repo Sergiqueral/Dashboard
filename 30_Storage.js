@@ -81,12 +81,23 @@ const Storage = (function () {
       // --- CAPTURA DE CONTEXTO ESTRUCTURADO ---
       const activeProvider = resolveSysProperty(CONFIG.activeProviderProperty, "Ninguno");
 
-      let activeUser = "Desconocido";
+      let activeUser = "";
       try {
-        // Intentamos capturar el email del usuario. Puede fallar según los permisos de OAuth.
-        activeUser = Session.getEffectiveUser().getEmail() || "Desconocido";
+        if (typeof Session !== "undefined") {
+          activeUser = (Session.getActiveUser && Session.getActiveUser().getEmail()) ||
+                       (Session.getEffectiveUser && Session.getEffectiveUser().getEmail()) || "";
+        }
       } catch (e) {
         // Fallo silencioso intencional
+      }
+
+      if (!activeUser) {
+        try {
+          const financeEmail = typeof SettingsReader !== "undefined" ? SettingsReader.get("finance_email") : "";
+          activeUser = financeEmail || "Administrador";
+        } catch (e) {
+          activeUser = "Administrador";
+        }
       }
 
       // Formateamos un string estructurado multilínea
