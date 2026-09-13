@@ -74,7 +74,7 @@ const DashboardCore = (function () {
     const requests = [];
 
     const lastSync = getLastSuccessfulSync_(ss, getSysSheet);
-    const lastSyncFormula = buildLastSyncFormula_(lastSync, ss.getSpreadsheetLocale(), getSysSheet);
+    const lastSyncFormula = buildLastSyncFormula_(ss, lastSync, ss.getSpreadsheetLocale(), getSysSheet);
 
     // --------------------------------------------------------------------------
     // 1. LIMPIEZA Y AUTOCURACIÓN DEL LIENZO (El Borrador)
@@ -186,16 +186,23 @@ const DashboardCore = (function () {
     for (let index = rows.length - 1; index >= 0; index--) {
       const [timestamp, result, action, , , details] = rows[index];
       if (result !== "OK" || typeof action !== "string" || !action.startsWith("Sincronización")) continue;
-      const userMatch = String(details || "").match(/\|\s*User:\s*([^|\]\r\n]+)/);
-      return { row: startRow + index, timestamp, user: userMatch ? userMatch[1].trim() : "Desconocido" };
+      const userMatch = String(details || "").match(/\|\s*Usuari[oa]:\s*([^|\]\r\n]+)/);
+      return { row: startRow + index, timestamp, user: userMatch ? userMatch[1].trim() : "Sistema" };
     }
     return null;
   }
 
-  function buildLastSyncFormula_(lastSync, locale, getSysSheetFn) {
+  function buildLastSyncFormula_(ss, lastSync, locale, getSysSheetFn) {
+    // Si la hoja Cálculos dispone del rango con nombre reactivo ULTIMA_SYNC_TEXTO, lo usamos directamente (reactividad 100%)
+    try {
+      if (ss && ss.getRangeByName("ULTIMA_SYNC_TEXTO")) {
+        return "=ULTIMA_SYNC_TEXTO";
+      }
+    } catch (e) {}
+
     if (!lastSync) return '="Sin sincronizaciones exitosas registradas"';
     const logName = getSysSheetFn("log").name;
-    const formula = `="Última sincronización: "&TEXT('${logName}'!A${lastSync.row}, "dd/MM/yyyy HH:mm")&" · "&IFERROR(REGEXEXTRACT('${logName}'!F${lastSync.row}, "\\|\\s*User:\\s*([^|\\]]+)"), "Desconocido")`;
+    const formula = `="Última sincronización: "&TEXT('${logName}'!A${lastSync.row}, "dd/MM/yyyy HH:mm")&" · "&IFERROR(REGEXEXTRACT('${logName}'!F${lastSync.row}, "\\|\\s*Usuari[oa]:\\s*([^|\\]]+)"), "Sistema")`;
     return localizeFormula_(formula, locale);
   }
 

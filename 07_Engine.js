@@ -734,6 +734,34 @@ const Engine = (function () {
       formula: "=GASTOS_FIJOS_MES_FINANCIACION + IFERROR(IMPUESTOS_PENDIENTES / 3, 0)",
       format: "currency",
       notas: "Cuota de préstamos/intereses más la prorrata mensual de la reserva fiscal (Financiación e Impuestos)."
+    }),
+
+    // ==========================================================================
+    // BLOQUE 9: ESTADO Y TRAZABILIDAD DE SINCRONIZACIÓN (Auditoría en tiempo real)
+    // ==========================================================================
+
+    Object.freeze({
+      id: "ULTIMA_SYNC_FECHA",
+      label: "Fecha de última sincronización exitosa",
+      formula: "=IFERROR(LOOKUP(2, 1/(('Logs'!$B$2:$B=\"OK\")*('Logs'!$A$2:$A<>\"\")), 'Logs'!$A$2:$A), \"\")",
+      format: "date",
+      notas: "Fecha y hora de la sincronización más reciente registrada en Logs con resultado OK."
+    }),
+
+    Object.freeze({
+      id: "ULTIMA_SYNC_USUARIO",
+      label: "Usuario de última sincronización",
+      formula: "=IFERROR(REGEXEXTRACT(LOOKUP(2, 1/(('Logs'!$B$2:$B=\"OK\")*('Logs'!$A$2:$A<>\"\")), 'Logs'!$F$2:$F), \"\\|\\s*Usuari[oa]:\\s*([^|\\]]+)\"), \"Sistema\")",
+      format: "text",
+      notas: "Identificador del usuario que ejecutó la última sincronización registrado en los detalles de Logs."
+    }),
+
+    Object.freeze({
+      id: "ULTIMA_SYNC_TEXTO",
+      label: "Texto de última sincronización (Dashboard)",
+      formula: "=IFERROR(IF(OR(ISBLANK(ULTIMA_SYNC_FECHA), ULTIMA_SYNC_FECHA=\"\"), \"Sin sincronizaciones registradas\", \"Última sincronización: \"&TEXT(ULTIMA_SYNC_FECHA, \"dd/MM/yyyy HH:mm\")&\" · \"&ULTIMA_SYNC_USUARIO), \"Sin sincronizaciones registradas\")",
+      format: "text",
+      notas: "Etiqueta compuesta reactiva consumida por el widget de cabecera del Dashboard."
     })
   ]);
 
