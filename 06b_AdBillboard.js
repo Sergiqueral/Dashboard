@@ -73,7 +73,7 @@ const AdBillboard = (function () {
         clauses: Object.freeze([
           `1. Autoría y Propiedad: Esta plantilla y su conector han sido desarrollados íntegramente por SERVEIX de forma independiente. SERVEIX es Solution Partner independiente. No es un software oficial de ${name}.`,
           `2. Deslinde de Responsabilidad: El fabricante de ${name} no ha intervenido en este desarrollo, no ofrece soporte técnico sobre esta plantilla y se desmarca de cualquier responsabilidad sobre la integridad de datos, latencias o incidencias derivadas del uso de su API.`,
-          `3. Soporte y Mantenimiento: Cualquier consulta o incidencia técnica es gestionada exclusivamente por SERVEIX (soporte@serveix.me).`
+          `3. Soporte y Mantenimiento: Cualquier consulta o incidencia técnica es gestionada exclusivamente por SERVEIX (info@serveix.me).`
         ]),
         propertyKey: `DISCLAIMER_ACCEPTED_${id}`
       })
@@ -130,7 +130,7 @@ const AdBillboard = (function () {
         clauses: Object.freeze(Array.isArray(remote.legalClauses) ? remote.legalClauses : [
           `1. Autoría y Propiedad: Esta plantilla y conector han sido desarrollados íntegramente por SERVEIX de forma independiente.`,
           `2. Deslinde de Responsabilidad: El fabricante de ${name} no ofrece soporte técnico sobre esta plantilla ni asume responsabilidad por el uso de su API.`,
-          `3. Soporte y Mantenimiento: Gestionado exclusivamente por SERVEIX (soporte@serveix.me).`
+          `3. Soporte y Mantenimiento: Gestionado exclusivamente por SERVEIX (info@serveix.me).`
         ]),
         propertyKey: `DISCLAIMER_ACCEPTED_${id}`
       })
@@ -199,7 +199,7 @@ const AdBillboard = (function () {
           remoteCatalog = JSON.parse(cached);
         }
       }
-    } catch (_) {}
+    } catch (_) { }
 
     if (Array.isArray(remoteCatalog)) {
       remoteCatalog.forEach(r => {
