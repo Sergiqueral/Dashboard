@@ -575,7 +575,6 @@ const InfoActions = (function () {
           <div class="header">
             <div class="header-icon">ℹ️</div>
             <h2>Información y soporte</h2>
-            <p>Dashboard financiero · SERVEIX</p>
             <div style="margin-top: 6px; font-size: 0.74rem; font-weight: 600; color: #007da5; background: #e6f2f6; padding: 4px 10px; border-radius: 20px; display: inline-block;">
               🤝 SERVEIX · Soluciones Financieras & Conectores ERP
             </div>

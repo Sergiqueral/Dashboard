@@ -1,10 +1,10 @@
 /**
- * 00_Ajustes.js
+ * 00_Config.js
  * Nivel: Configuración del Sistema e Infraestructura (Capa Base)
  * Responsabilidad: Parámetros constantes, límites de ejecución, convenciones de nomenclatura,
  * identidad de plataforma, resiliencia HTTP y puente dinámico al catálogo del sistema.
- * 
- * Patrón: Namespace inmutable (IIFE) con soporte de memoización y doble exportación (CONFIG / AJUSTES).
+ *
+ * Patrón: Namespace inmutable (IIFE) con soporte de memoización y doble exportación (CONFIG).
  */
 
 // Caché privada para memoización (optimización de memoria RAM y CPU)
@@ -36,7 +36,7 @@ const CONFIG = (function () {
       secondaryColor: "#282848",      // Color secundario oficial (Azul oscuro)
       website: "https://www.stelorder.com/",
       partnerResourcesUrl: "https://www.stelorder.com/recursos-partner/",
-      claim: "Haz tu negocio y tu vida más fácil",
+      claim: "Haz tu negocio y tu vida más fáciles",
       rating: "4,9/5 (+3.000 reseñas reales)",
       badge: "Solution Partner de STEL Order"
     }),
@@ -102,8 +102,3 @@ const CONFIG = (function () {
   });
 })();
 
-/**
- * Alias semántico en español para coherencia con la nomenclatura del proyecto.
- * Permite usar indistintamente `AJUSTES` o `CONFIG`.
- */
-const AJUSTES = CONFIG;
