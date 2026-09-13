@@ -86,196 +86,215 @@ const InfoActions = (function () {
       sectionTitle: "1. INSTALACIÓN Y SEGURIDAD DEL SISTEMA",
       sectionIcon: "🚀",
       badge: "PUESTA EN MARCHA",
-      headers: ["Componente / Concepto", "¿Qué hace y cómo funciona?", "Buenas Prácticas y Consejos"],
+      headers: [
+        "Componente / Concepto",
+        "¿Qué hace y cómo funciona?",
+        "Buenas Prácticas y Consejos",
+      ],
       rows: [
         [
           "🚀 Instalación del Dashboard",
           "Se ejecuta desde el menú 'Panel Financiero' > 'Instalar Dashboard'. Crea y configura automáticamente todas las hojas necesarias (Ajustes, Dashboard, Cálculos, etc.) sin interferir con otras hojas del documento.",
-          "Solo se ejecuta la primera vez. Si el sistema ya está instalado, te ofrecerá reparar o reconfigurar de manera segura sin sobreescribir datos."
+          "Solo se ejecuta la primera vez. Si el sistema ya está instalado, te ofrecerá reparar o reconfigurar de manera segura sin sobreescribir datos.",
         ],
         [
           "🔒 Contraseña Maestra (Superadmin)",
           "Durante la instalación se solicita crear una contraseña de administrador. Protege las acciones críticas del submenú 'Superadmin' (Desinstalar, Limpiar datos, Restablecer formato).",
-          "No se guarda en ninguna celda visible: reside en las propiedades protegidas del script ('SystemProperties'). Evita que usuarios no autorizados borren datos por error."
+          "No se guarda en ninguna celda visible: reside en las propiedades protegidas del script ('SystemProperties'). Evita que usuarios no autorizados borren datos por error.",
         ],
         [
           "🛡️ Protección de Hojas y Fórmulas",
           "Las hojas de base de datos importadas ('Ventas', 'Compras', etc.) y la hoja de 'Cálculos' quedan protegidas para asegurar la integridad de las fórmulas matriciales.",
-          "Nunca desprotejas manualmente las hojas del sistema; si necesitas añadir datos adicionales, utiliza las hojas editables ('Gastos Fijos', 'Bancos', 'Ajustes')."
-        ]
-      ]
+          "Nunca desprotejas manualmente las hojas del sistema; si necesitas añadir datos adicionales, utiliza las hojas editables ('Gastos Fijos', 'Bancos', 'Ajustes').",
+        ],
+      ],
     },
     {
       sectionTitle: "2. MODOS DE INSTALACIÓN Y SINCRONIZACIÓN",
       sectionIcon: "🔌",
       badge: "CONEXIÓN DE DATOS",
-      headers: ["Modo / Proveedor", "Descripción del Flujo", "Cuándo Utilizarlo"],
+      headers: [
+        "Modo / Proveedor",
+        "Descripción del Flujo",
+        "Cuándo Utilizarlo",
+      ],
       rows: [
         [
           "🌱 Instalación Limpia (Sin Datos)",
           "Instala toda la infraestructura vacía sin registros ficticios. Las hojas operativas quedan listas para recibir datos y el Dashboard muestra ceros limpios.",
-          "Elige este modo si vas a introducir datos directamente a mano o si vas a vincular tu ERP más adelante desde el menú 'Conectar proveedor'."
+          "Elige este modo si vas a introducir datos directamente a mano o si vas a vincular tu ERP más adelante desde el menú 'Conectar proveedor'.",
         ],
         [
           "🧪 Modo Prueba / Demo (Mock ERP)",
           "Puebla el sistema con un paquete completo de facturas, clientes, compras y cobros simulados.",
-          "Ideal para familiarizarse con el Dashboard, comprobar cómo cambian los semáforos de liquidez y aprender a interpretar las métricas sin riesgo."
+          "Ideal para familiarizarse con el Dashboard, comprobar cómo cambian los semáforos de liquidez y aprender a interpretar las métricas sin riesgo.",
         ],
         [
           "🏢 Conectar con STEL Order (ERP Real)",
           "Requiere tu API Key y URL de acceso de STEL Order. Al validar la conexión, descarga ventas, compras, abonos, cobros y pagos con sus fechas de vencimiento reales.",
-          "La API Key se almacena cifrada en propiedades de usuario. Cada sincronización clasifica automáticamente las facturas pagadas y pendientes."
+          "La API Key se almacena cifrada en propiedades de usuario. Cada sincronización clasifica automáticamente las facturas pagadas y pendientes.",
         ],
         [
           "🔁 Sincronizar Proveedor Activo",
           "Acción del menú principal que consulta el ERP y actualiza las bases de datos con los últimos movimientos emitidos o cobrados desde la última sincronización.",
-          "Ejecútala al iniciar tu jornada o tras registrar cobros o pagos masivos en tu ERP para tener la foto de tesorería al día."
-        ]
-      ]
+          "Ejecútala al iniciar tu jornada o tras registrar cobros o pagos masivos en tu ERP para tener la foto de tesorería al día.",
+        ],
+      ],
     },
     {
       sectionTitle: "3. GUÍA DE BOTONES Y MENÚ 'PANEL FINANCIERO'",
       sectionIcon: "🖱️",
       badge: "OPERATIVA DIARIA",
-      headers: ["Botón / Opción del Menú", "¿Para qué sirve exactamente?", "Resultado esperado en el libro"],
+      headers: [
+        "Botón / Opción del Menú",
+        "¿Para qué sirve exactamente?",
+        "Resultado esperado en el libro",
+      ],
       rows: [
         [
           "📈 Actualizar Dashboard",
           "Fuerza el recálculo completo de todas las métricas del motor ('03_Engine.js') y refresca visualmente las tarjetas, semáforos y listas del Dashboard.",
-          "Úsalo tras añadir gastos fijos, nóminas en 'Equipo' o saldos en 'Bancos' para que los KPIs reflejen los cambios al instante."
+          "Úsalo tras añadir gastos fijos, nóminas en 'Equipo' o saldos en 'Bancos' para que los KPIs reflejen los cambios al instante.",
         ],
         [
           "🗂️ Clasificar Tipo de Flujo",
           "Analiza automáticamente los conceptos de las hojas 'Gastos Fijos' e 'Ingresos Recurrentes' y asigna si corresponden a flujo Operativo, de Inversión o de Financiación.",
-          "Asegura que el cálculo de la 'Matriz_Cashflow' y el EBITDA no se distorsionen con gastos financieros o de capital."
+          "Asegura que el cálculo de la 'Matriz_Cashflow' y el EBITDA no se distorsionen con gastos financieros o de capital.",
         ],
         [
           "🔀 Cambiar / Conectar Proveedor",
           "Permite modificar la API Key de tu ERP actual o alternar entre el entorno de pruebas (Mock) y tu cuenta de producción.",
-          "Valida las credenciales antes de guardar y te pregunta si deseas sincronizar de inmediato."
+          "Valida las credenciales antes de guardar y te pregunta si deseas sincronizar de inmediato.",
         ],
         [
           "🛠️ Reparar Hojas (Superadmin)",
           "Restaura fórmulas borradas, cabeceras alteradas y rangos con nombre del sistema que hayan podido sufrir manipulaciones accidentales.",
-          "NO borra tus datos: respeta completamente tus registros manuales y vuelve a dejar las fórmulas operativas."
+          "NO borra tus datos: respeta completamente tus registros manuales y vuelve a dejar las fórmulas operativas.",
         ],
         [
           "🖌️ Restablecer Formato (Superadmin)",
           "Vuelve a aplicar los colores corporativos, bordes, tamaños de fuente y alineaciones originales según la guía de estilo ('02_Styles.js').",
-          "Muy útil si alguien ha pegado celdas con formatos externos de Excel o estilos rotos."
+          "Muy útil si alguien ha pegado celdas con formatos externos de Excel o estilos rotos.",
         ],
         [
           "🧹 Limpiar Datos (Superadmin)",
           "Elimina permanentemente los registros de las hojas de datos importados ('Ventas', 'Compras', etc.) respetando la estructura y tus hojas manuales.",
-          "Requiere confirmación escrita explícita para evitar pérdidas involuntarias."
+          "Requiere confirmación escrita explícita para evitar pérdidas involuntarias.",
         ],
         [
           "🗑️ Desinstalar Dashboard (Superadmin)",
           "Elimina las hojas del sistema, desprotege el archivo y resetea las propiedades internas, dejando el libro en su estado previo.",
-          "Acción de máxima seguridad: requiere contraseña de administrador y confirmación de seguridad."
+          "Acción de máxima seguridad: requiere contraseña de administrador y confirmación de seguridad.",
         ],
         [
           "ℹ️ Información y Ayuda",
           "Abre el diálogo modal con acceso rápido a esta guía de instrucciones y a la tarjeta de contacto del desarrollador.",
-          "Puedes llamarlo tanto desde el menú superior como desde el botón gráfico de la hoja."
-        ]
-      ]
+          "Puedes llamarlo tanto desde el menú superior como desde el botón gráfico de la hoja.",
+        ],
+      ],
     },
     {
       sectionTitle: "4. INTERPRETACIÓN DE MÉTRICAS DEL DASHBOARD",
       sectionIcon: "📊",
       badge: "ANÁLISIS FINANCIERO",
-      headers: ["Indicador / Métrica", "¿Cómo se calcula y qué significa?", "Cómo interpretarlo y Semáforos"],
+      headers: [
+        "Indicador / Métrica",
+        "¿Cómo se calcula y qué significa?",
+        "Cómo interpretarlo y Semáforos",
+      ],
       rows: [
         [
           "💵 Saldo Real Tesorería",
           "Suma de todos los saldos registrados en las cuentas de la hoja 'Bancos' más los cobros y pagos bancarios consolidados.",
-          "Es la liquidez en cuenta ahora mismo. Debe coincidir con la posición real de tus extractos bancarios."
+          "Es la liquidez en cuenta ahora mismo. Debe coincidir con la posición real de tus extractos bancarios.",
         ],
         [
           "⚖️ Posición Neta",
           "Calcula: [Cobros Pendientes de Clientes] - [Pagos Pendientes a Proveedores].",
-          "🟢 Positiva: Te deben más de lo que debes a proveedores.\n🔴 Negativa: Tienes más obligaciones a pagar que derechos de cobro."
+          "🟢 Positiva: Te deben más de lo que debes a proveedores.\n🔴 Negativa: Tienes más obligaciones a pagar que derechos de cobro.",
         ],
         [
           "🔮 Saldo Tras Pendientes",
           "Simulación: [Saldo Real Tesorería] + [Posición Neta]. Responde a: ¿cuánto dinero quedaría si hoy se cobrase todo y se pagase todo?",
-          "Si este valor es negativo, la empresa tiene un déficit estructural de caja a corto plazo que requerirá financiación."
+          "Si este valor es negativo, la empresa tiene un déficit estructural de caja a corto plazo que requerirá financiación.",
         ],
         [
           "🛡️ Caja Disponible",
           "Tesorería Real restando la reserva estimada para impuestos del trimestre (IVA devengado - deducible, IRPF Mod. 111 y provisión Sociedades).",
-          "🟢 Por encima del mínimo: Caja libre para operar.\n🔴 En peligro: Gastarías dinero que pertenece a la Agencia Tributaria."
+          "🟢 Por encima del mínimo: Caja libre para operar.\n🔴 En peligro: Gastarías dinero que pertenece a la Agencia Tributaria.",
         ],
         [
           "🌊 Liquidez Total",
           "Suma: [Caja Disponible] + [Crédito no dispuesto en pólizas bancarias indicado en Ajustes].",
-          "Representa el poder de compra y reacción financiera inmediata ante imprevistos u oportunidades de negocio."
+          "Representa el poder de compra y reacción financiera inmediata ante imprevistos u oportunidades de negocio.",
         ],
         [
           "⏳ Runway (Meses de Colchón)",
           "Meses que la caja disponible puede mantener viva la empresa a ritmo de consumo mensual (gastos fijos + nóminas + compras medias).",
-          "🟢 > 3-6 meses: Zona de tranquilidad operativa.\n🟡 1-3 meses: Precaución.\n🔴 < 1 mes: Riesgo crítico de insolvencia."
+          "🟢 > 3-6 meses: Zona de tranquilidad operativa.\n🟡 1-3 meses: Precaución.\n🔴 < 1 mes: Riesgo crítico de insolvencia.",
         ],
         [
           "🧱 Cobertura de Deudas",
           "Ratio: ([Tesorería Real] + [Cobros Pendientes]) / [Pagos Pendientes].",
-          "🟢 >= 1.0 (100%): Todas las deudas registradas están cubiertas.\n🔴 < 0.75: No hay suficiente caja esperada para cumplir compromisos."
+          "🟢 >= 1.0 (100%): Todas las deudas registradas están cubiertas.\n🔴 < 0.75: No hay suficiente caja esperada para cumplir compromisos.",
         ],
         [
           "📈 Ventas Netas",
           "Facturación neta acumulada en el ejercicio: [Total Ventas] - [Total Abonos / Devoluciones].",
-          "Mide el volumen de negocio real y sirve de denominador para los ratios de rentabilidad operativa."
+          "Mide el volumen de negocio real y sirve de denominador para los ratios de rentabilidad operativa.",
         ],
         [
           "💎 Resultado Operativo (EBITDA)",
           "Margen económico de la actividad antes de gastos financieros, amortizaciones e impuestos.",
-          "🟢 Positivo: Tu modelo operativo genera beneficio.\n🔴 Negativo: La empresa pierde dinero operando, con independencia de la financiación."
+          "🟢 Positivo: Tu modelo operativo genera beneficio.\n🔴 Negativo: La empresa pierde dinero operando, con independencia de la financiación.",
         ],
         [
           "🎯 Margen Operativo (%)",
           "Porcentaje: [Resultado Operativo] / [Ventas Netas].",
-          "Compara directamente contra el 'Objetivo de Margen' definido en la hoja 'Ajustes'. 🟢 Verde si lo supera, 🔴 Rojo si queda por debajo."
+          "Compara directamente contra el 'Objetivo de Margen' definido en la hoja 'Ajustes'. 🟢 Verde si lo supera, 🔴 Rojo si queda por debajo.",
         ],
         [
           "💧 Flujo de Caja del Mes",
           "Cobros reales ingresados en banco en el mes en curso menos pagos reales salidos en el mes (Criterio de caja puro).",
-          "A diferencia del beneficio contable, refleja si este mes la cuenta corriente ha engordado o ha adelgazado."
+          "A diferencia del beneficio contable, refleja si este mes la cuenta corriente ha engordado o ha adelgazado.",
         ],
         [
           "🏛️ Impuestos Pendientes",
           "Bolsa estimada para liquidaciones tributarias: IVA neto acumulado + Retenciones IRPF nóminas/alquileres + Provisión de Sociedades.",
-          "No es dinero del negocio: mantén siempre esta cantidad separada o reservada en tu previsión de tesorería."
+          "No es dinero del negocio: mantén siempre esta cantidad separada o reservada en tu previsión de tesorería.",
         ],
         [
           "📥 Pendiente de Cobro",
           "Total de facturas emitidas a clientes que aún no han sido cobradas (vencidas o vigentes).",
-          "Mide el capital circulante en manos de terceros. Un volumen desmedido exige revisar políticas de cobro."
+          "Mide el capital circulante en manos de terceros. Un volumen desmedido exige revisar políticas de cobro.",
         ],
         [
           "⚠️ Morosidad de Clientes",
           "Importe total de facturas emitidas cuya fecha de vencimiento ya ha expirado y siguen sin cobrar.",
-          "🟢 0 €: Cartera al día.\n🔴 > 0 €: Deuda vencida. Requiere acción inmediata de reclamación."
+          "🟢 0 €: Cartera al día.\n🔴 > 0 €: Deuda vencida. Requiere acción inmediata de reclamación.",
         ],
         [
           "🚨 Ratio de Morosidad (%)",
           "Porcentaje: [Morosidad de Clientes] / [Pendiente de Cobro Total].",
-          "🟢 < 5%: Nivel excelente de cobro.\n🟡 5% - 15%: Nivel de alerta.\n🔴 > 15%: Riesgo grave de fallidos e impagados."
+          "🟢 < 5%: Nivel excelente de cobro.\n🟡 5% - 15%: Nivel de alerta.\n🔴 > 15%: Riesgo grave de fallidos e impagados.",
         ],
         [
           "📤 Pendiente de Pago",
           "Obligaciones totales contraídas con proveedores y acreedores pendientes de liquidar.",
-          "Controla que las fechas de vencimiento de tus pagos estén alineadas con el calendario de cobros de clientes."
-        ]
-      ]
-    }
+          "Controla que las fechas de vencimiento de tus pagos estén alineadas con el calendario de cobros de clientes.",
+        ],
+      ],
+    },
   ]);
 
   /**
    * Abre la ventana modal HTML interactiva con la oferta del conector oficial y opciones.
    */
   function showInfoModal() {
-    if (typeof UiActions !== "undefined" && typeof UiActions.showMarketplace === "function") {
+    if (
+      typeof UiActions !== "undefined" &&
+      typeof UiActions.showMarketplace === "function"
+    ) {
       return UiActions.showMarketplace({ context: "INFO" });
     }
 
@@ -283,7 +302,9 @@ const InfoActions = (function () {
     if (!ui) return false;
 
     if (typeof AdBillboard !== "undefined") {
-      const htmlOutput = HtmlService.createHtmlOutput(AdBillboard.buildMarketplaceHtml({ context: "INFO" }))
+      const htmlOutput = HtmlService.createHtmlOutput(
+        AdBillboard.buildMarketplaceHtml({ context: "INFO" }),
+      )
         .setWidth(560)
         .setHeight(500)
         .setTitle("🛒 Conectores ERP y Extensiones Oficiales");
