@@ -308,16 +308,16 @@ var StelOrderProvider = (function () {
     const code = originalError.code;
 
     if (code === ErrorCodes.AUTH) {
-      return new SystemError("Acceso denegado: Comprueba que tu API KEY de Stel Order sea correcta y tenga permisos.", ErrorCodes.AUTH, originalError.context);
+      return new SystemError("Acceso denegado: Comprueba que tu API KEY de STEL Order sea correcta y tenga permisos.", ErrorCodes.AUTH, originalError.context);
     }
     if (code === ErrorCodes.RATE_LIMIT) {
-      return new SystemError("Límite de la API alcanzado: Stel Order ha pausado las descargas por seguridad. Por favor, espera un par de minutos antes de volver a sincronizar.", ErrorCodes.RATE_LIMIT, originalError.context);
+      return new SystemError("Límite de la API alcanzado: STEL Order ha pausado las descargas por seguridad. Por favor, espera un par de minutos antes de volver a sincronizar.", ErrorCodes.RATE_LIMIT, originalError.context);
     }
     if (code === ErrorCodes.SERVER) {
-      return new SystemError("Los servidores de Stel Order están experimentando problemas o no responden. Inténtalo más tarde.", ErrorCodes.SERVER, originalError.context);
+      return new SystemError("Los servidores de STEL Order están experimentando problemas o no responden. Inténtalo más tarde.", ErrorCodes.SERVER, originalError.context);
     }
 
-    return new SystemError(`Error al conectar con Stel Order: ${originalError.message}`, code || ErrorCodes.NETWORK);
+    return new SystemError(`Error al conectar con STEL Order: ${originalError.message}`, code || ErrorCodes.NETWORK);
   }
 
   // --------------------------------------------------------------------------
@@ -325,7 +325,12 @@ var StelOrderProvider = (function () {
   // --------------------------------------------------------------------------
   const MANIFEST = Object.freeze({
     id: PROVIDER_ID,
-    label: "Stel Order",
+    label: "STEL Order",
+    symbol: "🦍",
+    brandColor: "#FD6C00",
+    secondaryColor: "#282848",
+    claim: "Haz tu negocio y tu vida más fácil",
+    rating: "4,9/5 (+3.000 reseñas)",
     defaultBaseUrl: "https://app.stelorder.com/app",
     apiKeyProperty: "STEL_ORDER_API_KEY",
     baseUrlProperty: "STEL_ORDER_BASE_URL",
@@ -334,18 +339,20 @@ var StelOrderProvider = (function () {
 
     // Metadatos comerciales y de licenciamiento aislados en su propio conector
     commercial: Object.freeze({
-      checkoutUrl: "https://www.serveix.me/comprar-modulo-stel-order",
+      checkoutUrl: "https://www.serveix.me",
       price: "10 €",
-      licenseType: "Pago único de por vida con derecho a actualizaciones",
+      licenseType: "Licencia comercial de SERVEIX (Pago único con actualizaciones)",
       isPartner: true,
-      partnerBadge: "Partner Oficial de STEL Order",
-      systemApproval: "Sistema Aprobado y Certificado por STEL Order",
-      description: "Soluciones de control financiero, automatización e integración con STEL Order para Google Sheets."
+      partnerBadge: "Solution Partner de STEL Order",
+      systemApproval: "Desarrollo independiente de SERVEIX (Solution Partner)",
+      description: "Soluciones de control financiero, automatización y sincronización de tesorería desarrolladas por SERVEIX para STEL Order.",
+      supportContact: "soporte@serveix.me",
+      legalNotice: "Aviso legal y de responsabilidad: Esta plantilla de Google Sheets y su conector han sido desarrollados íntegramente por SERVEIX de forma independiente. SERVEIX es Solution Partner de STEL Order. Este producto no es un software oficial de STEL Order, ni está avalado, recomendado ni soportado técnicamente por STEL Order. STEL Order no es responsable del funcionamiento, integridad de datos, soporte o mantenimiento de esta plantilla. El soporte técnico es gestionado exclusivamente por SERVEIX."
     }),
 
     installation: Object.freeze({
-      label: "Stel Order",
-      description: "Conecta tu cuenta y descarga tus datos reales al instante.",
+      label: "STEL Order",
+      description: "Conecta tu cuenta y descarga tus datos reales al instante. «Haz tu negocio y tu vida más fácil».",
       seedSampleData: false,
       syncImmediately: false
     })

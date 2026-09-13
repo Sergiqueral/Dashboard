@@ -97,30 +97,30 @@ const InfoActions = (function () {
       ]
     },
     {
-      sectionTitle: "2. LICENCIAMIENTO: VERSIÓN GRATUITA VS MÓDULO STEL ORDER",
-      sectionIcon: "🏷️",
+      sectionTitle: "2. CONEXIÓN CON TU ERP (CATÁLOGO DE CONECTORES Y EXTENSIONES)",
+      sectionIcon: "🔌",
       badge: "PLANES Y CONECTIVIDAD",
       headers: ["Modelo / Módulo", "Características y Alcance", "Precios y Activación"],
       rows: [
         [
-          "🌱 Versión Gratuita (Modo Limpio o Demo)",
+          "🌱 Versión Base (Modo Limpio o Demo)",
           "100% Funcional sin coste. Permite usar el Dashboard introduciendo manualmente los registros en las hojas operativas ('Gastos Fijos', 'Bancos', etc.) o cargando datos de prueba simulados (Mock ERP).",
           "Gratis para siempre. Incluye todo el motor financiero, matriz de cashflow, métricas de solvencia, Runway y semáforos."
         ],
         [
-          "🦍 Módulo de Integración STEL Order (SERVEIX)",
-          "Conexión directa mediante la API de STEL Order para sincronizar facturas emitidas, compras, abonos, cobros, pagos y vencimientos. «Haz tu negocio y tu vida más fácil».",
-          "10 € (Licencia comercial de SERVEIX · Pago único con actualizaciones). Desarrollado de forma independiente por SERVEIX (Solution Partner)."
+          "🔌 Módulos y Conectores ERP (SERVEIX)",
+          "Conexión directa mediante API para sincronizar facturas emitidas, compras, abonos, cobros, pagos y vencimientos en tiempo real (disponible conector STEL Order).",
+          "10 € (Licencia comercial de SERVEIX · Pago único de por vida con actualizaciones). Conectores desarrollados de forma independiente por SERVEIX."
         ],
         [
-          "🛒 Compra y Activación de Licencia",
-          "Adquiere la licencia del conector de SERVEIX en https://www.serveix.me (10 €). Tras el pago recibirás tu clave para activarla en el menú '🦍 Conectar STEL Order (Licencia)' o en el panel de Información.",
+          "🛒 Compra y Activación de Licencias",
+          "Adquiere las licencias de conectores en https://www.serveix.me. Tras el pago recibirás tu clave para activarla en el menú '🚀 Conectores ERP y Ofertas' o en el panel de Información.",
           "Desarrollado por Sergio Queral Tolos (SERVEIX). Web: www.serveix.me | Contacto: soporte@serveix.me."
         ],
         [
-          "🤝 SERVEIX · Solution Partner de STEL Order",
-          "SERVEIX es Solution Partner de STEL Order. Esta plantilla y su conector son una creación propia de SERVEIX para potenciar el análisis de flujos de caja y tesorería.",
-          "Aviso legal: Desarrollo independiente de SERVEIX. No es un producto oficial de STEL Order ni cuenta con su soporte técnico. STEL Order no se responsabiliza del mantenimiento ni uso de esta plantilla."
+          "⚖️ Independencia y Aviso Legal",
+          "Esta plantilla y sus conectores son creaciones propias e independientes de SERVEIX. Los proveedores de ERPs (como STEL Order) no son responsables del desarrollo, datos ni soporte técnico de esta plantilla.",
+          "Cualquier consulta, incidencia o soporte técnico es gestionado exclusivamente por SERVEIX a través de soporte@serveix.me."
         ],
         [
           "📦 Migración entre Versiones (1 Clic)",
@@ -129,8 +129,8 @@ const InfoActions = (function () {
         ],
         [
           "🔁 Sincronización Continua",
-          "Con el módulo STEL Order activado, ejecuta 'Sincronizar proveedor activo' en el menú superior para actualizar las bases de datos contables en cuestión de segundos.",
-          "Recomendado ejecutar al iniciar la jornada o tras contabilizar facturas y cobros en STEL Order."
+          "Con un conector ERP activado, ejecuta 'Sincronizar datos' en el menú superior para actualizar las bases de datos contables en cuestión de segundos.",
+          "Recomendado ejecutar al iniciar la jornada o tras contabilizar facturas y cobros en tu programa de facturación."
         ]
       ]
     },
@@ -291,24 +291,31 @@ const InfoActions = (function () {
 
     const dev = getDeveloperInfo_();
 
-    const licenseBadgeHtml = dev.isStelOrderUnlocked
-      ? `<div class="license-badge license-active">✅ Módulo STEL Order activado (Licencia comercial de SERVEIX · Incluye actualizaciones)</div>`
-      : `
-        <div class="promo-box">
-          <div class="promo-badge">🦍 MÓDULO STEL ORDER · SERVEIX SOLUTION PARTNER</div>
-          <div class="promo-title">Conexión en 1 Clic · Haz tu negocio y tu vida más fácil</div>
-          <div class="promo-desc">
-            Sincroniza tus facturas, cobros y pagos con STEL Order. Conector desarrollado por <strong>SERVEIX</strong> (Solution Partner). <strong>Licencia comercial de por vida (${dev.stelOrderPrice})</strong> con derecho a todas las actualizaciones.
+    let licenseBadgeHtml = "";
+    if (typeof AdBillboard !== "undefined") {
+      const ads = AdBillboard.getAllAds();
+      licenseBadgeHtml = ads.map(ad => {
+        if (ad.isLicensed()) {
+          return `<div class="license-badge license-active">✅ Conector ${ad.name} activado (Licencia comercial de SERVEIX · Actualizaciones incluidas)</div>`;
+        }
+        return `
+          <div class="promo-box" style="border-left: 4px solid ${ad.brandColor || '#007da5'};">
+            <div class="promo-badge">${ad.symbol || "🔌"} MÓDULO ${ad.name.toUpperCase()} · SERVEIX</div>
+            <div class="promo-title">Conexión en 1 Clic · ${ad.claim}</div>
+            <div class="promo-desc">
+              ${ad.pitch} Conector desarrollado por <strong>SERVEIX</strong>. <strong>${ad.priceType} (${ad.price})</strong>.
+            </div>
+            <div class="promo-buttons">
+              <a href="${ad.buyUrl}" target="_blank" class="promo-btn-buy">🛒 Comprar Licencia (${ad.price})</a>
+              <button type="button" class="promo-btn-activate" onclick="handleActivateLicense()">🔑 Activar Clave</button>
+            </div>
+            <div style="font-size: 0.68rem; color: #cbd5e1; margin-top: 10px; line-height: 1.35; opacity: 0.9;">
+              ⚖️ <strong>Aviso legal:</strong> ${ad.legalDisclaimer ? ad.legalDisclaimer.summary : "Desarrollo independiente de SERVEIX."}
+            </div>
           </div>
-          <div class="promo-buttons">
-            <a href="${dev.checkoutUrl}" target="_blank" class="promo-btn-buy">🛒 Comprar Licencia (${dev.stelOrderPrice})</a>
-            <button type="button" class="promo-btn-activate" onclick="handleActivateLicense()">🔑 Activar Clave</button>
-          </div>
-          <div style="font-size: 0.68rem; color: #cbd5e1; margin-top: 10px; line-height: 1.35; opacity: 0.9;">
-            ⚖️ <strong>Aviso legal:</strong> Creación propia e independiente de SERVEIX (Solution Partner de STEL Order). No es un producto oficial de STEL Order ni cuenta con su soporte técnico. STEL Order no es responsable del mantenimiento ni de los datos de esta plantilla. Soporte ofrecido por SERVEIX.
-          </div>
-        </div>
-      `;
+        `;
+      }).join("");
+    }
 
     const htmlContent = `
       <!DOCTYPE html>
@@ -570,11 +577,11 @@ const InfoActions = (function () {
             <h2>Información y soporte</h2>
             <p>Dashboard financiero · SERVEIX</p>
             <div style="margin-top: 6px; font-size: 0.74rem; font-weight: 600; color: #007da5; background: #e6f2f6; padding: 4px 10px; border-radius: 20px; display: inline-block;">
-              🤝 SERVEIX · Solution Partner de STEL Order
+              🤝 SERVEIX · Soluciones Financieras & Conectores ERP
             </div>
           </div>
 
-          <!-- Módulo STEL Order / Licencia -->
+          <!-- Módulos ERP / Valla Publicitaria -->
           ${licenseBadgeHtml}
 
           <div class="buttons-list">
@@ -604,8 +611,8 @@ const InfoActions = (function () {
               <span class="dev-val">${dev.name}</span>
             </div>
             <div class="dev-row">
-              <span class="dev-label">Acreditación</span>
-              <span class="dev-val" style="color: #007da5; font-weight: 600;">🤝 Solution Partner de STEL Order</span>
+              <span class="dev-label">Especialidad</span>
+              <span class="dev-val" style="color: #007da5; font-weight: 600;">Control de Gestión & Conectores ERP</span>
             </div>
             <div class="dev-row">
               <span class="dev-label">Marca / Proyecto</span>
@@ -627,7 +634,7 @@ const InfoActions = (function () {
               ${dev.description}
             </div>
             <div style="font-size: 0.72rem; color: #475569; background: #f1f5f9; padding: 10px 12px; border-radius: 8px; margin-top: 10px; line-height: 1.4; border-left: 3px solid #007da5;">
-              <strong>Aviso legal y de responsabilidad:</strong> Esta plantilla de Google Sheets y sus conectores han sido desarrollados íntegramente por SERVEIX de forma independiente. SERVEIX es Solution Partner de STEL Order. Este producto no es un software oficial de STEL Order, ni está avalado, recomendado ni soportado técnicamente por STEL Order. STEL Order no asume responsabilidad alguna sobre la plantilla ni sobre el tratamiento o integridad de datos en la misma. El soporte y mantenimiento son responsabilidad exclusiva de SERVEIX.
+              <strong>Aviso legal y de responsabilidad:</strong> Esta plantilla de Google Sheets y sus conectores han sido desarrollados íntegramente por SERVEIX de forma independiente. Este producto no es un software oficial de los proveedores de ERPs ni cuenta con su soporte técnico directo. STEL Order u otros fabricantes no asumen responsabilidad alguna sobre la plantilla ni sobre el tratamiento o integridad de datos en la misma. El soporte y mantenimiento son responsabilidad exclusiva de SERVEIX (soporte@serveix.me).
             </div>
           </div>
 
@@ -811,22 +818,29 @@ const InfoActions = (function () {
 
     const dev = getDeveloperInfo_();
 
+    let moduleText = "";
+    if (typeof AdBillboard !== "undefined") {
+      const ads = AdBillboard.getAllAds();
+      moduleText = ads.map(ad => {
+        return "🔌 Conector " + ad.name + " (" + (ad.partnerBadge || "SERVEIX") + "):\n" +
+          "• Software: " + ad.name + " - «" + ad.claim + "»\n" +
+          "• Valoración: " + ad.rating + "\n" +
+          "• Licencia conector: " + ad.price + " (" + ad.priceType + ")\n" +
+          "• Estado: " + (ad.isLicensed() ? "✅ Activado" : "🔒 No activado (Versión Base)") + "\n";
+      }).join("\n");
+    }
+
     const mensaje =
-      "👨‍💻 INFORMACIÓN DEL SISTEMA Y PARTNERSHIP\n" +
+      "👨‍💻 INFORMACIÓN DEL SISTEMA Y CONECTORES\n" +
       "--------------------------------------------------\n" +
       "• Desarrollador: " + dev.name + "\n" +
       "• Marca: " + dev.brand + "\n" +
-      "• Acreditación: Solution Partner de STEL Order\n" +
       "• Sitio Web: " + dev.website + "\n" +
       "• Contacto: " + dev.email + "\n" +
       "• Versión del Sistema: " + dev.version + "\n\n" +
-      "🦍 Módulo de Integración STEL Order (SERVEIX):\n" +
-      "• Software: STEL Order - «Haz tu negocio y tu vida más fácil»\n" +
-      "• Valoración: 4,9/5 (+3.000 reseñas reales)\n" +
-      "• Licencia conector: " + dev.stelOrderPrice + " (" + dev.licenseType + ")\n" +
-      "• Estado: " + (dev.isStelOrderUnlocked ? "✅ Activado" : "🔒 No activado (Versión Gratuita)") + "\n\n" +
+      (moduleText ? moduleText + "\n" : "") +
       "⚖️ Aviso legal y de responsabilidad:\n" +
-      "Esta plantilla de Google Sheets y sus conectores son una creación independiente desarrollada por SERVEIX. No es un producto oficial de STEL Order. STEL Order no es responsable del funcionamiento, datos ni soporte técnico de esta plantilla. Todo el soporte es gestionado exclusivamente por SERVEIX.\n\n" +
+      "Esta plantilla de Google Sheets y sus conectores son creaciones independientes desarrolladas por SERVEIX. No son productos oficiales de las plataformas ERP ni cuentan con su soporte directo. Todo el soporte es gestionado exclusivamente por SERVEIX (soporte@serveix.me).\n\n" +
       "Descripción:\n" +
       dev.description;
 
