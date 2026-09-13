@@ -275,6 +275,143 @@ const InfoActions = (function () {
           "Controla que las fechas de vencimiento de tus pagos estén alineadas con el calendario de cobros de clientes."
         ]
       ]
+    },
+    {
+      sectionTitle: "5. GUÍA FISCAL Y TRIBUTARIA (GESTIÓN DE RESERVAS)",
+      sectionIcon: "🏛️",
+      badge: "IMPUESTOS Y OBLIGACIONES",
+      headers: ["Impuesto / Modelo", "¿Cómo opera y cuándo se liquida?", "Regla de Oro y Buenas Prácticas"],
+      rows: [
+        [
+          "🏛️ Provisión Trimestral de Impuestos",
+          "El dinero recaudado por IVA o retenido por IRPF no es beneficio de la empresa, sino fondos en depósito de la Agencia Tributaria.",
+          "El Dashboard descuenta automáticamente este importe en la tarjeta 'Caja Disponible' para asegurar que jamás gastes el dinero de tus tributos."
+        ],
+        [
+          "🧾 IVA Trimestral (Modelo 303)",
+          "Diferencia entre el IVA devengado (repercutido a clientes en facturas de venta) y el IVA soportado (pagado a proveedores deducible).",
+          "Vencimientos: 20 de abril (1T), 20 de julio (2T), 20 de octubre (3T) y 30 de enero (4T). Si facturas a crédito, recuerda que el devengo tributario suele generarse antes del cobro bancario real."
+        ],
+        [
+          "👥 Retenciones IRPF (Modelos 111 y 115)",
+          "Modelo 111: Retenciones a cuenta aplicadas a nóminas de empleados y facturas de profesionales autónomos.\nModelo 115: Retenciones por alquiler de inmuebles de la actividad.",
+          "Se liquidan trimestralmente (mismo calendario que el 303). Estas retenciones reducen tu liquidez disponible exactamente en la misma fecha de pago que el IVA."
+        ],
+        [
+          "🏢 Impuesto sobre Sociedades (Modelos 200 y 202)",
+          "Modelo 200: Declaración anual del gravamen del beneficio (23%-25% sobre base imponible positiva) que se presenta entre el 1 y el 25 de julio.\nModelo 202: Pagos fraccionados a cuenta en abril, octubre y diciembre.",
+          "Reserva mensualmente en una subcuenta bancaria o provisiona en 'Ajustes' el 20-25% del EBITDA positivo para amortiguar el impacto del pago corporativo anual."
+        ],
+        [
+          "📅 Calendario Tributario Crítico",
+          "Los días 20 de enero, abril, julio y octubre (y el 30 de enero para el 4T) son las fechas en las que el banco adeudará los cargos de Hacienda.",
+          "Comprueba 10 días antes del vencimiento la tarjeta 'Impuestos Pendientes' del Dashboard para cotejarla con el borrador de tu asesoría contable."
+        ],
+        [
+          "🛡️ Criterio de Caja vs Devengo",
+          "Salvo que estés expresamente acogido al Régimen Especial de Criterio de Caja (RECC), el IVA y el IRPF se adeudan por la fecha de emisión de la factura, no por la fecha de cobro bancario.",
+          "Una morosidad elevada de clientes te obligará a adelantar el IVA a Hacienda antes de haber cobrado la factura. Vigila el semáforo de morosidad."
+        ]
+      ]
+    },
+    {
+      sectionTitle: "6. PROCESOS Y RUTINAS DE TRABAJO RECOMENDADAS (WORKFLOWS)",
+      sectionIcon: "🔄",
+      badge: "RUTINAS DE GESTIÓN",
+      headers: ["Frecuencia / Rutina", "Paso a Paso Operativo", "Objetivo y Decisión Financiera"],
+      rows: [
+        [
+          "☀️ Rutina Diaria (5 Minutos)",
+          "1. Abre el Dashboard y pulsa 'Sincronizar datos ERP' (si tienes conector) o revisa tus saldos.\n2. Comprueba los semáforos de 'Caja Disponible' y 'Posición Neta'.\n3. Verifica si hay alertas de morosidad en rojo.",
+          "Detectar a primera hora si se requiere reclamar cobros o si el saldo bancario real cubre los pagos programados para el día."
+        ],
+        [
+          "🗓️ Rutina Semanal (15 Minutos)",
+          "1. Actualiza en la hoja 'Bancos' los saldos consolidados de tus cuentas.\n2. Revisa las facturas en 'Ventas' vencidas hace más de 15 días y activa reclamación.\n3. Planifica los pagos a proveedores de la siguiente semana según el saldo tras pendientes.",
+          "Evitar tensiones de liquidez a 7-15 días vista y mantener la morosidad por debajo del umbral del 5%."
+        ],
+        [
+          "🌙 Cierre Mensual (30 Minutos)",
+          "1. Registra en la hoja 'Equipo' los costes de nóminas y Seguridad Social del mes.\n2. Revisa la hoja 'Gastos Fijos' para confirmar si hay nuevas suscripciones o bajas.\n3. Pulsa '🗂️ Clasificar Tipo de Flujo' en el menú.\n4. Analiza la métrica 'Runway' y la 'Matriz_Cashflow'.",
+          "Conocer el EBITDA real del mes, confirmar si la empresa ha generado o quemado caja operativa y anticipar necesidades de póliza o crédito."
+        ],
+        [
+          "📋 Cierre Trimestral Fiscal (1 Hora)",
+          "1. Ejecuta una sincronización completa del trimestre.\n2. Compara el importe de la tarjeta 'Impuestos Pendientes' con el borrador de liquidación de tu gestor (Modelos 303 y 111).\n3. Tras el cargo bancario de Hacienda del día 20, verifica el nuevo saldo de caja libre.",
+          "Cero sobresaltos con Hacienda. Asegurar que tras abonar los impuestos trimestrales el Runway permanezca en zona verde (> 3-6 meses)."
+        ]
+      ]
+    },
+    {
+      sectionTitle: "7. CONSEJOS, TRUCOS Y ATAJOS DE TECLADO",
+      sectionIcon: "💡",
+      badge: "PRODUCTIVIDAD Y TRUCOS",
+      headers: ["Atajo / Consejo", "¿Cómo se utiliza en Google Sheets?", "Ventaja y Prevención de Errores"],
+      rows: [
+        [
+          "⌨️ Ctrl + Shift + V (Cmd + Shift + V en Mac)",
+          "Pega siempre como 'Solo valores' los datos extraídos de bancos o de ficheros Excel externos.",
+          "Evita sobreescribir las tipografías, colores, bordes y formatos condicionales de la plantilla."
+        ],
+        [
+          "⌨️ Ctrl + K (Vincular documentos)",
+          "Selecciona una celda (como el número de factura o un gasto) y pulsa Ctrl + K para añadir el enlace a su archivo PDF en Google Drive o a la web del proveedor.",
+          "Auditoría y control documental instantáneo en 1 clic para ti y tu gestor."
+        ],
+        [
+          "⌨️ Ctrl + Flecha / Ctrl + Inicio",
+          "Ctrl + Flecha Abajo salta al último registro de una tabla sin hacer scroll manual. Ctrl + Inicio vuelve de inmediato a la casilla B2 de la hoja.",
+          "Ahorra minutos de navegación en tablas con cientos de facturas o movimientos bancarios."
+        ],
+        [
+          "💳 Truco: Límite de Póliza en 'Ajustes'",
+          "Introduce en la hoja 'Ajustes' el límite contratado en pólizas de crédito o líneas de descuento bancario.",
+          "El sistema calculará automáticamente tu 'Liquidez Total' sumando la línea no dispuesta sin falsear tu saldo de tesorería real."
+        ],
+        [
+          "💾 Copias de Respaldo Históricas",
+          "Al finalizar cada ejercicio o trimestre, ve a 'Archivo' > 'Descargar' > 'Microsoft Excel (.xlsx)' o 'Crear una copia'.",
+          "Mantén una fotografía fija e inmutable de tus estados financieros cerrados para auditorías o comparativas interanuales."
+        ]
+      ]
+    },
+    {
+      sectionTitle: "8. PREGUNTAS FRECUENTES (FAQS) Y RESOLUCIÓN DE DUDAS",
+      sectionIcon: "❓",
+      badge: "SOPORTE Y FAQS",
+      headers: ["Pregunta Frecuente", "Explicación Detallada", "Solución / Canal de Ayuda"],
+      rows: [
+        [
+          "❓ ¿Qué ocurre si renombro una pestaña de la plantilla?",
+          "El motor del Dashboard localiza internamente las hojas mediante su identificador numérico inmutable (Sheet ID).",
+          "Puedes renombrar pestañas como 'Gastos Fijos' o 'Ajustes' según la denominación de tu empresa sin que las macros ni fórmulas fallen."
+        ],
+        [
+          "❓ ¿Se borran mis datos manuales al sincronizar con el conector ERP?",
+          "En absoluto. Las hojas manuales ('Gastos Fijos', 'Bancos', 'Equipo', 'Ajustes') están totalmente segregadas del proceso de sincronización.",
+          "El conector únicamente actualiza las hojas transaccionales importadas ('Ventas', 'Compras', 'Cobros', 'Pagos')."
+        ],
+        [
+          "❓ ¿Cómo incluyo costes no registrados en el ERP (nóminas, autónomos, préstamos)?",
+          "Utiliza la hoja 'Equipo' para el coste de empleados (bruto + Seguridad Social a cargo de empresa) y la hoja 'Gastos Fijos' para cuotas de autónomos, préstamos y suministros.",
+          "El motor financiero suma ambas fuentes para calcular el gasto total real de tu actividad."
+        ],
+        [
+          "❓ ¿Qué hago si alguien borra una fórmula o desconfigura una hoja?",
+          "Accede al menú superior '📊 Panel financiero' > '⚙️ Superadmin' > '🛠️ Reparar Hojas'.",
+          "El asistente restaurará todas las fórmulas nativas, nombres de rango y validaciones de datos sin tocar ninguno de tus registros."
+        ],
+        [
+          "❓ ¿Cómo comparto el libro con mi equipo o asesor contable?",
+          "Usa el botón estándar 'Compartir' de Google Sheets. Asigna rol de 'Lector' o 'Comentarista' si solo deben consultar.",
+          "Las opciones críticas de modificación estructural están además protegidas mediante la contraseña de Superadmin creada durante la instalación."
+        ],
+        [
+          "❓ ¿Dónde solicito soporte técnico o solicito conectores para mi ERP?",
+          "SERVEIX ofrece soporte oficial y desarrollo de conectores independientes.",
+          "Escríbenos a soporte@serveix.me o visita https://www.serveix.me. ¡Me sirve!"
+        ]
+      ]
     }
   ]);
 
@@ -611,7 +748,7 @@ const InfoActions = (function () {
             <button type="button" class="btn-card btn-primary-card" onclick="handleOpenInstructions(false)">
               <div class="card-icon">📖</div>
               <div class="card-texts">
-                <div class="card-title">Abrir manual completo (8 secciones)</div>
+                <div class="card-title">Abrir manual</div>
                 <div class="card-subtitle">Instalación, métricas, fiscalidad, workflows y FAQs</div>
               </div>
             </button>
@@ -828,6 +965,7 @@ const InfoActions = (function () {
     headerRange.setHorizontalAlignment("center");
     headerRange.setVerticalAlignment("middle");
     sheet.setRowHeight(2, 48);
+    sheet.setRowHeight(3, 14); // Margen superior estético
 
     let currentRow = 4;
 
@@ -886,8 +1024,22 @@ const InfoActions = (function () {
       // Bordes exteriores suaves
       contentRange.setBorder(true, true, true, true, false, false, Styles.palette.neutral.divider, SpreadsheetApp.BorderStyle.SOLID);
 
+      // Fila de separación entre secciones con altura sutil
+      sheet.setRowHeight(currentRow + rowCount, 14);
+
       currentRow += rowCount + 1; // Espacio para la siguiente sección
     });
+
+    // Fila final de cierre con pie de página institucional SERVEIX
+    const footerRange = sheet.getRange(currentRow, 2, 1, 3);
+    footerRange.merge();
+    footerRange.setValue("SERVEIX · Soluciones que sirven, automatización e integración para Google · Soporte oficial: soporte@serveix.me · Web: https://www.serveix.me");
+    footerRange.setBackground(Styles.palette.neutral.surfaceAlt);
+    footerRange.setFontColor(Styles.palette.neutral.mutedText);
+    footerRange.setFontSize(Styles.fonts.sizes.micro || 8);
+    footerRange.setHorizontalAlignment("center");
+    footerRange.setVerticalAlignment("middle");
+    sheet.setRowHeight(currentRow, 30);
 
     try {
       sheet.setTabColor(Styles.tabColors.dashboard);
@@ -895,8 +1047,8 @@ const InfoActions = (function () {
   }
 
   /**
-   * Abre la hoja "Instrucciones". Si no existe o tiene la versión corta antigua,
-   * la crea o actualiza automáticamente con el manual exhaustivo.
+   * Abre la hoja "Instrucciones". Si no existe o tiene la versión previa incompleta (< 70 filas),
+   * la crea o actualiza automáticamente con el manual exhaustivo de 8 secciones.
    *
    * @param {boolean} [forceRebuild=false] Si es true, sobreescribe y regenera el manual completo.
    * @return {boolean} True al completar.
@@ -905,15 +1057,31 @@ const InfoActions = (function () {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const primaryName = "Instrucciones";
 
-    let sheet = ss.getSheetByName(primaryName) || ss.getSheetByName("Instruccuiones");
+    // Intentar buscar por nombre estándar o posibles variaciones / typos
+    let sheet = ss.getSheetByName(primaryName) || ss.getSheetByName("Instruccuiones") || ss.getSheetByName("Manual");
 
-    // Detecta si es la versión previa corta (< 40 filas) para auto-actualizarla
-    const isShortVersion = sheet && sheet.getLastRow() < 40;
+    // Si aún no se encuentra por nombre, buscar si alguna hoja contiene el título del manual en B2
+    if (!sheet) {
+      const allSheets = ss.getSheets();
+      for (let i = 0; i < allSheets.length; i++) {
+        const s = allSheets[i];
+        try {
+          const val = s.getRange("B2").getValue();
+          if (typeof val === "string" && val.indexOf("MANUAL OPERATIVO") !== -1) {
+            sheet = s;
+            break;
+          }
+        } catch (e) { }
+      }
+    }
+
+    // Detecta si es una versión previa (< 70 filas) para auto-actualizarla a las 8 secciones completas
+    const isOutdatedVersion = sheet && sheet.getLastRow() < 70;
 
     if (!sheet) {
       sheet = ss.insertSheet(primaryName);
       buildInstructionsContent_(sheet);
-    } else if (forceRebuild === true || isShortVersion) {
+    } else if (forceRebuild === true || isOutdatedVersion) {
       buildInstructionsContent_(sheet);
     }
 
@@ -921,7 +1089,7 @@ const InfoActions = (function () {
     ss.setActiveSheet(sheet);
 
     try {
-      ss.toast("Manual de Instrucciones listo", "ℹ️ Información", 4);
+      ss.toast("Manual de Instrucciones listo (8 secciones)", "ℹ️ Información", 4);
     } catch (e) { }
 
     return true;
