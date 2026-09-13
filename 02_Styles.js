@@ -17,16 +17,13 @@ const Styles = (function () {
       accent: "#00a3d7"        // Cian complementario
     }),
 
-    // Paleta oficial STEL Order (Guía de marca para partners)
-    stelOrder: Object.freeze({
-      primary: "#FD6C00",        // Color corporativo principal (Naranja 100%)
-      primaryLight: "#FED0B0",   // Naranja suave (40%)
-      primaryHover: "#FD893A",   // Hover (90%)
-      secondary: "#282848",      // Color secundario (Azul oscuro / encabezados)
-      secondaryLight: "#9393A3", // Azul secundario suave (50%)
-      symbol: "🦍",              // Gorila naranja oficial
-      claim: "Haz tu negocio y tu vida más fácil"
-    }),
+    // Colores y metadatos dinámicos del partner o conector ERP activo (si existe)
+    get partner() {
+      const active = (typeof ProviderGateway !== "undefined" && typeof ProviderGateway.getActiveProvider === "function")
+        ? ProviderGateway.getActiveProvider()
+        : null;
+      return (active && active.partner) ? active.partner : null;
+    },
 
     // Neutrales / Superficies
     neutral: Object.freeze({

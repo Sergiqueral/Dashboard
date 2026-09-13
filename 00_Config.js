@@ -29,17 +29,24 @@ const CONFIG = (function () {
       description: "Soluciones de control financiero, automatización e integración ERP para Google Sheets."
     }),
 
-    partner: Object.freeze({
-      name: "STEL Order",
-      symbol: "🦍",
-      brandColor: "#FD6C00",          // Color corporativo principal (Naranja 100%)
-      secondaryColor: "#282848",      // Color secundario oficial (Azul oscuro)
-      website: "https://www.stelorder.com/",
-      partnerResourcesUrl: "https://www.stelorder.com/recursos-partner/",
-      claim: "Haz tu negocio y tu vida más fáciles",
-      rating: "4,9/5 (+3.000 reseñas reales)",
-      badge: "Solution Partner de STEL Order"
-    }),
+    /**
+     * Identidad del Partner / ERP activo.
+     * En la versión limpia (PRODUCTO) devuelve null (desacoplamiento total).
+     * Si se añade el archivo de cualquier conector externo, se obtiene dinámicamente
+     * desde el manifiesto del proveedor activo sin ninguna referencia estática en el núcleo.
+     */
+    get partner() {
+      if (typeof ProviderGateway !== "undefined" && ProviderGateway.getActiveProvider) {
+        const prov = ProviderGateway.getActiveProvider();
+        if (prov) {
+          if (prov.partner) return prov.partner;
+          if (typeof prov.getManifest === "function" && prov.getManifest().partner) {
+            return prov.getManifest().partner;
+          }
+        }
+      }
+      return null;
+    },
 
     // Entorno de ejecución y diagnóstico
     environment: "PROD",       // Opciones: "DEV", "PROD" (para separar bases de datos de prueba)

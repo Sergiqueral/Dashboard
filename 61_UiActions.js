@@ -129,10 +129,14 @@ const UiActions = (function () {
   // ==========================================================================
 
   /**
-   * Comprueba si el módulo STEL Order está desbloqueado. Si no lo está,
-   * muestra el diálogo comercial de SERVEIX (10€ de por vida) y permite introducir la clave.
+   * Comprueba si un proveedor ERP requiere licencia comercial y está desbloqueado.
+   * Si no lo está, consulta al gateway para verificar o desbloquear.
    */
-  function ensureStelOrderLicense_() {
+  function ensureProviderLicense_(provider) {
+    if (!provider || provider.id === "MOCK_ERP") return true;
+    if (typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked) {
+      return ProviderGateway.isProviderUnlocked(provider.id);
+    }
     return true;
   }
 
@@ -154,7 +158,7 @@ const UiActions = (function () {
       return null;
     }
 
-    if (selectedProvider.id === "STEL_ORDER" && !ensureStelOrderLicense_()) {
+    if (!ensureProviderLicense_(selectedProvider)) {
       return null;
     }
 
@@ -165,8 +169,6 @@ const UiActions = (function () {
   function selectInstallMode() {
     const ui = getSafeUi();
     if (!ui) return null;
-
-    const hasStel = typeof ProviderGateway !== "undefined" && ProviderGateway.hasProvider("STEL_ORDER");
 
     const modes = [{
       mode: "CLEAN",
@@ -588,7 +590,7 @@ const UiActions = (function () {
     if (health.provider.id === "CLEAN" || !health.provider.id) {
       lines.push("• Modo actual: Modo Limpio (Plantilla Autónoma sin ERP)");
       lines.push("• Flujo de trabajo: Carga manual y gestión financiera directa en Sheets.");
-      lines.push("• Conector STEL Order: Disponible (Conectable en cualquier momento desde el menú).");
+      lines.push("• Conectores ERP: Disponibles para conectar desde el menú.");
     } else {
       lines.push(`• Conector Activo: ${health.provider.label}`);
       lines.push(`• Licencia: ${health.provider.isUnlocked ? "✅ Licencia Activa y Desbloqueada" : "🔒 Modo Demo / Bloqueado"}`);
@@ -671,7 +673,7 @@ const UiActions = (function () {
   }
 
   /**
-   * Descarga, valida e inyecta dinámicamente un módulo externo (ej. STEL Order)
+   * Descarga, valida e inyecta dinámicamente un módulo conector ERP externo
    * consultando el Servidor de Licencias de SERVEIX vía HTTPS (UrlFetchApp).
    */
   function installExternalModule() {
@@ -679,16 +681,16 @@ const UiActions = (function () {
     if (!ui) return false;
 
     const keyResp = askText(
-      UiText.dialogs.installModuleTitle || "🦍 Conectar Módulo STEL Order",
-      UiText.dialogs.installModulePrompt || "Para sincronizar con STEL Order en tiempo real se requiere el conector desarrollado por SERVEIX (Solution Partner de STEL Order - Licencia comercial de por vida con actualizaciones por 10 €).\n«Haz tu negocio y tu vida más fácil» con el software de gestión líder (4,9/5 ⭐ con más de 3.000 reseñas).\n\n👉 Compra tu licencia en: https://www.serveix.me\n\n⚖️ Aviso de responsabilidad: Esta plantilla y conector han sido desarrollados íntegramente por SERVEIX. No es un producto oficial de STEL Order. STEL Order no es responsable del funcionamiento, integridad ni soporte de esta plantilla.\n\nSi ya dispones de tu clave de licencia de SERVEIX (ej. STEL-XXXX-XXXX-XXXX), escríbela a continuación:"
+      UiText.dialogs.installModuleTitle || "🔑 Activar Licencia de Conector ERP",
+      UiText.dialogs.installModulePrompt || "Para sincronizar tu software de gestión en tiempo real con este Dashboard, introduce tu clave de licencia comercial de SERVEIX (ej. SERVEIX-XXXX-XXXX, etc.):\n\n👉 Adquiere tu licencia en: https://www.serveix.me\n\nClave de licencia:"
     );
     if (!keyResp || keyResp.getSelectedButton() !== ui.Button.OK) return false;
 
     const licenseKey = keyResp.getResponseText().trim().toUpperCase();
     if (!licenseKey) {
       showInfo(
-        UiText.dialogs.installModuleHelpTitle || "🦍 Adquirir Módulo STEL Order",
-        UiText.dialogs.installModuleHelpMessage || "STEL Order es el software de gestión mejor valorado (4,9/5 con más de 3.000 reseñas).\n\nPuedes adquirir tu licencia comercial del conector de SERVEIX por 10 € en https://www.serveix.me.\n\n⚖️ Aviso: Desarrollo independiente de SERVEIX (Solution Partner). STEL Order no da soporte sobre esta plantilla.\n\nUna vez la recibas por correo electrónico, pulsa en el menú «🦍 Conectar STEL Order (Licencia)» para activarla al instante."
+        UiText.dialogs.installModuleHelpTitle || "🔑 Adquirir Conectores ERP",
+        UiText.dialogs.installModuleHelpMessage || "Puedes adquirir la licencia comercial del conector para tu software de facturación por 10 € en https://www.serveix.me.\n\nUna vez recibida por correo electrónico, vuelve a este menú para activarla al instante."
       );
       return false;
     }
@@ -754,17 +756,14 @@ const UiActions = (function () {
       }
 
       // Registrar dinámicamente el módulo e inyectar su código
-      ProviderGateway.registerDynamicModule("STEL_ORDER", payload.code);
+      const moduleId = payload.moduleId || "ERP_CONNECTOR";
+      const adapter = ProviderGateway.registerDynamicModule(moduleId, payload.code);
+      const modLabel = adapter ? adapter.label : "Conector ERP";
 
-      // Guardar propiedades de licencia
-      const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
-      propSet({
-        "STEL_ORDER_LICENSE_KEY": licenseKey,
-        "STEL_ORDER_UNLOCKED": "true",
-        [CONFIG.activeProviderProperty]: "STEL_ORDER"
-      });
+      // Desbloquear licencia para este proveedor
+      ProviderGateway.unlockProvider(moduleId, licenseKey);
 
-      // Reconstruir el menú para que aparezca "🔁 Sincronizar STEL Order"
+      // Reconstruir el menú para que aparezca la opción de sincronización
       if (typeof MenuBuilder !== "undefined" && MenuBuilder.triggerMenuRebuild) {
         MenuBuilder.triggerMenuRebuild();
       }
@@ -772,9 +771,9 @@ const UiActions = (function () {
       // Notificar al usuario y ofrecer configurar la API Key si el sistema ya estaba instalado
       if (typeof Core !== "undefined" && Core.isSystemInstalled && Core.isSystemInstalled()) {
         const configNow = confirm(
-          UiText.dialogs.installModuleTitle || "💎 STEL Order Activado",
-          (UiText.dialogs.installModuleSuccess || "🎉 ¡Módulo STEL Order descargado e instalado con éxito en este Dashboard!\n\n") +
-          (UiText.dialogs.installModuleConfigureApiKeyPrompt || "¿Deseas configurar tu API Key ahora para sincronizar tus transacciones?")
+          UiText.dialogs.installModuleTitle || `💎 ${modLabel} Activado`,
+          `🎉 ¡Módulo ${modLabel} descargado e instalado con éxito en este Dashboard!\n\n` +
+          (UiText.dialogs.installModuleConfigureApiKeyPrompt || "¿Deseas configurar tus credenciales ahora para comenzar la sincronización?")
         );
 
         if (configNow) {
@@ -782,9 +781,8 @@ const UiActions = (function () {
         }
       } else {
         showInfo(
-          UiText.dialogs.installModuleTitle || "💎 STEL Order Activado",
-          (UiText.dialogs.installModuleSuccess || "🎉 ¡Módulo STEL Order descargado e instalado con éxito en este Dashboard!\n\n") +
-          "El sistema continuará ahora con la instalación y configuración de tu cuenta."
+          UiText.dialogs.installModuleTitle || `💎 ${modLabel} Activado`,
+          `🎉 ¡Módulo ${modLabel} descargado e instalado con éxito en este Dashboard!\n\nEl sistema continuará ahora con la configuración de tu cuenta.`
         );
       }
 

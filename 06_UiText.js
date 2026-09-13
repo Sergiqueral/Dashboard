@@ -31,7 +31,7 @@ const UiText = (function () {
       migrateData: "📦 Migrar datos desde otro Dashboard",
       uninstall: "🗑️ Desinstalar dashboard",
       installExternalModule: "🔑 Activar Licencia de Módulo",
-      menuConnectStelOrder: "🚀 Conectores ERP y Ofertas...",
+      menuConnectModule: "🚀 Conectores ERP y Ofertas...",
       serveixAdmin: "🔐 SERVEIX Control",
       issueLicense: "🔑 Emitir Clave de Licencia",
       openLicenses: "📋 Ver Base de Licencias"
@@ -55,11 +55,11 @@ const UiText = (function () {
       installModeDemoDesc: "Crea una empresa demo para probar el sistema.",
       installModeInvalid: "Opción no válida. Se ha cancelado la instalación.",
       installCleanDoneTitle: "✅ Instalación limpia completada",
-      installCleanDoneMessage: "El Dashboard está instalado y listo para usar.\n\n💡 ¿Utilizas un software de facturación (como STEL Order)? Puedes conectar tus facturas y cobros automáticamente consultando los conectores disponibles en el menú «🚀 Conectores ERP y Ofertas» o en https://www.serveix.me.",
+      installCleanDoneMessage: "El Dashboard está instalado y listo para usar.\n\n💡 ¿Utilizas un software de facturación o ERP? Puedes conectar tus facturas y cobros automáticamente consultando los conectores disponibles en el menú «🚀 Conectores ERP y Ofertas» o en https://www.serveix.me.",
 
       // Instalación y entrega de módulos externos (Connectors / Marketplace)
       installModuleTitle: "🔑 Activar Licencia de Conector ERP",
-      installModulePrompt: "Introduce tu clave de licencia comercial de SERVEIX (ej. STEL-XXXX-XXXX-XXXX) para activar el conector:\n\n👉 Si aún no dispones de una clave, puedes adquirirla en: https://www.serveix.me\n\n⚖️ Aviso: Desarrollo independiente de SERVEIX. No es un producto oficial del proveedor de tu ERP ni cuenta con su soporte directo.\n\nEscribe tu clave a continuación:",
+      installModulePrompt: "Introduce tu clave de licencia comercial de SERVEIX (ej. SERVEIX-XXXX-XXXX) para activar el conector:\n\n👉 Si aún no dispones de una clave, puedes adquirirla en: https://www.serveix.me\n\n⚖️ Aviso: Desarrollo independiente de SERVEIX. No es un producto oficial del proveedor de tu ERP ni cuenta con su soporte directo.\n\nEscribe tu clave a continuación:",
       installModuleSuccess: "🎉 ¡Módulo activado con éxito en este Dashboard!",
       installModuleConfigureApiKeyPrompt: "¿Deseas configurar tu API Key ahora para sincronizar tus transacciones?",
       installModuleFailed: "No se pudo activar el conector:\n\n{error}\n\n👉 Puedes obtener o revisar tu licencia en: https://www.serveix.me",
