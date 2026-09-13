@@ -273,7 +273,35 @@ const Core = (function () {
      * @param {string[]} sheetNames Array de nombres de hojas a destruir.
      */
     deleteSheetsByName: function (sheetNames) {
+      if (!sheetNames || sheetNames.length === 0) return;
       const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+      const allSheets = ss.getSheets();
+      const sheetMap = {};
+      allSheets.forEach(sheet => {
+        sheetMap[sheet.getName()] = sheet.getSheetId();
+      });
+
+      const idsToDelete = sheetNames
+        .map(name => sheetMap[name])
+        .filter(id => id != null);
+
+      if (idsToDelete.length === 0) return;
+
+      // 1. Eliminación atómica por lotes vía Sheets API (1 sola petición RPC)
+      try {
+        if (typeof Sheets !== "undefined" && Sheets.Spreadsheets && Sheets.Spreadsheets.batchUpdate) {
+          const requests = idsToDelete.map(sheetId => ({
+            deleteSheet: { sheetId }
+          }));
+          Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
+          return;
+        }
+      } catch (e) {
+        console.warn("Fallo en batchUpdate al eliminar hojas, recurriendo a SpreadsheetApp:", e);
+      }
+
+      // 2. Fallback secuencial vía SpreadsheetApp
       sheetNames.forEach(name => {
         const sheet = ss.getSheetByName(name);
         if (sheet) ss.deleteSheet(sheet);
