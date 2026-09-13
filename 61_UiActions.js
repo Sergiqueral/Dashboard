@@ -182,11 +182,13 @@ const UiActions = (function () {
 
     let promptMessage = `${UiText.dialogs.installModePrompt}\n\n${menuText}`;
 
-    // Si existen ofertas de conectores en la Valla Publicitaria, avisamos de su existencia sin crear opciones numeradas engañosas
+    // Si existen ofertas de conectores en la Valla Publicitaria, ofrecemos descubrirlas
     const availableOffers = typeof AdBillboard !== "undefined" ? AdBillboard.getAvailableOffers() : [];
     if (availableOffers.length > 0) {
+      const optionNum = modes.length + 1;
       const offerNames = availableOffers.map(o => o.name).join(", ");
-      promptMessage += `\n\n────────────────────────────────────────\n💡 AVISO: ¿Utilizas ${offerNames}?\nDispones del conector oficial desarrollado por SERVEIX (10 € en www.serveix.me) para sincronizar en 1 clic tus datos.\nEl conector se activa tras completar la instalación limpia (opción 1).`;
+      const marketplaceOption = `${optionNum}. 🚀 Descubrir Conectores ERP (${offerNames}): Sincroniza tus datos automáticamente con tu software de facturación (SERVEIX).`;
+      promptMessage += `\n\n${marketplaceOption}`;
     }
 
     const response = askText(
@@ -197,17 +199,9 @@ const UiActions = (function () {
 
     const rawInput = response.getResponseText().trim();
 
-    // Atajo amigable si el usuario escribe "3", "STEL" u "OFERTAS"
-    if (availableOffers.length > 0 && (rawInput === "3" || rawInput === String(modes.length + 1) || rawInput.toUpperCase().includes("STEL") || rawInput.toUpperCase() === "OFERTAS" || rawInput.toUpperCase() === "CONECTORES")) {
-      const proceed = confirm(
-        "💡 Conector STEL Order (Aviso)",
-        "El conector de STEL Order es un módulo adicional (10 € en www.serveix.me) que se conecta sobre este Dashboard ya instalado.\n\n" +
-        "Para comenzar, el primer paso es realizar la Instalación limpia (opción 1).\n\n" +
-        "¿Deseas continuar ahora mismo con la Instalación limpia (1)?"
-      );
-      if (proceed) {
-        return "CLEAN";
-      }
+    // Atajo para abrir la valla publicitaria / catálogo durante la instalación
+    if (availableOffers.length > 0 && (rawInput === String(modes.length + 1) || rawInput.toUpperCase() === "OFERTAS" || rawInput.toUpperCase() === "CONECTORES")) {
+      showMarketplace();
       return selectInstallMode();
     }
 
@@ -228,27 +222,6 @@ const UiActions = (function () {
     return true;
   }
 
-  function proceedCleanInstall() {
-    if (Core.isSystemInstalled()) {
-      showInfo(UiText.dialogs.alreadyInstalledTitle, UiText.dialogs.alreadyInstalledMessage);
-      return false;
-    }
-
-    const ui = getSafeUi();
-    if (!ui) return false;
-
-    try {
-      const success = Installation.performInstallation("INSTALL", "CLEAN");
-      if (success) {
-        triggerMenuRebuild();
-      }
-      return success;
-    } catch (e) {
-      showInfo(UiText.dialogs.installFailed, e.message);
-      return false;
-    }
-  }
-
   function installSystem() {
     if (Core.isSystemInstalled()) {
       triggerMenuRebuild();
@@ -256,8 +229,41 @@ const UiActions = (function () {
       return false;
     }
 
-    // Al pulsar "Instalar por primera vez", mostramos el popup con la oferta de STEL Order y el botón de instalación limpia
-    return showMarketplace({ context: "INSTALL" });
+    const ui = getSafeUi();
+    if (!ui) return false;
+
+    const installMode = selectInstallMode();
+    if (!installMode) return false;
+
+    let newPassword = "";
+    const response = askText(UiText.dialogs.setPasswordTitle, UiText.dialogs.setPasswordPrompt);
+    if (response && response.getSelectedButton() === ui.Button.OK) {
+      newPassword = response.getResponseText().trim();
+      if (newPassword) {
+        const confirmation = askText(UiText.dialogs.confirmPasswordTitle, UiText.dialogs.confirmPasswordPrompt);
+        if (!confirmation || confirmation.getSelectedButton() !== ui.Button.OK || confirmation.getResponseText().trim() !== newPassword) {
+          showInfo(UiText.dialogs.accessDeniedTitle, UiText.dialogs.passwordMismatch);
+          return false;
+        }
+      }
+    }
+
+    if (newPassword) {
+      SystemProperties.set({ [Security.settings.superadminPasswordProperty]: newPassword });
+    }
+
+    try {
+      const isDone = Installation.performInstallation("INSTALL", installMode);
+      if (!isDone) {
+        SystemProperties.remove([Security.settings.superadminPasswordProperty]);
+        return false;
+      }
+      triggerMenuRebuild();
+      return true;
+    } catch (error) {
+      SystemProperties.remove([Security.settings.superadminPasswordProperty]);
+      throw error;
+    }
   }
 
   function repairSystem() {
@@ -842,9 +848,8 @@ const UiActions = (function () {
 
   /**
    * Abre la ventana modal interactiva de la Valla Publicitaria / Catálogo de Conectores ERP.
-   * @param {Object} [options]
    */
-  function showMarketplace(options) {
+  function showMarketplace() {
     const ui = getSafeUi();
     if (!ui) return false;
 
@@ -858,15 +863,12 @@ const UiActions = (function () {
       AdBillboard.syncRemoteAds();
     }
 
-    const isInstall = options && (options.context === "INSTALL" || options === "INSTALL");
-    const height = isInstall ? 550 : 500;
-
-    const htmlOutput = HtmlService.createHtmlOutput(AdBillboard.buildMarketplaceHtml(options))
+    const htmlOutput = HtmlService.createHtmlOutput(AdBillboard.buildMarketplaceHtml())
       .setWidth(560)
-      .setHeight(height)
-      .setTitle("🛒 Conectores ERP y Extensiones Oficiales");
+      .setHeight(540)
+      .setTitle("🚀 Conectores ERP y Extensiones · SERVEIX");
 
-    ui.showModalDialog(htmlOutput, " ");
+    ui.showModalDialog(htmlOutput, "🚀 Conectores ERP y Extensiones");
     return true;
   }
 
@@ -881,7 +883,6 @@ const UiActions = (function () {
   // Revelamos la API pública de UiActions
   return Object.freeze({
     installSystem,
-    proceedCleanInstall,
     repairSystem,
     reconfigureSystem,
     resetFormats,
@@ -916,13 +917,8 @@ function onOpen(e) {
   else if (typeof createMenu === "function") createMenu();
 }
 
-// Delegados de Menú y Botones de Hoja
+// Delegados de Menú
 function uiInstallSystem() { return UiActions.installSystem(); }
-function uiProceedCleanInstall() { return UiActions.proceedCleanInstall(); }
-function instalarSistema() { return UiActions.installSystem(); }
-function instalarPorPrimeraVez() { return UiActions.installSystem(); }
-function instalar() { return UiActions.installSystem(); }
-function installSystem() { return UiActions.installSystem(); }
 function uiRepairSystem() { return UiActions.repairSystem(); }
 function uiReconfigureSystem() { return UiActions.reconfigureSystem(); }
 function uiResetFormats() { return UiActions.resetFormats(); }

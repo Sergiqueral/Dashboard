@@ -19,63 +19,6 @@
 const AdBillboard = (function () {
   "use strict";
 
-  /** Catálogo comercial predeterminado de respaldo (fallback agnóstico) */
-  const DEFAULT_OFFERS = Object.freeze([
-    Object.freeze({
-      id: "STEL_ORDER",
-      name: "STEL Order",
-      symbol: "🦍",
-      brandColor: "#FD6C00",
-      secondaryColor: "#282848",
-      badge: "Solution Partner de STEL Order",
-      claim: "Haz tu negocio y tu vida más fáciles",
-      rating: "4,9/5 (+3.000 reseñas)",
-      pitch:
-        "Sincroniza tus facturas, cobros y compras de STEL Order directamente con el Dashboard en 1 clic.",
-      developer: "SERVEIX (Solution Partner independiente)",
-      price: "10 €",
-      priceType: "Pago único de por vida",
-      buyUrl: "https://www.serveix.me",
-      licenseKeyProperty: "STEL_ORDER_LICENSE_KEY",
-      unlockedFlagProperty: "STEL_ORDER_UNLOCKED",
-      disclaimerProperty: "DISCLAIMER_ACCEPTED_STEL_ORDER",
-      legalDisclaimerTitle: "🛑 AVISO LEGAL Y CONDICIONES DE CONEXIÓN API",
-      legalDisclaimerSummary:
-        "Desarrollo independiente de SERVEIX. No oficial de STEL Order.",
-      legalClauses: [
-        "1. Autoría y Propiedad: Esta plantilla y su conector han sido desarrollados íntegramente por SERVEIX de forma independiente. SERVEIX es Solution Partner independiente. No es un software oficial de STEL Order.",
-        "2. Deslinde de Responsabilidad: El fabricante de STEL Order no ha intervenido en este desarrollo, no ofrece soporte técnico sobre esta plantilla y se desmarca de cualquier responsabilidad sobre la integridad de datos, latencias o incidencias derivadas del uso de su API.",
-        "3. Soporte y Mantenimiento: Cualquier consulta o incidencia técnica es gestionada exclusivamente por SERVEIX (info@serveix.me).",
-      ],
-      isInstalled: () => isStelOrderInstalled(),
-      isLicensed: () => {
-        if (typeof SystemProperties !== "undefined") {
-          return (
-            SystemProperties.get("STEL_ORDER_UNLOCKED") === "true" ||
-            Boolean(SystemProperties.get("STEL_ORDER_LICENSE_KEY"))
-          );
-        }
-        return false;
-      },
-    }),
-  ]);
-
-  /**
-   * Comprueba si el módulo conector de STEL Order está instalado físicamente en el proyecto.
-   * Totalmente desacoplado: no asume rutas locales rígidas.
-   * @return {boolean}
-   */
-  function isStelOrderInstalled() {
-    if (typeof StelOrderProvider !== "undefined") return true;
-    if (
-      typeof ProviderGateway !== "undefined" &&
-      typeof ProviderGateway.hasProvider === "function"
-    ) {
-      return ProviderGateway.hasProvider("STEL_ORDER");
-    }
-    return false;
-  }
-
   /**
    * Construye un modelo de anuncio a partir de un adaptador de proveedor instalado.
    * @param {Object} provider Adaptador registrado.
@@ -238,11 +181,10 @@ const AdBillboard = (function () {
   function getAllAds() {
     const adsMap = {};
 
-    // 1. Anuncios de conectores físicamente instalados en el proyecto (excluyendo el proveedor de prueba MOCK)
+    // 1. Anuncios de conectores físicamente instalados en el proyecto
     if (typeof ProviderGateway !== "undefined" && typeof ProviderGateway.getInstalledProviders === "function") {
       const installed = ProviderGateway.getInstalledProviders();
       installed.forEach(p => {
-        if (p.id === "MOCK_ERP") return;
         const ad = buildAdFromProvider_(p);
         if (ad) adsMap[ad.id] = ad;
       });
@@ -266,13 +208,6 @@ const AdBillboard = (function () {
           // Si ya existe localmente instalado, fusionamos manteniendo los datos locales
           adsMap[ad.id] = Object.assign({}, ad, adsMap[ad.id] || {});
         }
-      });
-    }
-
-    // 3. Catálogo comercial predeterminado de respaldo (STEL Order de SERVEIX)
-    if (Object.keys(adsMap).length === 0) {
-      DEFAULT_OFFERS.forEach(d => {
-        adsMap[d.id] = d;
       });
     }
 
@@ -345,11 +280,9 @@ const AdBillboard = (function () {
 
   /**
    * Renderiza el contenido HTML de la ventana modal de ofertas y extensiones.
-   * @param {Object|string} [options] Contexto de invocación ("INSTALL", "INFO" o catálogo).
    * @return {string}
    */
-  function buildMarketplaceHtml(options) {
-    const context = (options && options.context) || (typeof options === "string" ? options : "");
+  function buildMarketplaceHtml() {
     const ads = getAllAds();
 
     const cardsHtml = ads.length > 0
@@ -439,7 +372,7 @@ const AdBillboard = (function () {
             .ad-actions { display: flex; gap: 10px; }
             .btn-primary { background: #007da5; color: #ffffff; border: none; padding: 9px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
             .btn-primary:hover { background: #006687; }
-            .btn-secondary { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 9px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+            .btn-secondary { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 9px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; cursor: pointer; }
             .btn-secondary:hover { background: #e2e8f0; }
             .ad-disclaimer { margin-top: 10px; font-size: 0.7rem; color: #94a3b8; line-height: 1.35; }
           </style>
@@ -450,29 +383,6 @@ const AdBillboard = (function () {
             <p>Módulos de sincronización en tiempo real desarrollados por SERVEIX</p>
           </div>
           ${cardsHtml}
-          ${context === "INSTALL" ? `
-            <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid #e2e8f0; text-align: center;">
-              <button class="btn-primary" style="background: #10b981; width: 100%; padding: 11px 16px; font-size: 0.9rem; justify-content: center; cursor: pointer;" onclick="google.script.run.withSuccessHandler(function(){ google.script.host.close(); }).uiProceedCleanInstall();">
-                🚀 Instalar Dashboard Base Gratuito (Modo Limpio)
-              </button>
-              <p style="font-size: 0.75rem; color: #64748b; margin-top: 6px;">
-                Crea las hojas contables y fórmulas base sin coste. Podrás conectar STEL Order más adelante.
-              </p>
-            </div>
-          ` : context === "INFO" ? `
-            <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid #e2e8f0; display: flex; gap: 10px;">
-              <button class="btn-secondary" style="flex: 1; justify-content: center; font-weight: 600; cursor: pointer;" onclick="google.script.run.withSuccessHandler(function(){ google.script.host.close(); }).uiOpenInstructionsSheet(false);">
-                📖 Abrir Manual e Instrucciones de Uso
-              </button>
-              <button class="btn-secondary" style="width: auto; justify-content: center; cursor: pointer;" onclick="google.script.host.close();">
-                Cerrar
-              </button>
-            </div>
-          ` : `
-            <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid #e2e8f0; text-align: right;">
-              <button class="btn-secondary" style="width: auto; cursor: pointer;" onclick="google.script.host.close();">Cerrar</button>
-            </div>
-          `}
         </body>
       </html>
     `;
@@ -485,8 +395,7 @@ const AdBillboard = (function () {
     getAvailableOffers,
     isDisclaimerAccepted,
     recordDisclaimerAcceptance,
-    buildMarketplaceHtml,
-    isStelOrderInstalled
+    buildMarketplaceHtml
   });
 })();
 
