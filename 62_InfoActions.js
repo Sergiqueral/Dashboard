@@ -186,6 +186,7 @@ const InfoActions = (function () {
             <h2 class="bold" style="font-size:1.2rem;">Información y soporte</h2>
           </div>
 
+
           ${licenseBadgeHtml}
 
           <div class="flex flex-col gap-2">
