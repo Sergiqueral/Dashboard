@@ -26,7 +26,7 @@ const CONFIG = (function () {
       email: "info@serveix.me",
       website: "https://www.serveix.me",
       licenseServerUrl:
-        "https://script.google.com/macros/s/AKfycbzQpS8EwBfZy_serveix_licenses/exec",
+        "https://script.google.com/macros/s/AKfycbx_4xBw3hJ7owz3pTQb3cd96Ocu6vN4v1MOzqi39YsKkEU5jxVOdrO7vn0wgZwdCZJ8TA/exec",
       description: "Serveix · ¡Me sirve!",
     }),
 
