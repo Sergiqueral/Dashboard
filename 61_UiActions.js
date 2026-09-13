@@ -860,6 +860,11 @@ const UiActions = (function () {
       return false;
     }
 
+    // Intentar refrescar ofertas y precios remotos desde el servidor de SERVEIX
+    if (typeof AdBillboard.syncRemoteAds === "function") {
+      AdBillboard.syncRemoteAds();
+    }
+
     const htmlOutput = HtmlService.createHtmlOutput(AdBillboard.buildMarketplaceHtml())
       .setWidth(560)
       .setHeight(540)
