@@ -219,12 +219,12 @@ const UiActions = (function () {
       typeof AdBillboard !== "undefined"
         ? AdBillboard.getAvailableOffers()
         : [];
-    //if (availableOffers.length > 0) {
-    //const optionNum = modes.length + 1;
-    //const offerNames = availableOffers.map((o) => o.name).join(", ");
-    //const marketplaceOption = `${optionNum}. 🚀 Descubrir Conectores ERP (${offerNames}): Sincroniza tus datos automáticamente con tu software de facturación (SERVEIX).`;
-    //promptMessage += `\n\n${marketplaceOption}`;
-    //}
+    if (availableOffers.length > 1) {
+      const optionNum = modes.length + 1;
+      const offerNames = availableOffers.map((o) => o.name).join(", ");
+      const marketplaceOption = `${optionNum}. 🚀 Descubrir Conectores ERP (${offerNames}): Sincroniza tus datos automáticamente con tu software de facturación (SERVEIX).`;
+      promptMessage += `\n\n${marketplaceOption}`;
+    }
 
     const response = askText(UiText.dialogs.installModeTitle, promptMessage);
     if (!response || response.getSelectedButton() !== ui.Button.OK) return null;
