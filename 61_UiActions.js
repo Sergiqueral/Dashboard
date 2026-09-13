@@ -9,6 +9,7 @@
  */
 
 const UiActions = (function () {
+
   // ==========================================================================
   // UTILIDADES DE UI (Diálogos, Alertas, Toasts)
   // ==========================================================================
@@ -55,8 +56,7 @@ const UiActions = (function () {
       [ErrorCodes.NETWORK]: "Error de conexión",
       [ErrorCodes.TIMEOUT]: "Tiempo de ejecución agotado",
       [ErrorCodes.VALIDATION]: "Datos inesperados del proveedor",
-      [ErrorCodes.ROLLBACK_FAILED]:
-        "Error crítico: revisa los datos manualmente",
+      [ErrorCodes.ROLLBACK_FAILED]: "Error crítico: revisa los datos manualmente"
     };
     return titlesByCode[error && error.code] || "Error de sincronización";
   }
@@ -90,47 +90,34 @@ const UiActions = (function () {
    */
   function withSuperadmin(actionKey, callback) {
     const policy = Security.getAction(actionKey);
-    if (!policy)
-      throw new Error(`Acción no declarada en las políticas: ${actionKey}`);
+    if (!policy) throw new Error(`Acción no declarada en las políticas: ${actionKey}`);
 
     const ui = getSafeUi();
     if (!ui) {
-      console.warn(
-        `[SEGURIDAD] Intento bloqueado: automatización intentó ejecutar la acción protegida ${actionKey}.`,
-      );
+      console.warn(`[SEGURIDAD] Intento bloqueado: automatización intentó ejecutar la acción protegida ${actionKey}.`);
       return false;
     }
 
-    const expectedPassword = SystemProperties.get(
-      Security.settings.superadminPasswordProperty,
-    );
+    const expectedPassword = SystemProperties.get(Security.settings.superadminPasswordProperty);
 
     // Si no se configuró contraseña maestra, solicitamos confirmación simple en lugar de bloquear
     if (!expectedPassword) {
       const isConfirmed = confirm(
         UiText.dialogs.authorizationTitle,
-        UiText.format(UiText.dialogs.authorizationPrompt, {
-          action: policy.label,
-        }),
+        UiText.format(UiText.dialogs.authorizationPrompt, { action: policy.label })
       );
       return isConfirmed ? callback() : false;
     }
 
     const response = askText(
       UiText.dialogs.authorizationTitle,
-      UiText.format(UiText.dialogs.authorizationPrompt, {
-        action: policy.label,
-      }),
+      UiText.format(UiText.dialogs.authorizationPrompt, { action: policy.label })
     );
 
-    if (!response || response.getSelectedButton() !== ui.Button.OK)
-      return false;
+    if (!response || response.getSelectedButton() !== ui.Button.OK) return false;
 
     if (response.getResponseText() !== expectedPassword) {
-      showInfo(
-        UiText.dialogs.accessDeniedTitle,
-        UiText.dialogs.accessDeniedMessage,
-      );
+      showInfo(UiText.dialogs.accessDeniedTitle, UiText.dialogs.accessDeniedMessage);
       return false;
     }
 
@@ -147,10 +134,7 @@ const UiActions = (function () {
    */
   function ensureProviderLicense_(provider) {
     if (!provider || provider.id === "MOCK_ERP") return true;
-    if (
-      typeof ProviderGateway !== "undefined" &&
-      ProviderGateway.isProviderUnlocked
-    ) {
+    if (typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked) {
       return ProviderGateway.isProviderUnlocked(provider.id);
     }
     return true;
@@ -164,22 +148,13 @@ const UiActions = (function () {
     const ui = getSafeUi();
     if (!ui) return null;
 
-    const menuText = providers
-      .map((provider, index) => `${index + 1}. ${provider.label}`)
-      .join("\n");
-    const response = askText(
-      "Proveedor de Datos",
-      `Selecciona el proveedor de datos introduciendo su número:\n\n${menuText}`,
-    );
+    const menuText = providers.map((provider, index) => `${index + 1}. ${provider.label}`).join("\n");
+    const response = askText("Proveedor de Datos", `Selecciona el proveedor de datos introduciendo su número:\n\n${menuText}`);
     if (!response || response.getSelectedButton() !== ui.Button.OK) return null;
 
-    const selectedProvider =
-      providers[parseInt(response.getResponseText().trim(), 10) - 1];
+    const selectedProvider = providers[parseInt(response.getResponseText().trim(), 10) - 1];
     if (!selectedProvider) {
-      showInfo(
-        "Selección inválida",
-        "El número introducido no corresponde a ningún proveedor.",
-      );
+      showInfo("Selección inválida", "El número introducido no corresponde a ningún proveedor.");
       return null;
     }
 
@@ -195,54 +170,40 @@ const UiActions = (function () {
     const ui = getSafeUi();
     if (!ui) return null;
 
-    const modes = [
-      {
-        mode: "CLEAN",
-        label: UiText.dialogs.installModeCleanLabel || "Instalación limpia",
-        description:
-          UiText.dialogs.installModeCleanDesc ||
-          "Sin datos ni proveedor. Lo configurarás tú más adelante.",
-      },
-    ].concat(ProviderGateway.getInstallationOptions());
+    const modes = [{
+      mode: "CLEAN",
+      label: UiText.dialogs.installModeCleanLabel || "Instalación limpia",
+      description: UiText.dialogs.installModeCleanDesc || "Sin datos ni proveedor. Lo configurarás tú más adelante."
+    }].concat(ProviderGateway.getInstallationOptions());
 
     const menuText = modes
-      .map(
-        (option, index) =>
-          `${index + 1}. ${option.label}: ${option.description}`,
-      )
+      .map((option, index) => `${index + 1}. ${option.label}: ${option.description}`)
       .join("\n\n");
 
     let promptMessage = `${UiText.dialogs.installModePrompt}\n\n${menuText}`;
 
     // Si existen ofertas de conectores en la Valla Publicitaria, avisamos de su existencia sin crear opciones numeradas engañosas
-    const availableOffers =
-      typeof AdBillboard !== "undefined"
-        ? AdBillboard.getAvailableOffers()
-        : [];
+    const availableOffers = typeof AdBillboard !== "undefined" ? AdBillboard.getAvailableOffers() : [];
     if (availableOffers.length > 0) {
-      const offerNames = availableOffers.map((o) => o.name).join(", ");
+      const offerNames = availableOffers.map(o => o.name).join(", ");
       promptMessage += `\n\n────────────────────────────────────────\n💡 AVISO: ¿Utilizas ${offerNames}?\nDispones del conector oficial desarrollado por SERVEIX (10 € en www.serveix.me) para sincronizar en 1 clic tus datos.\nEl conector se activa tras completar la instalación limpia (opción 1).`;
     }
 
-    const response = askText(UiText.dialogs.installModeTitle, promptMessage);
+    const response = askText(
+      UiText.dialogs.installModeTitle,
+      promptMessage
+    );
     if (!response || response.getSelectedButton() !== ui.Button.OK) return null;
 
     const rawInput = response.getResponseText().trim();
 
     // Atajo amigable si el usuario escribe "3", "STEL" u "OFERTAS"
-    if (
-      availableOffers.length > 0 &&
-      (rawInput === "3" ||
-        rawInput === String(modes.length + 1) ||
-        rawInput.toUpperCase().includes("STEL") ||
-        rawInput.toUpperCase() === "OFERTAS" ||
-        rawInput.toUpperCase() === "CONECTORES")
-    ) {
+    if (availableOffers.length > 0 && (rawInput === "3" || rawInput === String(modes.length + 1) || rawInput.toUpperCase().includes("STEL") || rawInput.toUpperCase() === "OFERTAS" || rawInput.toUpperCase() === "CONECTORES")) {
       const proceed = confirm(
         "💡 Conector STEL Order (Aviso)",
         "El conector de STEL Order es un módulo adicional (10 € en www.serveix.me) que se conecta sobre este Dashboard ya instalado.\n\n" +
-          "Para comenzar, el primer paso es realizar la Instalación limpia (opción 1).\n\n" +
-          "¿Deseas continuar ahora mismo con la Instalación limpia (1)?",
+        "Para comenzar, el primer paso es realizar la Instalación limpia (opción 1).\n\n" +
+        "¿Deseas continuar ahora mismo con la Instalación limpia (1)?"
       );
       if (proceed) {
         return "CLEAN";
@@ -250,8 +211,8 @@ const UiActions = (function () {
       return selectInstallMode();
     }
 
-    const selectedOption = modes.find(
-      (option, index) => rawInput === String(index + 1),
+    const selectedOption = modes.find((option, index) =>
+      rawInput === String(index + 1)
     );
     const chosenMode = selectedOption && selectedOption.mode;
 
@@ -269,10 +230,7 @@ const UiActions = (function () {
 
   function proceedCleanInstall() {
     if (Core.isSystemInstalled()) {
-      showInfo(
-        UiText.dialogs.alreadyInstalledTitle,
-        UiText.dialogs.alreadyInstalledMessage,
-      );
+      showInfo(UiText.dialogs.alreadyInstalledTitle, UiText.dialogs.alreadyInstalledMessage);
       return false;
     }
 
@@ -294,10 +252,7 @@ const UiActions = (function () {
   function installSystem() {
     if (Core.isSystemInstalled()) {
       triggerMenuRebuild();
-      showInfo(
-        UiText.dialogs.alreadyInstalledTitle,
-        UiText.dialogs.alreadyInstalledMessage,
-      );
+      showInfo(UiText.dialogs.alreadyInstalledTitle, UiText.dialogs.alreadyInstalledMessage);
       return false;
     }
 
@@ -306,17 +261,13 @@ const UiActions = (function () {
   }
 
   function repairSystem() {
-    const isDone = withSuperadmin("REPAIR", () =>
-      Installation.performInstallation("REPAIR"),
-    );
+    const isDone = withSuperadmin("REPAIR", () => Installation.performInstallation("REPAIR"));
     if (isDone === true) triggerMenuRebuild();
     return isDone;
   }
 
   function reconfigureSystem() {
-    const isDone = withSuperadmin("RECONFIGURE", () =>
-      Installation.performReconfiguration(),
-    );
+    const isDone = withSuperadmin("RECONFIGURE", () => Installation.performReconfiguration());
     // Reconstruimos el menú: al conectar el primer proveedor aparece "Sincronizar" y cambia la raíz.
     if (isDone === true) triggerMenuRebuild();
     return isDone;
@@ -324,27 +275,15 @@ const UiActions = (function () {
 
   function resetFormats() {
     if (!Core.isSystemInstalled()) {
-      showInfo(
-        UiText.dialogs.nothingToResetTitle,
-        UiText.dialogs.nothingToResetMessage,
-      );
+      showInfo(UiText.dialogs.nothingToResetTitle, UiText.dialogs.nothingToResetMessage);
       return false;
     }
 
     return withSuperadmin("RESET_FORMATS", () => {
-      if (
-        !confirm(
-          UiText.dialogs.resetFormatsTitle,
-          UiText.dialogs.resetFormatsPrompt,
-        )
-      )
-        return false;
+      if (!confirm(UiText.dialogs.resetFormatsTitle, UiText.dialogs.resetFormatsPrompt)) return false;
 
       Installation.resetFormats();
-      showInfo(
-        UiText.dialogs.resetFormatsDoneTitle,
-        UiText.dialogs.resetFormatsDoneMessage,
-      );
+      showInfo(UiText.dialogs.resetFormatsDoneTitle, UiText.dialogs.resetFormatsDoneMessage);
       return true;
     });
   }
@@ -354,28 +293,15 @@ const UiActions = (function () {
     if (!getSafeUi()) return false;
 
     if (!Core.isSystemInstalled()) {
-      showInfo(
-        UiText.dialogs.nothingToResetTitle,
-        UiText.dialogs.nothingToResetMessage,
-      );
+      showInfo(UiText.dialogs.nothingToResetTitle, UiText.dialogs.nothingToResetMessage);
       return false;
     }
 
-    if (
-      !confirm(
-        UiText.dialogs.refreshDashboardTitle,
-        UiText.dialogs.refreshDashboardPrompt,
-      )
-    )
-      return false;
+    if (!confirm(UiText.dialogs.refreshDashboardTitle, UiText.dialogs.refreshDashboardPrompt)) return false;
 
     try {
       DashboardCore.refreshDashboard();
-      showToast(
-        UiText.toasts.dashboardRefreshed,
-        UiText.toasts.dashboardTitle,
-        Styles.ux.toastDurationSeconds,
-      );
+      showToast(UiText.toasts.dashboardRefreshed, UiText.toasts.dashboardTitle, Styles.ux.toastDurationSeconds);
       return true;
     } catch (error) {
       showInfo("Error al actualizar el Dashboard", error.message);
@@ -387,20 +313,14 @@ const UiActions = (function () {
     if (!getSafeUi()) return false;
 
     if (!Core.isSystemInstalled()) {
-      showInfo(
-        UiText.dialogs.nothingToResetTitle,
-        UiText.dialogs.nothingToResetMessage,
-      );
+      showInfo(UiText.dialogs.nothingToResetTitle, UiText.dialogs.nothingToResetMessage);
       return false;
     }
 
     // Sin proveedor conectado (instalación limpia) no se debe intentar sincronizar
     // ni pedir credenciales del proveedor por defecto.
     if (!Core.hasActiveProvider()) {
-      showInfo(
-        UiText.dialogs.noProviderTitle,
-        UiText.dialogs.noProviderMessage,
-      );
+      showInfo(UiText.dialogs.noProviderTitle, UiText.dialogs.noProviderMessage);
       return false;
     }
 
@@ -413,15 +333,7 @@ const UiActions = (function () {
       }
 
       // Confirmación explícita antes de tocar los datos importados
-      if (
-        !confirm(
-          UiText.dialogs.syncConfirmTitle,
-          UiText.format(UiText.dialogs.syncConfirmPrompt, {
-            provider: provider.label,
-          }),
-        )
-      )
-        return false;
+      if (!confirm(UiText.dialogs.syncConfirmTitle, UiText.format(UiText.dialogs.syncConfirmPrompt, { provider: provider.label }))) return false;
 
       const credentials = ProviderGateway.getCredentials(provider);
 
@@ -431,14 +343,12 @@ const UiActions = (function () {
       DashboardCore.refreshDashboard();
 
       showToast(
-        UiText.format(UiText.toasts.syncComplete, {
-          records: prepared.totalRecords,
-          provider: provider.label,
-        }),
+        UiText.format(UiText.toasts.syncComplete, { records: prepared.totalRecords, provider: provider.label }),
         UiText.toasts.syncTitle,
-        Styles.ux.toastDurationSeconds,
+        Styles.ux.toastDurationSeconds
       );
       return prepared;
+
     } catch (error) {
       showInfo(describeErrorTitle_(error), error.message);
       return false;
@@ -447,24 +357,13 @@ const UiActions = (function () {
 
   function resetData() {
     if (!Core.isSystemInstalled()) {
-      showInfo(
-        UiText.dialogs.nothingToResetTitle,
-        UiText.dialogs.nothingToResetMessage,
-      );
+      showInfo(UiText.dialogs.nothingToResetTitle, UiText.dialogs.nothingToResetMessage);
       return false;
     }
     return withSuperadmin("RESET_DATA", () => {
       const ui = getSafeUi();
-      const answer = askText(
-        UiText.dialogs.resetTitle,
-        UiText.dialogs.resetPrompt,
-      );
-      if (
-        !answer ||
-        answer.getSelectedButton() !== ui.Button.OK ||
-        answer.getResponseText().trim() !== "BORRAR DATOS"
-      )
-        return false;
+      const answer = askText(UiText.dialogs.resetTitle, UiText.dialogs.resetPrompt);
+      if (!answer || answer.getSelectedButton() !== ui.Button.OK || answer.getResponseText().trim() !== "BORRAR DATOS") return false;
 
       Core.clearManagedData();
       DashboardCore.refreshDashboard();
@@ -475,31 +374,17 @@ const UiActions = (function () {
 
   function uninstallSystem() {
     if (!Core.isSystemInstalled() && !Core.isSystemCorrupted()) {
-      showInfo(
-        UiText.dialogs.alreadyUninstalledTitle,
-        UiText.dialogs.alreadyUninstalledMessage,
-      );
+      showInfo(UiText.dialogs.alreadyUninstalledTitle, UiText.dialogs.alreadyUninstalledMessage);
       return false;
     }
     return withSuperadmin("UNINSTALL", () => {
       const ui = getSafeUi();
-      const answer = askText(
-        UiText.dialogs.uninstallTitle,
-        UiText.dialogs.uninstallPrompt,
-      );
-      if (
-        !answer ||
-        answer.getSelectedButton() !== ui.Button.OK ||
-        answer.getResponseText().trim() !== "BORRAR TODO"
-      )
-        return false;
+      const answer = askText(UiText.dialogs.uninstallTitle, UiText.dialogs.uninstallPrompt);
+      if (!answer || answer.getSelectedButton() !== ui.Button.OK || answer.getResponseText().trim() !== "BORRAR TODO") return false;
 
       Installation.uninstallSystem();
       triggerMenuRebuild();
-      showInfo(
-        UiText.dialogs.uninstallDoneTitle,
-        UiText.dialogs.uninstallDoneMessage,
-      );
+      showInfo(UiText.dialogs.uninstallDoneTitle, UiText.dialogs.uninstallDoneMessage);
       return true;
     });
   }
@@ -507,41 +392,21 @@ const UiActions = (function () {
   /** Rellena por palabras clave el Tipo de Flujo de las filas en blanco de Gastos/Ingresos Recurrentes. */
   function classifyFlowTypes() {
     if (!Core.isSystemInstalled()) {
-      showInfo(
-        UiText.dialogs.nothingToResetTitle,
-        UiText.dialogs.nothingToResetMessage,
-      );
+      showInfo(UiText.dialogs.nothingToResetTitle, UiText.dialogs.nothingToResetMessage);
       return false;
     }
 
-    if (
-      !confirm(
-        UiText.dialogs.classifyFlowTypesTitle,
-        UiText.dialogs.classifyFlowTypesPrompt,
-      )
-    )
-      return false;
+    if (!confirm(UiText.dialogs.classifyFlowTypesTitle, UiText.dialogs.classifyFlowTypesPrompt)) return false;
 
-    const result = CashflowMatrix.classifyFlowTypes(
-      SpreadsheetApp.getActiveSpreadsheet(),
-    );
+    const result = CashflowMatrix.classifyFlowTypes(SpreadsheetApp.getActiveSpreadsheet());
     const details = result.gastos.details.concat(result.ingresos.details);
 
     if (details.length === 0) {
-      showInfo(
-        UiText.dialogs.classifyFlowTypesTitle,
-        UiText.dialogs.classifyFlowTypesNothingToDo,
-      );
+      showInfo(UiText.dialogs.classifyFlowTypesTitle, UiText.dialogs.classifyFlowTypesNothingToDo);
       return true;
     }
 
-    showInfo(
-      UiText.dialogs.classifyFlowTypesTitle,
-      UiText.format(UiText.dialogs.classifyFlowTypesDone, {
-        count: details.length,
-        details: details.join("\n"),
-      }),
-    );
+    showInfo(UiText.dialogs.classifyFlowTypesTitle, UiText.format(UiText.dialogs.classifyFlowTypesDone, { count: details.length, details: details.join("\n") }));
     DashboardCore.refreshDashboard();
     return true;
   }
@@ -557,10 +422,9 @@ const UiActions = (function () {
 
       const response = askText(
         UiText.dialogs.migrateTitle,
-        UiText.dialogs.migratePrompt,
+        UiText.dialogs.migratePrompt
       );
-      if (!response || response.getSelectedButton() !== ui.Button.OK)
-        return false;
+      if (!response || response.getSelectedButton() !== ui.Button.OK) return false;
 
       const input = response.getResponseText().trim();
       if (!input) return false;
@@ -581,19 +445,11 @@ const UiActions = (function () {
 
       const targetSs = SpreadsheetApp.getActiveSpreadsheet();
       if (sourceSs.getId() === targetSs.getId()) {
-        showInfo(
-          UiText.dialogs.migrateTitle,
-          "El documento seleccionado es este mismo Dashboard. No es necesario migrar.",
-        );
+        showInfo(UiText.dialogs.migrateTitle, "El documento seleccionado es este mismo Dashboard. No es necesario migrar.");
         return false;
       }
 
-      if (
-        !confirm(
-          UiText.dialogs.migrateConfirmTitle,
-          UiText.dialogs.migrateConfirmPrompt,
-        )
-      ) {
+      if (!confirm(UiText.dialogs.migrateConfirmTitle, UiText.dialogs.migrateConfirmPrompt)) {
         return false;
       }
 
@@ -604,12 +460,12 @@ const UiActions = (function () {
         "Equipo",
         "Ajustes de Saldo",
         "Inventario",
-        "Ajustes",
+        "Ajustes"
       ];
 
       const report = [];
 
-      targetSheets.forEach((sheetName) => {
+      targetSheets.forEach(sheetName => {
         const sourceSheet = sourceSs.getSheetByName(sheetName);
         const targetSheet = targetSs.getSheetByName(sheetName);
 
@@ -620,44 +476,30 @@ const UiActions = (function () {
 
         if (sourceLastRow >= 2 && sourceLastCol >= 1) {
           const numDataRows = sourceLastRow - 1;
-          const sourceData = sourceSheet
-            .getRange(2, 1, numDataRows, sourceLastCol)
-            .getValues();
+          const sourceData = sourceSheet.getRange(2, 1, numDataRows, sourceLastCol).getValues();
 
           const targetLastRow = targetSheet.getLastRow();
           if (targetLastRow >= 2) {
-            targetSheet
-              .getRange(2, 1, targetLastRow - 1, targetSheet.getLastColumn())
-              .clearContent();
+            targetSheet.getRange(2, 1, targetLastRow - 1, targetSheet.getLastColumn()).clearContent();
           }
 
-          targetSheet
-            .getRange(2, 1, numDataRows, sourceLastCol)
-            .setValues(sourceData);
+          targetSheet.getRange(2, 1, numDataRows, sourceLastCol).setValues(sourceData);
           report.push(`• ${sheetName}: ${numDataRows} fila(s)`);
         }
       });
 
       if (report.length === 0) {
-        showInfo(
-          UiText.dialogs.migrateTitle,
-          "No se encontraron datos manuales para transferir en el documento seleccionado.",
-        );
+        showInfo(UiText.dialogs.migrateTitle, "No se encontraron datos manuales para transferir en el documento seleccionado.");
         return false;
       }
 
-      if (
-        typeof DashboardCore !== "undefined" &&
-        DashboardCore.refreshDashboard
-      ) {
+      if (typeof DashboardCore !== "undefined" && DashboardCore.refreshDashboard) {
         DashboardCore.refreshDashboard();
       }
 
       showInfo(
         UiText.dialogs.migrateSuccessTitle,
-        UiText.format(UiText.dialogs.migrateSuccessMessage, {
-          details: report.join("\n"),
-        }),
+        UiText.format(UiText.dialogs.migrateSuccessMessage, { details: report.join("\n") })
       );
 
       return true;
@@ -674,7 +516,7 @@ const UiActions = (function () {
     const health = Core.getSystemHealth();
     const isOk = health.installed && !health.corrupted;
 
-    const formatMoney = (val) => {
+    const formatMoney = val => {
       if (typeof val !== "number") return String(val || "0 €");
       return Math.round(val).toLocaleString("es-ES") + " €";
     };
@@ -683,46 +525,31 @@ const UiActions = (function () {
       "==================================================",
       "          🔍 DIAGNÓSTICO DE SALUD DEL SISTEMA",
       "==================================================",
-      `ESTADO GENERAL: ${isOk ? "✅ INSTALADO Y OPERATIVO" : health.corrupted ? "⚠️ DAÑADO / INCOMPLETO" : "❌ NO INSTALADO"}`,
+      `ESTADO GENERAL: ${isOk ? "✅ INSTALADO Y OPERATIVO" : (health.corrupted ? "⚠️ DAÑADO / INCOMPLETO" : "❌ NO INSTALADO")}`,
       `• Versión del Sistema: v${health.version}`,
       `• Modo de Instalación: ${health.installModeLabel}`,
       "--------------------------------------------------",
       "",
-      `📁 HOJAS DEL SISTEMA: ${health.sheets.present}/${health.sheets.total} presentes`,
+      `📁 HOJAS DEL SISTEMA: ${health.sheets.present}/${health.sheets.total} presentes`
     ];
 
     if (health.sheets.missing.length > 0) {
-      lines.push(
-        `⚠️ Faltan ${health.sheets.missing.length} hojas: ${health.sheets.missing.join(", ")}`,
-      );
-      lines.push(
-        "👉 Acción recomendada: Ejecuta «Reparar hojas, fórmulas y rangos».",
-      );
+      lines.push(`⚠️ Faltan ${health.sheets.missing.length} hojas: ${health.sheets.missing.join(", ")}`);
+      lines.push("👉 Acción recomendada: Ejecuta «Reparar hojas, fórmulas y rangos».");
     } else {
-      lines.push(
-        "✅ Todas las hojas requeridas existen y están correctamente estructuradas.",
-      );
+      lines.push("✅ Todas las hojas requeridas existen y están correctamente estructuradas.");
     }
 
     lines.push("");
     lines.push("🧮 MOTOR FINANCIERO Y FÓRMULAS");
-    const metricsLinked =
-      health.engine.totalMetrics - health.engine.missingRanges.length;
-    lines.push(
-      `• Métricas del Motor: ${metricsLinked}/${health.engine.totalMetrics} rangos enlazados ${health.engine.missingRanges.length === 0 ? "✅" : "⚠️"}`,
-    );
+    const metricsLinked = health.engine.totalMetrics - health.engine.missingRanges.length;
+    lines.push(`• Métricas del Motor: ${metricsLinked}/${health.engine.totalMetrics} rangos enlazados ${health.engine.missingRanges.length === 0 ? "✅" : "⚠️"}`);
 
     if (health.engine.totalConfigRanges) {
-      const cfgLinked =
-        health.engine.totalConfigRanges -
-        health.engine.missingConfigRanges.length;
-      lines.push(
-        `• Parámetros de Ajustes: ${cfgLinked}/${health.engine.totalConfigRanges} rangos CFG vinculados ${health.engine.missingConfigRanges.length === 0 ? "✅" : "⚠️"}`,
-      );
+      const cfgLinked = health.engine.totalConfigRanges - health.engine.missingConfigRanges.length;
+      lines.push(`• Parámetros de Ajustes: ${cfgLinked}/${health.engine.totalConfigRanges} rangos CFG vinculados ${health.engine.missingConfigRanges.length === 0 ? "✅" : "⚠️"}`);
     }
-    lines.push(
-      `• Protección de Cálculos: ${health.engine.isProtected ? "🔒 Activa (Protegida contra edición)" : "🔓 Desbloqueada"}`,
-    );
+    lines.push(`• Protección de Cálculos: ${health.engine.isProtected ? "🔒 Activa (Protegida contra edición)" : "🔓 Desbloqueada"}`);
 
     if (health.settings) {
       lines.push("");
@@ -731,114 +558,63 @@ const UiActions = (function () {
       const compName = s.company_name || "[Sin configurar]";
       const compNif = s.company_cif || "[Sin configurar]";
       lines.push(`• Empresa: ${compName} (NIF: ${compNif})`);
-      lines.push(
-        `• Ejercicio Fiscal: Inicio en ${s.fiscal_month_start || "Enero"} · Tipo: ${s.company_type || "S.L."}`,
-      );
+      lines.push(`• Ejercicio Fiscal: Inicio en ${s.fiscal_month_start || "Enero"} · Tipo: ${s.company_type || "S.L."}`);
 
-      const ivaPct =
-        s.tax_iva != null ? Math.round(s.tax_iva * 100) + "%" : "21%";
-      const irpfPct =
-        s.tax_irpf != null ? Math.round(s.tax_irpf * 100) + "%" : "15%";
-      const isPct =
-        s.tax_corporate != null
-          ? Math.round(s.tax_corporate * 100) + "%"
-          : "25%";
-      lines.push(
-        `• Fiscalidad: IVA ${ivaPct} (${s.tax_iva_regime || "General"}) · IRPF ${irpfPct} · IS ${isPct}`,
-      );
+      const ivaPct = s.tax_iva != null ? Math.round(s.tax_iva * 100) + "%" : "21%";
+      const irpfPct = s.tax_irpf != null ? Math.round(s.tax_irpf * 100) + "%" : "15%";
+      const isPct = s.tax_corporate != null ? Math.round(s.tax_corporate * 100) + "%" : "25%";
+      lines.push(`• Fiscalidad: IVA ${ivaPct} (${s.tax_iva_regime || "General"}) · IRPF ${irpfPct} · IS ${isPct}`);
 
-      lines.push(
-        `• Tesorería: Colchón ${formatMoney(s.min_cash)} · Intocable ${formatMoney(s.min_cash_protected)} · Nóminas día ${s.payroll_day || 28}`,
-      );
-      lines.push(
-        `• Dashboard: ${s.dashboard_columns || 26} columnas · Moneda ${s.currency_symbol || "EUR (€)"}`,
-      );
+      lines.push(`• Tesorería: Colchón ${formatMoney(s.min_cash)} · Intocable ${formatMoney(s.min_cash_protected)} · Nóminas día ${s.payroll_day || 28}`);
+      lines.push(`• Dashboard: ${s.dashboard_columns || 26} columnas · Moneda ${s.currency_symbol || "EUR (€)"}`);
     }
 
     if (health.dataVolume) {
       lines.push("");
       lines.push("📊 VOLUMEN DE REGISTROS EN EL LIBRO");
       lines.push(`• Facturas de Venta: ${health.dataVolume.sales} registros`);
-      lines.push(
-        `• Facturas y Gastos de Compra: ${health.dataVolume.purchases} registros`,
-      );
-      lines.push(
-        `• Gastos Fijos programados: ${health.dataVolume.fixed_expenses} conceptos`,
-      );
-      lines.push(
-        `• Ingresos Recurrentes: ${health.dataVolume.recurring_income} conceptos`,
-      );
-      lines.push(
-        `• Cuentas Bancarias operativas: ${health.dataVolume.banks} cuentas`,
-      );
+      lines.push(`• Facturas y Gastos de Compra: ${health.dataVolume.purchases} registros`);
+      lines.push(`• Gastos Fijos programados: ${health.dataVolume.fixed_expenses} conceptos`);
+      lines.push(`• Ingresos Recurrentes: ${health.dataVolume.recurring_income} conceptos`);
+      lines.push(`• Cuentas Bancarias operativas: ${health.dataVolume.banks} cuentas`);
     }
 
     lines.push("");
     lines.push("🔌 PROVEEDOR Y ORIGEN DE DATOS");
     if (health.provider.id === "CLEAN" || !health.provider.id) {
       lines.push("• Modo actual: Modo Limpio (Plantilla Autónoma sin ERP)");
-      lines.push(
-        "• Flujo de trabajo: Carga manual y gestión financiera directa en Sheets.",
-      );
+      lines.push("• Flujo de trabajo: Carga manual y gestión financiera directa en Sheets.");
       lines.push("• Conectores ERP: Disponibles para conectar desde el menú.");
     } else {
       lines.push(`• Conector Activo: ${health.provider.label}`);
-      lines.push(
-        `• Licencia: ${health.provider.isUnlocked ? "✅ Licencia Activa y Desbloqueada" : "🔒 Modo Demo / Bloqueado"}`,
-      );
+      lines.push(`• Licencia: ${health.provider.isUnlocked ? "✅ Licencia Activa y Desbloqueada" : "🔒 Modo Demo / Bloqueado"}`);
       if (health.provider.credentials) {
         lines.push(`• API Key: ${health.provider.credentials.maskedKey}`);
       }
       if (health.lastSync) {
-        lines.push(
-          `• Última Sincronización: ${health.lastSync.date} (${health.lastSync.user})`,
-        );
+        lines.push(`• Última Sincronización: ${health.lastSync.date} (${health.lastSync.user})`);
       } else {
-        lines.push(
-          "• Última Sincronización: Sin sincronizaciones exitosas registradas.",
-        );
+        lines.push("• Última Sincronización: Sin sincronizaciones exitosas registradas.");
       }
     }
 
     lines.push("");
     lines.push("💡 RECOMENDACIONES:");
     const recommendations = [];
-    if (
-      health.sheets.missing.length > 0 ||
-      health.engine.missingRanges.length > 0
-    ) {
-      recommendations.push(
-        "• Ejecuta «Reparar hojas, fórmulas y rangos» para restaurar la coherencia del libro.",
-      );
+    if (health.sheets.missing.length > 0 || health.engine.missingRanges.length > 0) {
+      recommendations.push("• Ejecuta «Reparar hojas, fórmulas y rangos» para restaurar la coherencia del libro.");
     }
-    if (
-      health.settings &&
-      (!health.settings.company_cif ||
-        health.settings.company_cif === "B00000000")
-    ) {
-      recommendations.push(
-        "• Introduce el NIF y Razón Social de tu empresa en la hoja «Ajustes».",
-      );
+    if (health.settings && (!health.settings.company_cif || health.settings.company_cif === "B00000000")) {
+      recommendations.push("• Introduce el NIF y Razón Social de tu empresa en la hoja «Ajustes».");
     }
     if (health.dataVolume && health.dataVolume.banks === 0) {
-      recommendations.push(
-        "• Añade tus cuentas bancarias y saldos en la hoja «Bancos».",
-      );
+      recommendations.push("• Añade tus cuentas bancarias y saldos en la hoja «Bancos».");
     }
-    if (
-      health.provider.id === "CLEAN" &&
-      health.dataVolume &&
-      health.dataVolume.sales === 0 &&
-      health.dataVolume.purchases === 0
-    ) {
-      recommendations.push(
-        "• Comienza registrando facturas en «Ventas» o conecta tu software de facturación desde «🚀 Conectores ERP».",
-      );
+    if (health.provider.id === "CLEAN" && health.dataVolume && (health.dataVolume.sales === 0 && health.dataVolume.purchases === 0)) {
+      recommendations.push("• Comienza registrando facturas en «Ventas» o conecta tu software de facturación desde «🚀 Conectores ERP».");
     }
     if (recommendations.length === 0) {
-      recommendations.push(
-        "✨ Todo en orden. El sistema está calibrado y funcionando a pleno rendimiento.",
-      );
+      recommendations.push("✨ Todo en orden. El sistema está calibrado y funcionando a pleno rendimiento.");
     }
     lines.push(recommendations.join("\n"));
 
@@ -854,10 +630,7 @@ const UiActions = (function () {
     if (!ui) return false;
 
     if (!Core.hasActiveProvider()) {
-      showInfo(
-        UiText.dialogs.noProviderTitle,
-        UiText.dialogs.noProviderMessage,
-      );
+      showInfo(UiText.dialogs.noProviderTitle, UiText.dialogs.noProviderMessage);
       return false;
     }
 
@@ -866,42 +639,29 @@ const UiActions = (function () {
 
     const promptText = UiText.format(UiText.dialogs.apiKeyConfigPrompt, {
       provider: provider.label,
-      maskedKey: credState.maskedKey,
+      maskedKey: credState.maskedKey
     });
 
     const response = askText(UiText.dialogs.apiKeyConfigTitle, promptText);
-    if (!response || response.getSelectedButton() !== ui.Button.OK)
-      return false;
+    if (!response || response.getSelectedButton() !== ui.Button.OK) return false;
 
     const newKey = response.getResponseText().trim();
     if (!newKey) {
-      showToast(
-        "Operación cancelada: no se modificó la API Key.",
-        "Configuración",
-        3,
-      );
+      showToast("Operación cancelada: no se modificó la API Key.", "Configuración", 3);
       return false;
     }
 
     try {
-      const creds = {
-        apiKey: newKey,
-        baseUrl: credState.baseUrl || provider.defaultBaseUrl || "",
-      };
+      const creds = { apiKey: newKey, baseUrl: credState.baseUrl || provider.defaultBaseUrl || "" };
       provider.testConnection(creds);
       ProviderGateway.persistCredentials(provider, creds);
       showInfo(
         UiText.dialogs.apiKeyConfigTitle,
-        UiText.format(UiText.dialogs.apiKeyConfigSuccess, {
-          provider: provider.label,
-        }),
+        UiText.format(UiText.dialogs.apiKeyConfigSuccess, { provider: provider.label })
       );
       return true;
     } catch (err) {
-      showInfo(
-        "Error al validar API Key",
-        `No se pudo conectar con ${provider.label}:\n\n${err.message}`,
-      );
+      showInfo("Error al validar API Key", `No se pudo conectar con ${provider.label}:\n\n${err.message}`);
       return false;
     }
   }
@@ -915,10 +675,8 @@ const UiActions = (function () {
     if (!ui) return false;
 
     const keyResp = askText(
-      UiText.dialogs.installModuleTitle ||
-        "🔑 Activar Licencia de Conector ERP",
-      UiText.dialogs.installModulePrompt ||
-        "Para sincronizar tu software de gestión en tiempo real con este Dashboard, introduce tu clave de licencia comercial de SERVEIX (ej. SERVEIX-XXXX-XXXX, etc.):\n\n👉 Adquiere tu licencia en: https://www.serveix.me\n\nClave de licencia:",
+      UiText.dialogs.installModuleTitle || "🔑 Activar Licencia de Conector ERP",
+      UiText.dialogs.installModulePrompt || "Para sincronizar tu software de gestión en tiempo real con este Dashboard, introduce tu clave de licencia comercial de SERVEIX (ej. SERVEIX-XXXX-XXXX, etc.):\n\n👉 Adquiere tu licencia en: https://www.serveix.me\n\nClave de licencia:"
     );
     if (!keyResp || keyResp.getSelectedButton() !== ui.Button.OK) return false;
 
@@ -926,8 +684,7 @@ const UiActions = (function () {
     if (!licenseKey) {
       showInfo(
         UiText.dialogs.installModuleHelpTitle || "🔑 Adquirir Conectores ERP",
-        UiText.dialogs.installModuleHelpMessage ||
-          "Puedes adquirir la licencia comercial del conector para tu software de facturación por 10 € en https://www.serveix.me.\n\nUna vez recibida por correo electrónico, vuelve a este menú para activarla al instante.",
+        UiText.dialogs.installModuleHelpMessage || "Puedes adquirir la licencia comercial del conector para tu software de facturación por 10 € en https://www.serveix.me.\n\nUna vez recibida por correo electrónico, vuelve a este menú para activarla al instante."
       );
       return false;
     }
@@ -936,17 +693,9 @@ const UiActions = (function () {
     const spreadsheetId = ss.getId();
 
     // Resolver URL del Servidor de Licencias
-    const propGet =
-      typeof SystemProperties !== "undefined"
-        ? SystemProperties.get
-        : getSysProperty;
+    const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
     let serverUrl = propGet("SERVEIX_LICENSE_SERVER_URL");
-    if (
-      !serverUrl &&
-      typeof CONFIG !== "undefined" &&
-      CONFIG.developer &&
-      CONFIG.developer.licenseServerUrl
-    ) {
+    if (!serverUrl && typeof CONFIG !== "undefined" && CONFIG.developer && CONFIG.developer.licenseServerUrl) {
       serverUrl = CONFIG.developer.licenseServerUrl;
     }
 
@@ -954,45 +703,33 @@ const UiActions = (function () {
     if (!serverUrl || serverUrl.indexOf("http") !== 0) {
       const urlResp = askText(
         "🌐 Servidor de Licencias SERVEIX",
-        "Introduce la URL de la Web App del Servidor de Licencias SERVEIX:\n\n(Revisa el email con tu compra o introduce la URL de tu servidor):",
+        "Introduce la URL de la Web App del Servidor de Licencias SERVEIX:\n\n(Revisa el email con tu compra o introduce la URL de tu servidor):"
       );
       if (urlResp && urlResp.getSelectedButton() === ui.Button.OK) {
         serverUrl = urlResp.getResponseText().trim();
         if (serverUrl) {
-          const propSet =
-            typeof SystemProperties !== "undefined"
-              ? SystemProperties.set
-              : setSysProperties;
-          propSet({ SERVEIX_LICENSE_SERVER_URL: serverUrl });
+          const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
+          propSet({ "SERVEIX_LICENSE_SERVER_URL": serverUrl });
         }
       }
     }
 
     if (!serverUrl || serverUrl.indexOf("http") !== 0) {
-      showInfo(
-        "Configuración incompleta",
-        "No se especificó la dirección del servidor de entrega de módulos de SERVEIX.",
-      );
+      showInfo("Configuración incompleta", "No se especificó la dirección del servidor de entrega de módulos de SERVEIX.");
       return false;
     }
 
     try {
-      if (
-        typeof SpreadsheetApp !== "undefined" &&
-        SpreadsheetApp.getActiveSpreadsheet()
-      ) {
+      if (typeof SpreadsheetApp !== "undefined" && SpreadsheetApp.getActiveSpreadsheet()) {
         SpreadsheetApp.getActiveSpreadsheet().toast(
-          UiText.dialogs.installModuleConnecting ||
-            "Validando licencia con SERVEIX y descargando conector...",
+          UiText.dialogs.installModuleConnecting || "Validando licencia con SERVEIX y descargando conector...",
           "🔌 SERVEIX Cloud",
-          10,
+          10
         );
       }
 
       const requestUrl = `${serverUrl}?action=fetchModule&key=${encodeURIComponent(licenseKey)}&sheetId=${encodeURIComponent(spreadsheetId)}`;
-      const response = UrlFetchApp.fetch(requestUrl, {
-        muteHttpExceptions: true,
-      });
+      const response = UrlFetchApp.fetch(requestUrl, { muteHttpExceptions: true });
       const statusCode = response.getResponseCode();
       const content = response.getContentText();
 
@@ -1000,57 +737,37 @@ const UiActions = (function () {
       try {
         payload = JSON.parse(content);
       } catch (e) {
-        throw new Error(
-          "Respuesta inválida del servidor (Código " +
-            statusCode +
-            "): " +
-            content.slice(0, 150),
-        );
+        throw new Error("Respuesta inválida del servidor (Código " + statusCode + "): " + content.slice(0, 150));
       }
 
       if (!payload.success || !payload.code) {
-        const errorMsg =
-          payload.message ||
-          "La licencia no es válida o ya se encuentra asociada a otro documento.";
+        const errorMsg = payload.message || "La licencia no es válida o ya se encuentra asociada a otro documento.";
         showInfo(
           "Error de Activación",
-          UiText.format(UiText.dialogs.installModuleFailed, {
-            error: errorMsg,
-          }),
+          UiText.format(UiText.dialogs.installModuleFailed, { error: errorMsg })
         );
         return false;
       }
 
       // Registrar dinámicamente el módulo e inyectar su código
       const moduleId = payload.moduleId || "ERP_CONNECTOR";
-      const adapter = ProviderGateway.registerDynamicModule(
-        moduleId,
-        payload.code,
-      );
+      const adapter = ProviderGateway.registerDynamicModule(moduleId, payload.code);
       const modLabel = adapter ? adapter.label : "Conector ERP";
 
       // Desbloquear licencia para este proveedor
       ProviderGateway.unlockProvider(moduleId, licenseKey);
 
       // Reconstruir el menú para que aparezca la opción de sincronización
-      if (
-        typeof MenuBuilder !== "undefined" &&
-        MenuBuilder.triggerMenuRebuild
-      ) {
+      if (typeof MenuBuilder !== "undefined" && MenuBuilder.triggerMenuRebuild) {
         MenuBuilder.triggerMenuRebuild();
       }
 
       // Notificar al usuario y ofrecer configurar la API Key si el sistema ya estaba instalado
-      if (
-        typeof Core !== "undefined" &&
-        Core.isSystemInstalled &&
-        Core.isSystemInstalled()
-      ) {
+      if (typeof Core !== "undefined" && Core.isSystemInstalled && Core.isSystemInstalled()) {
         const configNow = confirm(
           UiText.dialogs.installModuleTitle || `💎 ${modLabel} Activado`,
           `🎉 ¡Módulo ${modLabel} descargado e instalado con éxito en este Dashboard!\n\n` +
-            (UiText.dialogs.installModuleConfigureApiKeyPrompt ||
-              "¿Deseas configurar tus credenciales ahora para comenzar la sincronización?"),
+          (UiText.dialogs.installModuleConfigureApiKeyPrompt || "¿Deseas configurar tus credenciales ahora para comenzar la sincronización?")
         );
 
         if (configNow) {
@@ -1059,15 +776,16 @@ const UiActions = (function () {
       } else {
         showInfo(
           UiText.dialogs.installModuleTitle || `💎 ${modLabel} Activado`,
-          `🎉 ¡Módulo ${modLabel} descargado e instalado con éxito en este Dashboard!\n\nEl sistema continuará ahora con la configuración de tu cuenta.`,
+          `🎉 ¡Módulo ${modLabel} descargado e instalado con éxito en este Dashboard!\n\nEl sistema continuará ahora con la configuración de tu cuenta.`
         );
       }
 
       return true;
+
     } catch (err) {
       showInfo(
         "Error de Descarga",
-        `Ocurrió un error al conectar con el servidor de SERVEIX:\n\n${err.message}\n\nComprueba tu conexión o contacta a info@serveix.me`,
+        `Ocurrió un error al conectar con el servidor de SERVEIX:\n\n${err.message}\n\nComprueba tu conexión o contacta a info@serveix.me`
       );
       return false;
     }
@@ -1084,42 +802,32 @@ const UiActions = (function () {
       return true;
     }
 
-    const ad =
-      (typeof AdBillboard !== "undefined" && AdBillboard.getAd(provider.id)) ||
-      null;
+    const ad = (typeof AdBillboard !== "undefined" && AdBillboard.getAd(provider.id)) || null;
     const disclaimer = (ad && ad.legalDisclaimer) || provider.legalDisclaimer;
     if (!disclaimer) return true;
 
     // Verificar si ya fue aceptado previamente
-    if (
-      typeof AdBillboard !== "undefined" &&
-      AdBillboard.isDisclaimerAccepted(provider.id)
-    ) {
+    if (typeof AdBillboard !== "undefined" && AdBillboard.isDisclaimerAccepted(provider.id)) {
       return true;
     }
 
     const ui = getSafeUi();
     if (!ui) return true;
 
-    const clauses =
-      disclaimer.clauses && disclaimer.clauses.length > 0
-        ? disclaimer.clauses.join("\n\n")
-        : disclaimer.summary;
+    const clauses = (disclaimer.clauses && disclaimer.clauses.length > 0)
+      ? disclaimer.clauses.join("\n\n")
+      : disclaimer.summary;
 
     const promptMessage = `${clauses}\n\n──────────────────────────────────────\n¿Aceptas estos términos legales y de deslinde de responsabilidad para continuar con la conexión API?`;
 
     const response = ui.alert(
       disclaimer.title || "🛑 AVISO LEGAL Y CONDICIONES DE CONEXIÓN API",
       promptMessage,
-      ui.ButtonSet.YES_NO,
+      ui.ButtonSet.YES_NO
     );
 
     if (response !== ui.Button.YES) {
-      showToast(
-        "Sincronización cancelada. Debes aceptar las condiciones legales para conectar mediante API.",
-        "Aviso Legal",
-        5,
-      );
+      showToast("Sincronización cancelada. Debes aceptar las condiciones legales para conectar mediante API.", "Aviso Legal", 5);
       return false;
     }
 
@@ -1141,10 +849,7 @@ const UiActions = (function () {
     if (!ui) return false;
 
     if (typeof AdBillboard === "undefined") {
-      showInfo(
-        "Catálogo de Conectores",
-        "Consulta los módulos disponibles en https://www.serveix.me.",
-      );
+      showInfo("Catálogo de Conectores", "Consulta los módulos disponibles en https://www.serveix.me.");
       return false;
     }
 
@@ -1153,13 +858,10 @@ const UiActions = (function () {
       AdBillboard.syncRemoteAds();
     }
 
-    const isInstall =
-      options && (options.context === "INSTALL" || options === "INSTALL");
+    const isInstall = options && (options.context === "INSTALL" || options === "INSTALL");
     const height = isInstall ? 550 : 500;
 
-    const htmlOutput = HtmlService.createHtmlOutput(
-      AdBillboard.buildMarketplaceHtml(options),
-    )
+    const htmlOutput = HtmlService.createHtmlOutput(AdBillboard.buildMarketplaceHtml(options))
       .setWidth(560)
       .setHeight(height)
       .setTitle("🛒 Conectores ERP y Extensiones Oficiales");
@@ -1198,7 +900,7 @@ const UiActions = (function () {
     showInfo,
     selectProvider,
     selectInstallMode,
-    activateLicense,
+    activateLicense
   });
 })();
 
@@ -1210,86 +912,35 @@ const UiActions = (function () {
 
 /** Trigger nativo de inicialización de Google Sheets. */
 function onOpen(e) {
-  if (typeof MenuBuilder !== "undefined" && MenuBuilder.build)
-    MenuBuilder.build();
+  if (typeof MenuBuilder !== "undefined" && MenuBuilder.build) MenuBuilder.build();
   else if (typeof createMenu === "function") createMenu();
 }
 
 // Delegados de Menú y Botones de Hoja
-function uiInstallSystem() {
-  return UiActions.installSystem();
-}
-function uiProceedCleanInstall() {
-  return UiActions.proceedCleanInstall();
-}
-function instalarSistema() {
-  return UiActions.installSystem();
-}
-function instalarPorPrimeraVez() {
-  return UiActions.installSystem();
-}
-function instalar() {
-  return UiActions.installSystem();
-}
-function installSystem() {
-  return UiActions.installSystem();
-}
-function uiRepairSystem() {
-  return UiActions.repairSystem();
-}
-function uiReconfigureSystem() {
-  return UiActions.reconfigureSystem();
-}
-function uiResetFormats() {
-  return UiActions.resetFormats();
-}
-function uiRefreshDashboard() {
-  return UiActions.refreshDashboard();
-}
-function uiSyncProvider() {
-  return UiActions.syncProvider();
-}
-function uiResetData() {
-  return UiActions.resetData();
-}
-function uiUninstallSystem() {
-  return UiActions.uninstallSystem();
-}
-function uiClassifyFlowTypes() {
-  return UiActions.classifyFlowTypes();
-}
-function uiActivateLicense() {
-  return UiActions.activateLicense();
-}
-function uiManageLicense() {
-  return UiActions.manageLicense();
-}
-function uiDiagnoseSystem() {
-  return UiActions.diagnoseSystem();
-}
-function uiConfigureApiKey() {
-  return UiActions.configureApiKey();
-}
-function uiMigrateData() {
-  return UiActions.migrateData();
-}
-function uiInstallExternalModule() {
-  return UiActions.installExternalModule();
-}
-function uiShowMarketplace() {
-  return UiActions.showMarketplace();
-}
+function uiInstallSystem() { return UiActions.installSystem(); }
+function uiProceedCleanInstall() { return UiActions.proceedCleanInstall(); }
+function instalarSistema() { return UiActions.installSystem(); }
+function instalarPorPrimeraVez() { return UiActions.installSystem(); }
+function instalar() { return UiActions.installSystem(); }
+function installSystem() { return UiActions.installSystem(); }
+function uiRepairSystem() { return UiActions.repairSystem(); }
+function uiReconfigureSystem() { return UiActions.reconfigureSystem(); }
+function uiResetFormats() { return UiActions.resetFormats(); }
+function uiRefreshDashboard() { return UiActions.refreshDashboard(); }
+function uiSyncProvider() { return UiActions.syncProvider(); }
+function uiResetData() { return UiActions.resetData(); }
+function uiUninstallSystem() { return UiActions.uninstallSystem(); }
+function uiClassifyFlowTypes() { return UiActions.classifyFlowTypes(); }
+function uiActivateLicense() { return UiActions.activateLicense(); }
+function uiManageLicense() { return UiActions.manageLicense(); }
+function uiDiagnoseSystem() { return UiActions.diagnoseSystem(); }
+function uiConfigureApiKey() { return UiActions.configureApiKey(); }
+function uiMigrateData() { return UiActions.migrateData(); }
+function uiInstallExternalModule() { return UiActions.installExternalModule(); }
+function uiShowMarketplace() { return UiActions.showMarketplace(); }
 
 // Delegados para uso cruzado en 53_Installation.js (Compatibilidad)
-function uiConfirm(title, prompt) {
-  return UiActions.confirm(title, prompt);
-}
-function uiShowInfo(title, message) {
-  return UiActions.showInfo(title, message);
-}
-function uiSelectProvider() {
-  return UiActions.selectProvider();
-}
-function uiSelectInstallMode() {
-  return UiActions.selectInstallMode();
-}
+function uiConfirm(title, prompt) { return UiActions.confirm(title, prompt); }
+function uiShowInfo(title, message) { return UiActions.showInfo(title, message); }
+function uiSelectProvider() { return UiActions.selectProvider(); }
+function uiSelectInstallMode() { return UiActions.selectInstallMode(); }
