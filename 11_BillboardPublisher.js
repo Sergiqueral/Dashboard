@@ -129,15 +129,70 @@ const BillboardPublisher = (function () {
     ];
   }
 
+  const PROPERTY_SHEET_ID = "SERVEIX_BILLBOARD_SHEET_ID";
+
   /**
-   * Obtiene o crea la hoja 'Anuncios' asegurando cabecera única en Fila 1 y congelada.
+   * Resuelve la hoja de anuncios por su ID numérico permanente (gid) o por nombre por defecto.
+   *
+   * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} targetSs
+   * @param {string} propertyKey
+   * @param {string} defaultName
+   * @return {GoogleAppsScript.Spreadsheet.Sheet|null}
+   */
+  function resolveSheetByIdOrName_(targetSs, propertyKey, defaultName) {
+    let savedId = null;
+    try {
+      if (typeof PropertiesService !== "undefined" && PropertiesService.getScriptProperties) {
+        savedId = PropertiesService.getScriptProperties().getProperty(propertyKey);
+      }
+    } catch (e) {
+      // Ignorar en entornos sin PropertiesService
+    }
+
+    const allSheets = targetSs.getSheets();
+
+    // 1. Intentar resolver por ID numérico permanente (inmune a cambios de nombre de la pestaña)
+    if (savedId !== null && savedId !== "") {
+      const targetId = Number(savedId);
+      const foundById = allSheets.find(s => s.getSheetId() === targetId);
+      if (foundById) {
+        return foundById;
+      }
+    }
+
+    // 2. Si no hay ID registrado o la hoja se borró, buscar por nombre por defecto
+    const foundByName = targetSs.getSheetByName(defaultName);
+    if (foundByName) {
+      persistSheetId_(propertyKey, foundByName.getSheetId());
+      return foundByName;
+    }
+
+    return null;
+  }
+
+  /**
+   * Guarda el ID numérico de la hoja en las propiedades permanentes del script.
+   */
+  function persistSheetId_(propertyKey, sheetId) {
+    try {
+      if (typeof PropertiesService !== "undefined" && PropertiesService.getScriptProperties) {
+        PropertiesService.getScriptProperties().setProperty(propertyKey, String(sheetId));
+      }
+    } catch (e) {
+      // Ignorar errores en mocks
+    }
+  }
+
+  /**
+   * Obtiene o crea la hoja de Anuncios asegurando resolución por ID numérico inmutable
+   * y cabecera única en Fila 1 congelada.
    *
    * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} [ss]
    * @return {GoogleAppsScript.Spreadsheet.Sheet}
    */
   function getOrCreateSheet(ss) {
     const targetSs = ss || SpreadsheetApp.getActiveSpreadsheet();
-    let sheet = targetSs.getSheetByName(SHEET_NAME);
+    let sheet = resolveSheetByIdOrName_(targetSs, PROPERTY_SHEET_ID, SHEET_NAME);
 
     if (!sheet) {
       sheet = targetSs.insertSheet(SHEET_NAME);
@@ -145,11 +200,13 @@ const BillboardPublisher = (function () {
       sheet.setHiddenGridlines(false);
       initializeSheetHeaders_(sheet);
       populateDefaultBillboard(sheet);
+      persistSheetId_(PROPERTY_SHEET_ID, sheet.getSheetId());
     } else {
       const firstCell = sheet.getRange(1, 1).getValue();
       if (firstCell !== "id") {
         initializeSheetHeaders_(sheet);
       }
+      persistSheetId_(PROPERTY_SHEET_ID, sheet.getSheetId());
     }
 
     return sheet;
@@ -231,7 +288,7 @@ const BillboardPublisher = (function () {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       if (!ss) return transformToClientCatalog_(DEFAULT_CATALOG);
 
-      const sheet = ss.getSheetByName(SHEET_NAME);
+      const sheet = getOrCreateSheet(ss);
       if (!sheet || sheet.getLastRow() < 2) {
         return transformToClientCatalog_(DEFAULT_CATALOG);
       }

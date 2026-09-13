@@ -22,8 +22,8 @@ const ServerConfig = (function () {
 
     // Nombres de las hojas maestras en el Google Sheet de Sergio (Fila 1 única fija + UUID v4)
     sheets: Object.freeze({
-      licenses: "Licencias_Serveix",
-      billboard: "Anuncios_Serveix"
+      licenses: "Licencias",
+      billboard: "Anuncios"
     }),
 
     // Enlaces y recursos de entrega para el MVP comercial
