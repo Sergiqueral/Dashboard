@@ -20,10 +20,22 @@ const ServerConfig = (function () {
     website: "https://www.serveix.me",
     version: "2.3.0",
 
-    // Nombres de las hojas maestras en el Google Sheet de Sergio
+    // Nombres de las hojas maestras en el Google Sheet de Sergio (Fila 1 única fija + UUID v4)
     sheets: Object.freeze({
       licenses: "Licencias_Serveix",
       billboard: "Anuncios_Serveix"
+    }),
+
+    // Enlaces y recursos de entrega para el MVP comercial
+    templates: Object.freeze({
+      // Enlace para regalar el Dashboard Financiero Limpio (Lead Magnet gratuito)
+      freeCleanSpreadsheetCopyUrl: "https://docs.google.com/spreadsheets/d/TU_ID_SPREADSHEET_LIMPIO/copy",
+
+      // Opción B de instalación: Copia completa de Google Sheet con STEL Order preinstalado
+      stelOrderSpreadsheetCopyUrl: "https://docs.google.com/spreadsheets/d/TU_ID_SPREADSHEET_STEL_ORDER/copy",
+
+      // Opción A de instalación: Enlace directo al archivo de código del conector (Copiar y Pegar)
+      stelOrderCodeUrl: "https://raw.githubusercontent.com/Sergiqueral/Dashboard/modulo-stel-order/21_StelOrderAdapter.js"
     }),
 
     // Módulos soportados para distribución y control
@@ -45,6 +57,7 @@ const ServerConfig = (function () {
   return Object.freeze({
     get: () => CONFIG,
     sheets: CONFIG.sheets,
+    templates: CONFIG.templates,
     supportedModules: CONFIG.supportedModules,
     adminEmail: CONFIG.adminEmail,
     supportEmail: CONFIG.supportEmail,
@@ -56,4 +69,3 @@ const ServerConfig = (function () {
 if (typeof globalThis !== "undefined") {
   globalThis.ServerConfig = ServerConfig;
 }
-

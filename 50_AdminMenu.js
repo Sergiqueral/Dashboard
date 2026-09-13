@@ -11,20 +11,30 @@
 const AdminMenu = (function () {
 
   /**
-   * Construye el menú de administración al abrir el Google Sheet.
-   */
+ * Construye el menú de administración al abrir el Google Sheet.
+ */
   function buildMenu() {
     try {
       const ui = SpreadsheetApp.getUi();
-      ui.createMenu("🔐 SERVEIX Control")
-        .addItem("🔑 Emitir Licencia Manual...", "uiAdminIssueLicense")
-        .addSeparator()
-        .addItem("📋 Abrir Hoja de Licencias", "uiAdminOpenLicensesSheet")
-        .addItem("📢 Abrir Hoja de Anuncios", "uiAdminOpenBillboardSheet")
-        .addItem("🔄 Restaurar Anuncios Predeterminados", "uiAdminRestoreBillboard")
-        .addSeparator()
+
+      // 1. Menú de Despliegue (Le he añadido un nombre al menú)
+      ui.createMenu("🌐")
         .addItem("🌐 Instrucciones de Despliegue Web App", "uiAdminShowDeploymentInfo")
         .addToUi();
+
+      // 2. Menú de Control de licencias
+      ui.createMenu("🔐 Licencias")
+        .addItem("🔑 Emitir licencia manual", "uiAdminIssueLicense")
+        .addSeparator()
+        .addItem("📋 Hoja de licencias", "uiAdminOpenLicensesSheet")
+        .addToUi();
+
+      // 3. Menú de Control de anuncios (Añadido el .addToUi() que faltaba)
+      ui.createMenu("📢 Anuncios")
+        .addItem("📋 Hoja de anuncios", "uiAdminOpenBillboardSheet")
+        .addItem("🔄 Restaurar anuncios predeterminados", "uiAdminRestoreBillboard")
+        .addToUi();
+
     } catch (err) {
       console.warn("No se pudo construir el menú de administración (posible ejecución no interactiva):", err);
     }

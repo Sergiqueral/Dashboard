@@ -12,7 +12,7 @@ const LicenseDatabase = (function () {
 
   const SHEET_NAME = (typeof ServerConfig !== "undefined" && ServerConfig.sheets && ServerConfig.sheets.licenses)
     ? ServerConfig.sheets.licenses
-    : "Licencias_Serveix";
+    : "Licencias";
 
   // Esquema de atributos normalizados (1:1 con colección NoSQL / Firestore)
   const COLUMNS = Object.freeze([
@@ -114,7 +114,7 @@ const LicenseDatabase = (function () {
   }
 
   /**
-   * Obtiene o crea la hoja 'Licencias_Serveix' asegurando cabecera única en Fila 1 y congelada.
+   * Obtiene o crea la hoja 'Licencias' asegurando cabecera única en Fila 1 y congelada.
    *
    * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} [ss]
    * @return {GoogleAppsScript.Spreadsheet.Sheet}

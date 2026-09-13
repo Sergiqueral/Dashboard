@@ -12,7 +12,7 @@ const BillboardPublisher = (function () {
 
   const SHEET_NAME = (typeof ServerConfig !== "undefined" && ServerConfig.sheets && ServerConfig.sheets.billboard)
     ? ServerConfig.sheets.billboard
-    : "Anuncios_Serveix";
+    : "Anuncios";
 
   // Esquema normalizado compatible con Firestore
   const COLUMNS = Object.freeze([
@@ -130,7 +130,7 @@ const BillboardPublisher = (function () {
   }
 
   /**
-   * Obtiene o crea la hoja 'Anuncios_Serveix' asegurando cabecera única en Fila 1 y congelada.
+   * Obtiene o crea la hoja 'Anuncios' asegurando cabecera única en Fila 1 y congelada.
    *
    * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} [ss]
    * @return {GoogleAppsScript.Spreadsheet.Sheet}
