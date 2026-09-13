@@ -4,8 +4,8 @@
  * Nivel: Capa de Presentación (UI)
  * Responsabilidad: Gestión del diálogo interactivo de Información, generación
  * y actualización completa de la hoja de Instrucciones (manual operativo,
- * licenciamiento de conectores comerciales de SERVEIX, botones y métricas),
- * y visualización de la información del desarrollador Sergio Queral Tolos.
+ * licenciamiento de conectores comerciales, botones y métricas),
+ * y visualización de la información del desarrollador.
  * Patrón: Namespace (IIFE) + Puentes Globales para Google Apps Script.
  * ============================================================================
  */
@@ -31,7 +31,7 @@ const InfoActions = (function () {
       email: "info@serveix.me",
       website: "https://www.serveix.me",
       version: typeof CONFIG !== "undefined" && CONFIG.version ? CONFIG.version : "2.1.0",
-      description: "Soluciones de control financiero, automatización e integración ERP para Google Sheets."
+      description: "Soluciones que sirven, automatización e integración para Google."
     };
 
     let info = Object.assign({}, fallback);
@@ -114,17 +114,17 @@ const InfoActions = (function () {
           "Desarrollado por Sergio Queral Tolos (SERVEIX). Web: www.serveix.me | Contacto: soporte@serveix.me."
         ],
         [
-          "⚖️ Independencia y Aviso Legal",
+          "⚖️ Independencia y aviso legal",
           "Esta plantilla y sus conectores son creaciones propias e independientes de SERVEIX. Los proveedores de ERPs o software de gestión no son responsables del desarrollo, datos ni soporte técnico de esta plantilla.",
           "Cualquier consulta, incidencia o soporte técnico es gestionado exclusivamente por SERVEIX a través de soporte@serveix.me."
         ],
         [
-          "📦 Migración entre Versiones (1 Clic)",
+          "📦 Migración entre versiones (1 Clic)",
           "Si en el futuro descargas una nueva versión o plantilla (/copy) del Dashboard, puedes importar todos tus datos manuales desde 'Superadmin' > 'Migrar datos desde otro Dashboard'.",
           "Solo pegas el enlace de tu hoja anterior y el sistema transfiere Gastos Fijos, Bancos, Equipo y Ajustes en 3 segundos sin copiar a mano."
         ],
         [
-          "🔁 Sincronización Continua",
+          "🔁 Sincronización continua",
           "Con un conector ERP activado, ejecuta 'Sincronizar datos' en el menú superior para actualizar las bases de datos contables en cuestión de segundos.",
           "Recomendado ejecutar al iniciar la jornada o tras contabilizar facturas y cobros en tu programa de facturación."
         ]
@@ -493,14 +493,41 @@ const InfoActions = (function () {
               font-size: 0.75rem;
               opacity: 0.88;
             }
-            #devDetailsCard {
+            .info-toggle-card {
               display: none;
               background: #ffffff;
               border-radius: 10px;
-              padding: 14px;
+              padding: 12px 14px;
               border: 1px solid #e2e8f0;
               box-shadow: 0 2px 6px rgba(0,0,0,0.04);
               animation: fadeIn 0.2s ease-out;
+              font-size: 0.8rem;
+              color: #334155;
+              line-height: 1.45;
+              max-height: 250px;
+              overflow-y: auto;
+            }
+            .info-toggle-card .card-heading {
+              font-weight: 700;
+              color: #0f172a;
+              margin-bottom: 8px;
+              display: flex;
+              align-items: center;
+              gap: 6px;
+              font-size: 0.84rem;
+            }
+            .info-toggle-card .item-row {
+              margin-bottom: 8px;
+              padding-bottom: 6px;
+              border-bottom: 1px solid #f1f5f9;
+            }
+            .info-toggle-card .item-row:last-child {
+              margin-bottom: 0;
+              padding-bottom: 0;
+              border-bottom: none;
+            }
+            .info-toggle-card strong {
+              color: #0f172a;
             }
             @keyframes fadeIn {
               from { opacity: 0; transform: translateY(-4px); }
@@ -572,7 +599,7 @@ const InfoActions = (function () {
             <div class="header-icon">ℹ️</div>
             <h2>Información y soporte</h2>
             <div style="margin-top: 6px; font-size: 0.74rem; font-weight: 600; color: #007da5; background: #e6f2f6; padding: 4px 10px; border-radius: 20px; display: inline-block;">
-              SERVEIX · ¡Me sirve!.
+              SERVEIX · ¡Me sirve!
             </div>
           </div>
 
@@ -584,13 +611,40 @@ const InfoActions = (function () {
             <button type="button" class="btn-card btn-primary-card" onclick="handleOpenInstructions(false)">
               <div class="card-icon">📖</div>
               <div class="card-texts">
-                <div class="card-title">Abrir hoja de instrucciones</div>
-                <div class="card-subtitle">Manual operativo, instalación, botones y métricas</div>
+                <div class="card-title">Abrir manual completo (8 secciones)</div>
+                <div class="card-subtitle">Instalación, métricas, fiscalidad, workflows y FAQs</div>
               </div>
             </button>
 
-            <!-- Botón 2: Información del Desarrollador -->
-            <button type="button" class="btn-card" onclick="handleToggleDevInfo()">
+            <!-- Botón 2: Consejos y atajos rápidos -->
+            <button type="button" class="btn-card" onclick="handleToggleCard('tipsCard')">
+              <div class="card-icon">💡</div>
+              <div class="card-texts">
+                <div class="card-title">Consejos y atajos de teclado</div>
+                <div class="card-subtitle">Pegar solo valores, navegación y trucos Sheets</div>
+              </div>
+            </button>
+
+            <!-- Botón 3: Regla fiscal y tesorería -->
+            <button type="button" class="btn-card" onclick="handleToggleCard('fiscalCard')">
+              <div class="card-icon">🏛️</div>
+              <div class="card-texts">
+                <div class="card-title">Reglas fiscales y tesorería</div>
+                <div class="card-subtitle">Runway, provisión de IVA/IRPF y EBITDA vs Caja</div>
+              </div>
+            </button>
+
+            <!-- Botón 4: Preguntas frecuentes -->
+            <button type="button" class="btn-card" onclick="handleToggleCard('faqsCard')">
+              <div class="card-icon">❓</div>
+              <div class="card-texts">
+                <div class="card-title">Preguntas frecuentes (FAQs)</div>
+                <div class="card-subtitle">Renombrado de hojas, seguridad de datos y soporte</div>
+              </div>
+            </button>
+
+            <!-- Botón 5: Información del Desarrollador -->
+            <button type="button" class="btn-card" onclick="handleToggleCard('devDetailsCard')">
               <div class="card-icon">👨‍💻</div>
               <div class="card-texts">
                 <div class="card-title">Desarrollador y contacto</div>
@@ -599,8 +653,62 @@ const InfoActions = (function () {
             </button>
           </div>
 
-          <!-- Tarjeta desplegable del desarrollador -->
-          <div id="devDetailsCard">
+          <!-- Tarjeta 1: Consejos y Atajos -->
+          <div id="tipsCard" class="info-toggle-card">
+            <div class="card-heading">💡 Consejos y atajos de alta productividad</div>
+            <div class="item-row">
+              <strong>⌨️ Ctrl + Shift + V (Cmd + Shift + V en Mac):</strong> Pega siempre los datos bancarios o de Excel como «Solo valores» para no romper las fórmulas ni los estilos visuales de las hojas.
+            </div>
+            <div class="item-row">
+              <strong>⌨️ Ctrl + K:</strong> Enlaza facturas en PDF de Google Drive o webs de banca online directamente en cualquier celda para auditoría inmediata.
+            </div>
+            <div class="item-row">
+              <strong>⌨️ Ctrl + Flecha / Ctrl + Inicio:</strong> Salta instantáneamente al final de las tablas o vuelve a la casilla A1 sin perder tiempo haciendo scroll con el ratón.
+            </div>
+            <div class="item-row">
+              <strong>🗂️ Clasificar Tipo de Flujo:</strong> Pulsa esta opción del menú tras añadir nuevos gastos; categorizará automáticamente en Operativo, Inversión o Financiación según el Plan General Contable.
+            </div>
+            <div class="item-row">
+              <strong>💾 Copia de Respaldo:</strong> Guarda una copia periódica desde Archivo &gt; Crear una copia o descárgala en Excel (.xlsx) al cierre de cada trimestre como copia histórica.
+            </div>
+          </div>
+
+          <!-- Tarjeta 2: Reglas Fiscales y Tesorería -->
+          <div id="fiscalCard" class="info-toggle-card">
+            <div class="card-heading">🏛️ Principios fiscales y de control de caja</div>
+            <div class="item-row">
+              <strong>🏛️ La bolsa de impuestos no es tu dinero:</strong> El IVA facturado y el IRPF retenido pertenecen a la Agencia Tributaria. El Dashboard los descuenta de tu «Caja Disponible» para evitar asfixias el día 20 del trimestre.
+            </div>
+            <div class="item-row">
+              <strong>⏳ Runway (Meses de Colchón):</strong> Mide cuánto tiempo subsiste tu empresa a ritmo de gasto actual sin ingresar un solo euro más. Mantén el semáforo en verde (&gt; 6 meses) para garantizar solvencia.
+            </div>
+            <div class="item-row">
+              <strong>💎 Beneficio vs Flujo de Caja:</strong> «La facturación es vanidad, el beneficio es cordura, la caja es la reina». Puedes tener beneficios contables y quebrar por falta de liquidez; vigila tu flujo neto mensual.
+            </div>
+            <div class="item-row">
+              <strong>📅 Calendario tributario:</strong> 20 de abril, 20 de julio, 20 de octubre y 30 de enero son las fechas críticas de liquidación en España (Modelos 303, 111, 115).
+            </div>
+          </div>
+
+          <!-- Tarjeta 3: FAQs Rápidas -->
+          <div id="faqsCard" class="info-toggle-card">
+            <div class="card-heading">❓ Preguntas frecuentes rápidas</div>
+            <div class="item-row">
+              <strong>❓ ¿Qué pasa si cambio el nombre de una pestaña?</strong> El sistema se apoya en identificadores numéricos inmutables (Sheet ID). Puedes personalizar nombres sin que se rompa el motor.
+            </div>
+            <div class="item-row">
+              <strong>❓ ¿Se borran mis datos al sincronizar o actualizar?</strong> Nunca. Las tablas manuales (Bancos, Gastos Fijos, Equipo) son sagradas y están totalmente aisladas de las sincronizaciones del ERP.
+            </div>
+            <div class="item-row">
+              <strong>❓ ¿Qué hago si alguien borra una fórmula por error?</strong> Ve a «📊 Panel financiero» &gt; «⚙️ Superadmin» &gt; «🛠️ Reparar Hojas». El script repara todas las fórmulas y rangos automáticamente sin tocar tus datos.
+            </div>
+            <div class="item-row">
+              <strong>❓ ¿Cómo comparto el libro con mi gestor o contable?</strong> Usa el botón «Compartir» de Google Sheets. Las hojas del motor están protegidas y las opciones críticas requieren contraseña de Superadmin.
+            </div>
+          </div>
+
+          <!-- Tarjeta 4: Desarrollador -->
+          <div id="devDetailsCard" class="info-toggle-card">
             <div class="dev-row">
               <span class="dev-label">Desarrollador</span>
               <span class="dev-val">${dev.name}</span>
@@ -668,10 +776,17 @@ const InfoActions = (function () {
               google.script.run.uiActivateLicense();
             }
 
-            function handleToggleDevInfo() {
-              var card = document.getElementById('devDetailsCard');
-              var isVisible = (card.style.display === 'block');
-              card.style.display = isVisible ? 'none' : 'block';
+            function handleToggleCard(cardId) {
+              var cards = ['tipsCard', 'fiscalCard', 'faqsCard', 'devDetailsCard'];
+              cards.forEach(function(id) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                if (id === cardId) {
+                  el.style.display = (el.style.display === 'block') ? 'none' : 'block';
+                } else {
+                  el.style.display = 'none';
+                }
+              });
             }
           </script>
         </body>
@@ -679,8 +794,8 @@ const InfoActions = (function () {
     `;
 
     const htmlOutput = HtmlService.createHtmlOutput(htmlContent)
-      .setWidth(470)
-      .setHeight(480)
+      .setWidth(500)
+      .setHeight(560)
       .setTitle('Información y soporte · SERVEIX');
 
     ui.showModalDialog(htmlOutput, ' ');
@@ -696,11 +811,11 @@ const InfoActions = (function () {
     sheet.clear();
     sheet.setHiddenGridlines(false);
 
-    // Ajuste ergonómico de columnas
+    // Ajuste ergonómico de columnas para visualización óptima
     sheet.setColumnWidth(1, 24);   // Margen A
-    sheet.setColumnWidth(2, 240);  // B: Concepto / Métrica
-    sheet.setColumnWidth(3, 470);  // C: Descripción / Qué hace
-    sheet.setColumnWidth(4, 380);  // D: Interpretación / Consejos
+    sheet.setColumnWidth(2, 260);  // B: Concepto / Métrica / Pregunta
+    sheet.setColumnWidth(3, 500);  // C: Descripción / Qué hace / Solución
+    sheet.setColumnWidth(4, 420);  // D: Interpretación / Consejos / Reglas
 
     // Fila 2: Cabecera Principal del Manual
     const headerRange = sheet.getRange("B2:D2");
@@ -752,12 +867,20 @@ const InfoActions = (function () {
       sheet.getRange(currentRow, 2, rowCount, 1).setFontWeight("bold").setFontColor(Styles.palette.neutral.darkText);
       sheet.getRange(currentRow, 3, rowCount, 2).setFontColor(Styles.palette.neutral.darkText);
 
-      // Colores alternos suaves para lectura descansada
+      // Colores alternos suaves y ajuste de altura ergonómico
       for (let i = 0; i < rowCount; i++) {
         const rowNum = currentRow + i;
         const bg = (i % 2 === 0) ? Styles.palette.neutral.surface : Styles.palette.neutral.surfaceAlt;
         sheet.getRange(rowNum, 2, 1, 3).setBackground(bg);
-        sheet.setRowHeight(rowNum, 56);
+
+        const rowData = section.rows[i];
+        const maxLen = Math.max(
+          (rowData[0] || "").length,
+          (rowData[1] || "").length,
+          (rowData[2] || "").length
+        );
+        const dynamicHeight = Math.max(56, Math.min(130, Math.ceil(maxLen / 48) * 18));
+        sheet.setRowHeight(rowNum, dynamicHeight);
       }
 
       // Bordes exteriores suaves
