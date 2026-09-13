@@ -8,7 +8,6 @@
  */
 
 const Installation = (function () {
-
   /** Devuelve el proveedor activo si existe y sigue registrado; si no, null. */
   function getActiveProviderOrNull_() {
     const providerId = SystemProperties.get(CONFIG.activeProviderProperty);
@@ -28,29 +27,41 @@ const Installation = (function () {
   function resolveInstallMode_(installMode) {
     if (installMode === "CLEAN") {
       // Instalación limpia: ni proveedor conectado ni datos de muestra en las hojas manuales.
-      return { provider: null, credentials: null, seedSampleData: false, syncImmediately: false };
+      return {
+        provider: null,
+        credentials: null,
+        seedSampleData: false,
+        syncImmediately: false,
+      };
     }
 
     // Compatibilidad con instalaciones iniciadas desde versiones anteriores.
-    const normalizedMode = installMode === "DEMO"
-      ? "PROVIDER:MOCK_ERP"
-      : installMode;
+    const normalizedMode =
+      installMode === "DEMO" ? "PROVIDER:MOCK_ERP" : installMode;
 
     if (normalizedMode.indexOf("PROVIDER:") === 0) {
       const providerId = normalizedMode.substring("PROVIDER:".length);
       const provider = ProviderGateway.adapters[providerId];
-      if (!provider) throw new Error(UiText.format(UiText.errors.unknownProvider, { provider: providerId }));
+      if (!provider)
+        throw new Error(
+          UiText.format(UiText.errors.unknownProvider, {
+            provider: providerId,
+          }),
+        );
 
       const installation = provider.installation || {};
       let credentials;
       if (installation.credentials) {
         credentials = {
           apiKey: installation.credentials.apiKey,
-          baseUrl: installation.credentials.baseUrl || provider.defaultBaseUrl
+          baseUrl: installation.credentials.baseUrl || provider.defaultBaseUrl,
         };
         provider.testConnection(credentials);
       } else {
-        credentials = ProviderGateway.getCredentials(provider, { persist: false, forcePrompt: true });
+        credentials = ProviderGateway.getCredentials(provider, {
+          persist: false,
+          forcePrompt: true,
+        });
       }
       if (!credentials) return null;
 
@@ -58,19 +69,28 @@ const Installation = (function () {
         provider,
         credentials,
         seedSampleData: installation.seedSampleData === true,
-        syncImmediately: installation.syncImmediately === true
+        syncImmediately: installation.syncImmediately === true,
       };
     }
 
-    throw new Error(UiText.format(UiText.errors.unknownInstallMode, { mode: String(installMode) }));
+    throw new Error(
+      UiText.format(UiText.errors.unknownInstallMode, {
+        mode: String(installMode),
+      }),
+    );
   }
 
   function installModeUsesSampleData_(installMode) {
     if (installMode === "DEMO") return true;
     if (!installMode || installMode.indexOf("PROVIDER:") !== 0) return false;
 
-    const provider = ProviderGateway.adapters[installMode.substring("PROVIDER:".length)];
-    return Boolean(provider && provider.installation && provider.installation.seedSampleData === true);
+    const provider =
+      ProviderGateway.adapters[installMode.substring("PROVIDER:".length)];
+    return Boolean(
+      provider &&
+      provider.installation &&
+      provider.installation.seedSampleData === true,
+    );
   }
 
   /**
@@ -92,32 +112,50 @@ const Installation = (function () {
     let syncImmediately = false;
 
     // Resolutores de dependencias para UI (por si aún no están en Namespace)
-    const selectProvider = typeof uiSelectProvider !== "undefined" ? uiSelectProvider : () => null;
+    const selectProvider =
+      typeof uiSelectProvider !== "undefined" ? uiSelectProvider : () => null;
     const confirm = typeof uiConfirm !== "undefined" ? uiConfirm : () => true;
-    const showInfo = typeof uiShowInfo !== "undefined" ? uiShowInfo : () => { };
+    const showInfo = typeof uiShowInfo !== "undefined" ? uiShowInfo : () => {};
 
     if (intent === "REPAIR") {
       // La reparación jamás debe sembrar datos de ejemplo salvo que la instalación original fuera la demo.
-      seedSampleData = installModeUsesSampleData_(SystemProperties.get(CONFIG.installationModeProperty));
+      seedSampleData = installModeUsesSampleData_(
+        SystemProperties.get(CONFIG.installationModeProperty),
+      );
 
       // Reparar es una operación local: no debe pedir API Key ni depender de que el ERP esté disponible.
       if (SystemProperties.has(CONFIG.activeProviderProperty)) {
         provider = getActiveProviderOrNull_();
       }
     } else if (intent === "RECONFIGURE") {
-      seedSampleData = installModeUsesSampleData_(SystemProperties.get(CONFIG.installationModeProperty));
+      seedSampleData = installModeUsesSampleData_(
+        SystemProperties.get(CONFIG.installationModeProperty),
+      );
 
       const oldProvider = getActiveProviderOrNull_();
-      if (oldProvider) SystemProperties.remove([oldProvider.apiKeyProperty, oldProvider.baseUrlProperty, CONFIG.activeProviderProperty]);
+      if (oldProvider)
+        SystemProperties.remove([
+          oldProvider.apiKeyProperty,
+          oldProvider.baseUrlProperty,
+          CONFIG.activeProviderProperty,
+        ]);
       else SystemProperties.remove([CONFIG.activeProviderProperty]);
 
       const chosenProviderId = selectProvider();
       if (!chosenProviderId) return false;
 
       provider = ProviderGateway.adapters[chosenProviderId];
-      if (!provider) throw new Error(UiText.format(UiText.errors.unknownProvider, { provider: chosenProviderId }));
+      if (!provider)
+        throw new Error(
+          UiText.format(UiText.errors.unknownProvider, {
+            provider: chosenProviderId,
+          }),
+        );
 
-      credentials = ProviderGateway.getCredentials(provider, { persist: false, forcePrompt: true });
+      credentials = ProviderGateway.getCredentials(provider, {
+        persist: false,
+        forcePrompt: true,
+      });
       if (!credentials) return false;
     } else {
       // INSTALL: el modo elegido por el usuario decide proveedor, credenciales y semillas.
@@ -131,15 +169,28 @@ const Installation = (function () {
     }
 
     const surplus = findSurplusSheets_();
-    const actionLabel = intent === "REPAIR" ? "Reparación" : intent === "RECONFIGURE" ? "Reconfiguración" : "Instalación";
-    const message = buildInstallationPlan_(provider, surplus, actionLabel, installMode);
+    const actionLabel =
+      intent === "REPAIR"
+        ? "Reparación"
+        : intent === "RECONFIGURE"
+          ? "Reconfiguración"
+          : "Instalación";
+    const message = buildInstallationPlan_(
+      provider,
+      surplus,
+      actionLabel,
+      installMode,
+    );
 
     if (!confirm(`${actionLabel} del sistema`, message)) return false;
 
-    if (surplus.length > 0 && confirm(
-      "Hojas gestionadas sobrantes",
-      `Se pueden eliminar estas hojas gestionadas: ${surplus.join(", ")}. Esta acción no se aplica a hojas externas. ¿Continuar?`
-    )) {
+    if (
+      surplus.length > 0 &&
+      confirm(
+        "Hojas gestionadas sobrantes",
+        `Se pueden eliminar estas hojas gestionadas: ${surplus.join(", ")}. Esta acción no se aplica a hojas externas. ¿Continuar?`,
+      )
+    ) {
       deleteSurplusSheets_(surplus);
     }
 
@@ -157,14 +208,18 @@ const Installation = (function () {
 
     // --- MEJORA: PROTECCIÓN TRANSACCIONAL CON ROLLBACK ---
     try {
-      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      let ss = SpreadsheetApp.getActiveSpreadsheet();
 
       const t0 = Date.now();
       removeProtections();
       const t1 = Date.now();
 
-      const preparedSpreadsheet = Core.ensureSheets({ forceReconcile: true, seedSampleData });
-      Core.cleanupBlankExternalSheets();
+      const preparedSpreadsheet = Core.ensureSheets({
+        forceReconcile: true,
+        seedSampleData,
+      });
+      ss = preparedSpreadsheet || ss;
+      Core.cleanupBlankExternalSheets(ss);
       const t2 = Date.now();
 
       DashboardCore.refreshDashboard();
@@ -174,8 +229,18 @@ const Installation = (function () {
       applySheetPolicy();
 
       // Solo al final activamos la hoja principal sin saltos intermedios
-      const dashboardSheet = preparedSpreadsheet.getSheetByName(CONFIG.sheets.dashboard);
-      if (dashboardSheet) ss.setActiveSheet(dashboardSheet);
+      const dashboardSheet = ss.getSheetByName(CONFIG.sheets.dashboard);
+      if (dashboardSheet) {
+        try {
+          ss.setActiveSheet(dashboardSheet);
+        } catch (e) {
+          try {
+            SpreadsheetApp.getActiveSpreadsheet().setActiveSheet(
+              dashboardSheet,
+            );
+          } catch (ignored) {}
+        }
+      }
 
       const breakdown = `1. removeProtections: ${t1 - t0}ms | 2. ensureSheets+populate: ${t2 - t1}ms | 3. refreshDashboard: ${t3 - t2}ms`;
       Storage.log("OK", actionLabel, 0, t3 - machineStartedAt, breakdown);
@@ -183,33 +248,57 @@ const Installation = (function () {
       if (provider && credentials) {
         // La sincronización es una operación aparte: si falla, no debe deshacer la instalación ya completada.
         // En modo demo se ejecuta directamente (datos locales, instantáneos y sin riesgo).
-        const wantsSync = syncImmediately || confirm(
-          `${actionLabel} completada`,
-          `Proveedor validado: ${provider.label}.\n\n${UiText.format(UiText.dialogs.initialSyncQuestion, { provider: provider.label })}`
-        );
+        const wantsSync =
+          syncImmediately ||
+          confirm(
+            `${actionLabel} completada`,
+            `Proveedor validado: ${provider.label}.\n\n${UiText.format(UiText.dialogs.initialSyncQuestion, { provider: provider.label })}`,
+          );
 
         if (wantsSync) {
           try {
-            const prepared = SyncGateway.runSynchronizedSync(provider, credentials);
+            const prepared = SyncGateway.runSynchronizedSync(
+              provider,
+              credentials,
+            );
             DashboardCore.refreshDashboard();
-            showInfo(UiText.dialogs.initialSyncDoneTitle, UiText.format(UiText.dialogs.initialSyncDoneMessage, { records: prepared.totalRecords, provider: provider.label }));
+            showInfo(
+              UiText.dialogs.initialSyncDoneTitle,
+              UiText.format(UiText.dialogs.initialSyncDoneMessage, {
+                records: prepared.totalRecords,
+                provider: provider.label,
+              }),
+            );
           } catch (syncError) {
-            showInfo(UiText.dialogs.initialSyncFailedTitle, UiText.format(UiText.dialogs.initialSyncFailedMessage, { error: syncError.message }));
+            showInfo(
+              UiText.dialogs.initialSyncFailedTitle,
+              UiText.format(UiText.dialogs.initialSyncFailedMessage, {
+                error: syncError.message,
+              }),
+            );
           }
         }
       } else if (intent === "INSTALL") {
         // Instalación limpia: no hay proveedor ni sincronización que ofrecer.
-        showInfo(UiText.dialogs.installCleanDoneTitle, UiText.dialogs.installCleanDoneMessage);
+        showInfo(
+          UiText.dialogs.installCleanDoneTitle,
+          UiText.dialogs.installCleanDoneMessage,
+        );
       } else if (provider) {
         // Reparación con proveedor conectado: no se sincroniza ni se valida el ERP durante una reparación.
-        showInfo(UiText.dialogs.repairDoneTitle, UiText.dialogs.repairDoneMessage);
+        showInfo(
+          UiText.dialogs.repairDoneTitle,
+          UiText.dialogs.repairDoneMessage,
+        );
       } else {
         // Reparación/Reconfiguración completada sin proveedor conectado.
-        showInfo(UiText.dialogs.repairNoProviderDoneTitle, UiText.dialogs.repairNoProviderDoneMessage);
+        showInfo(
+          UiText.dialogs.repairNoProviderDoneTitle,
+          UiText.dialogs.repairNoProviderDoneMessage,
+        );
       }
 
       return true;
-
     } catch (error) {
       // ROLLBACK: Si la instalación falla por cualquier motivo, eliminamos la marca de "Instalado"
       // Así evitamos el estado fantasma y permitimos que el usuario vuelva a darle a "Instalar"
@@ -217,63 +306,103 @@ const Installation = (function () {
         const credentialProperties = provider
           ? [provider.apiKeyProperty, provider.baseUrlProperty]
           : [];
-        SystemProperties.remove([
-          CONFIG.activeProviderProperty,
-          CONFIG.installationModeProperty,
-          Security.settings.superadminPasswordProperty
-        ].concat(credentialProperties));
+        SystemProperties.remove(
+          [
+            CONFIG.activeProviderProperty,
+            CONFIG.installationModeProperty,
+            Security.settings.superadminPasswordProperty,
+          ].concat(credentialProperties),
+        );
       }
 
-      Storage.log("ERROR", actionLabel, 0, Date.now() - machineStartedAt, `Fallo en el proceso: ${error.message}`);
+      try {
+        Storage.log(
+          "ERROR",
+          actionLabel,
+          0,
+          Date.now() - machineStartedAt,
+          `Fallo en el proceso: ${error.message}`,
+        );
+      } catch (logErr) {
+        console.warn(
+          "No se pudo registrar el log de error de instalación:",
+          logErr,
+        );
+      }
       throw error; // Volvemos a lanzar el error para que Google Sheets lo muestre en rojo.
     }
   }
 
   function getInstallModeLabel_(installMode) {
-    if (installMode === "CLEAN") return "Instalación limpia (sin datos de ejemplo ni proveedor conectado)";
-    if (installMode === "DEMO") return "Con datos de ejemplo (empresa demo simulada)";
+    if (installMode === "CLEAN")
+      return "Instalación limpia (sin datos de ejemplo ni proveedor conectado)";
+    if (installMode === "DEMO")
+      return "Con datos de ejemplo (empresa demo simulada)";
 
-    const option = ProviderGateway.getInstallationOptions()
-      .find(candidate => candidate.mode === installMode);
+    const option = ProviderGateway.getInstallationOptions().find(
+      (candidate) => candidate.mode === installMode,
+    );
     return option ? option.label : null;
   }
 
-  function buildInstallationPlan_(provider, surplus, actionLabel = "Instalación", installMode) {
+  function buildInstallationPlan_(
+    provider,
+    surplus,
+    actionLabel = "Instalación",
+    installMode,
+  ) {
     const installModeLabel = getInstallModeLabel_(installMode);
     const lines = [
       `Modo: ${actionLabel}`,
       installModeLabel ? `Tipo de instalación: ${installModeLabel}` : null,
-      provider ? `Proveedor: ${provider.label}` : "Proveedor: ninguno (se configurará más adelante desde «Conectar proveedor»)",
+      provider
+        ? `Proveedor: ${provider.label}`
+        : "Proveedor: ninguno (se configurará más adelante desde «Conectar proveedor»)",
       provider ? `URL: ${provider.defaultBaseUrl}` : null,
       "",
       "Se crearan o reconciliaran las hojas del sistema, se aplicaran cabeceras, formatos, formulas, visibilidad y protecciones.",
       "Las hojas externas se conservaran intactas.",
-      surplus.length ? `Hojas gestionadas sobrantes detectadas: ${surplus.join(", ")}.` : "No hay hojas gestionadas sobrantes."
+      surplus.length
+        ? `Hojas gestionadas sobrantes detectadas: ${surplus.join(", ")}.`
+        : "No hay hojas gestionadas sobrantes.",
     ];
-    return lines.filter(line => line !== null).join("\n");
+    return lines.filter((line) => line !== null).join("\n");
   }
 
   function findSurplusSheets_() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const managedNames = Object.values(CONFIG.sheets);
-    return ss.getSheets()
-      .map(sheet => sheet.getName())
-      .filter(name => name.startsWith(CONFIG.sheetPrefix) && !managedNames.includes(name));
+    return ss
+      .getSheets()
+      .map((sheet) => sheet.getName())
+      .filter(
+        (name) =>
+          name.startsWith(CONFIG.sheetPrefix) && !managedNames.includes(name),
+      );
   }
 
   function deleteSurplusSheets_(names) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const placeholder = ss.getSheetByName(CONFIG.sheets.dashboard) || ss.getSheets()[0];
-    names.forEach(name => {
+    const placeholder =
+      ss.getSheetByName(CONFIG.sheets.dashboard) || ss.getSheets()[0];
+    names.forEach((name) => {
       const sheet = ss.getSheetByName(name);
-      if (sheet && sheet.getSheetId() !== placeholder.getSheetId() && ss.getSheets().length > 1) ss.deleteSheet(sheet);
+      if (
+        sheet &&
+        sheet.getSheetId() !== placeholder.getSheetId() &&
+        ss.getSheets().length > 1
+      )
+        ss.deleteSheet(sheet);
     });
   }
 
   function populateSystem() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const configDef = SystemDefinitions.getSystemSheetByKey("config");
-    VisualCompiler.ensureSystemSheet(configDef, ss, { forceReconcile: true, seedConfig: true });
+    VisualCompiler.ensureSystemSheet(configDef, ss, {
+      forceReconcile: true,
+      seedConfig: true,
+    });
   }
 
   function applySheetPolicy() {
@@ -281,15 +410,15 @@ const Installation = (function () {
     const states = getManagedSheetStates_(ss.getId());
     const requests = [];
 
-    SystemDefinitions.getSystemSheetDefinitions().forEach(definition => {
+    SystemDefinitions.getSystemSheetDefinitions().forEach((definition) => {
       const state = states[definition.name];
       if (!state) return;
 
       requests.push({
         updateSheetProperties: {
           properties: { sheetId: state.sheetId, hidden: !definition.visible },
-          fields: "hidden"
-        }
+          fields: "hidden",
+        },
       });
 
       if (definition.protected && !state.hasSystemProtection) {
@@ -298,14 +427,15 @@ const Installation = (function () {
             protectedRange: {
               range: { sheetId: state.sheetId },
               description: CONFIG.protectionSignature,
-              warningOnly: true
-            }
-          }
+              warningOnly: true,
+            },
+          },
         });
       }
     });
 
-    if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
+    if (requests.length > 0)
+      Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
   }
 
   function removeProtections() {
@@ -316,16 +446,19 @@ const Installation = (function () {
     try {
       if (typeof Sheets !== "undefined" && Sheets.Spreadsheets) {
         const response = Sheets.Spreadsheets.get(spreadsheetId, {
-          fields: "sheets(protectedRanges)"
+          fields: "sheets(protectedRanges)",
         });
         const requests = [];
-        (response.sheets || []).forEach(sheet => {
-          (sheet.protectedRanges || []).forEach(protection => {
-            if (protection.description === CONFIG.protectionSignature && protection.protectedRangeId != null) {
+        (response.sheets || []).forEach((sheet) => {
+          (sheet.protectedRanges || []).forEach((protection) => {
+            if (
+              protection.description === CONFIG.protectionSignature &&
+              protection.protectedRangeId != null
+            ) {
               requests.push({
                 deleteProtectedRange: {
-                  protectedRangeId: protection.protectedRangeId
-                }
+                  protectedRangeId: protection.protectedRangeId,
+                },
               });
             }
           });
@@ -337,18 +470,29 @@ const Installation = (function () {
         }
       }
     } catch (e) {
-      console.warn("Fallo al eliminar protecciones vía Sheets API, recurriendo a SpreadsheetApp:", e);
+      console.warn(
+        "Fallo al eliminar protecciones vía Sheets API, recurriendo a SpreadsheetApp:",
+        e,
+      );
     }
 
     // 2. Fallback a SpreadsheetApp si la API avanzada no está disponible
-    ss.getSheets().forEach(sheet => {
-      sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET)
-        .filter(protection => protection.getDescription() === CONFIG.protectionSignature)
-        .forEach(protection => protection.remove());
+    ss.getSheets().forEach((sheet) => {
+      sheet
+        .getProtections(SpreadsheetApp.ProtectionType.SHEET)
+        .filter(
+          (protection) =>
+            protection.getDescription() === CONFIG.protectionSignature,
+        )
+        .forEach((protection) => protection.remove());
 
-      sheet.getProtections(SpreadsheetApp.ProtectionType.RANGE)
-        .filter(protection => protection.getDescription() === CONFIG.protectionSignature)
-        .forEach(protection => protection.remove());
+      sheet
+        .getProtections(SpreadsheetApp.ProtectionType.RANGE)
+        .filter(
+          (protection) =>
+            protection.getDescription() === CONFIG.protectionSignature,
+        )
+        .forEach((protection) => protection.remove());
     });
 
     SpreadsheetApp.flush();
@@ -356,55 +500,74 @@ const Installation = (function () {
 
   function getManagedSheetStates_(spreadsheetId) {
     const response = Sheets.Spreadsheets.get(spreadsheetId, {
-      fields: "sheets(properties(sheetId,title,hidden),protectedRanges)"
+      fields: "sheets(properties(sheetId,title,hidden),protectedRanges)",
     });
 
     return (response.sheets || []).reduce((states, sheet) => {
       const properties = sheet.properties || {};
       const protections = sheet.protectedRanges || [];
       const systemProtectionIds = protections
-        .filter(protection => protection.description === CONFIG.protectionSignature)
-        .map(protection => protection.protectedRangeId)
-        .filter(protectedRangeId => protectedRangeId != null);
+        .filter(
+          (protection) => protection.description === CONFIG.protectionSignature,
+        )
+        .map((protection) => protection.protectedRangeId)
+        .filter((protectedRangeId) => protectedRangeId != null);
 
       states[properties.title] = {
         sheetId: properties.sheetId,
         hidden: properties.hidden === true,
         hasSystemProtection: systemProtectionIds.length > 0,
-        systemProtectionIds
+        systemProtectionIds,
       };
       return states;
     }, {});
   }
 
   function performReconfiguration() {
-    const selectProvider = typeof uiSelectProvider !== "undefined" ? uiSelectProvider : () => null;
+    const selectProvider =
+      typeof uiSelectProvider !== "undefined" ? uiSelectProvider : () => null;
     const confirm = typeof uiConfirm !== "undefined" ? uiConfirm : () => true;
-    const showInfo = typeof uiShowInfo !== "undefined" ? uiShowInfo : () => { };
+    const showInfo = typeof uiShowInfo !== "undefined" ? uiShowInfo : () => {};
 
     const chosenProviderId = selectProvider();
     if (!chosenProviderId) return false;
 
     const provider = ProviderGateway.adapters[chosenProviderId];
-    if (!provider) throw new Error(UiText.format(UiText.errors.unknownProvider, { provider: chosenProviderId }));
+    if (!provider)
+      throw new Error(
+        UiText.format(UiText.errors.unknownProvider, {
+          provider: chosenProviderId,
+        }),
+      );
 
-    const credentials = ProviderGateway.getCredentials(provider, { persist: false });
+    const credentials = ProviderGateway.getCredentials(provider, {
+      persist: false,
+    });
     if (!credentials) return false;
 
     const previousProvider = getActiveProviderOrNull_();
-    const reconfigureTitle = previousProvider ? "Cambiar proveedor" : "Conectar proveedor";
+    const reconfigureTitle = previousProvider
+      ? "Cambiar proveedor"
+      : "Conectar proveedor";
     const reconfigureImpact = previousProvider
       ? "Se vaciarán las hojas de datos importados para no mezclar información de proveedores distintos."
       : "El sistema quedará conectado a este proveedor. No se vaciarán hojas manuales ni datos de configuración.";
 
-    if (!confirm(
-      reconfigureTitle,
-      `El sistema se conectará a ${provider.label}.\n\n${reconfigureImpact}\n\n¿Continuar?`
-    )) return false;
+    if (
+      !confirm(
+        reconfigureTitle,
+        `El sistema se conectará a ${provider.label}.\n\n${reconfigureImpact}\n\n¿Continuar?`,
+      )
+    )
+      return false;
 
     const t0 = Date.now();
 
-    if (previousProvider) SystemProperties.remove([previousProvider.apiKeyProperty, previousProvider.baseUrlProperty]);
+    if (previousProvider)
+      SystemProperties.remove([
+        previousProvider.apiKeyProperty,
+        previousProvider.baseUrlProperty,
+      ]);
     else SystemProperties.remove([CONFIG.activeProviderProperty]);
     SystemProperties.set({ [CONFIG.activeProviderProperty]: provider.id });
     ProviderGateway.persistCredentials(provider, credentials);
@@ -415,9 +578,20 @@ const Installation = (function () {
     DashboardCore.refreshDashboard();
 
     const t1 = Date.now();
-    Storage.log("OK", "Cambio de proveedor", 0, t1 - t0, `Cambiado a ${provider.label}. Hojas vaciadas y desprotegidas.`);
+    Storage.log(
+      "OK",
+      "Cambio de proveedor",
+      0,
+      t1 - t0,
+      `Cambiado a ${provider.label}. Hojas vaciadas y desprotegidas.`,
+    );
 
-    showInfo(UiText.dialogs.reconfigureDoneTitle, UiText.format(UiText.dialogs.reconfigureDoneMessage, { provider: provider.label }));
+    showInfo(
+      UiText.dialogs.reconfigureDoneTitle,
+      UiText.format(UiText.dialogs.reconfigureDoneMessage, {
+        provider: provider.label,
+      }),
+    );
     return true;
   }
 
@@ -426,7 +600,9 @@ const Installation = (function () {
     const configSheet = ss.getSheetByName(CONFIG.sheets.config);
     if (!configSheet) return;
 
-    const template = BodyTemplates.getTemplate(SystemDefinitions.getSystemSheetByKey("config").bodyTemplate);
+    const template = BodyTemplates.getTemplate(
+      SystemDefinitions.getSystemSheetByKey("config").bodyTemplate,
+    );
     if (template && template.initializer) template.initializer(configSheet);
   }
 
@@ -444,7 +620,7 @@ const Installation = (function () {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const requests = [];
 
-    SystemDefinitions.getSystemSheetDefinitions().forEach(definition => {
+    SystemDefinitions.getSystemSheetDefinitions().forEach((definition) => {
       const sheet = ss.getSheetByName(definition.name);
       if (!sheet) return;
 
@@ -456,7 +632,7 @@ const Installation = (function () {
       // cuando una hoja cambia de estructura.
       sheet.getRange(1, 1, maxRows, maxColumns).clearFormat();
       sheet.getRange(1, 1, maxRows, maxColumns).clearDataValidations();
-      sheet.getBandings().forEach(banding => banding.remove());
+      sheet.getBandings().forEach((banding) => banding.remove());
       sheet.setConditionalFormatRules([]);
 
       const metadata = {
@@ -466,15 +642,21 @@ const Installation = (function () {
         maxColumns,
         hidden: sheet.isSheetHidden(),
         hasFilter: Boolean(sheet.getFilter()),
-        hasSystemProtection: sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET)
-          .some(protection => protection.getDescription() === CONFIG.protectionSignature)
+        hasSystemProtection: sheet
+          .getProtections(SpreadsheetApp.ProtectionType.SHEET)
+          .some(
+            (protection) =>
+              protection.getDescription() === CONFIG.protectionSignature,
+          ),
       };
 
-      requests.push(...VisualCompiler.buildConfiguredSheet(sheet, definition, {
-        created: false,
-        formatOnly: true,
-        metadata
-      }));
+      requests.push(
+        ...VisualCompiler.buildConfiguredSheet(sheet, definition, {
+          created: false,
+          formatOnly: true,
+          metadata,
+        }),
+      );
     });
 
     SpreadsheetApp.flush();
@@ -492,7 +674,7 @@ const Installation = (function () {
       "Restablecimiento de formato",
       0,
       Date.now() - startedAt,
-      "Formatos restaurados sin modificar datos ni fórmulas de las hojas de entrada."
+      "Formatos restaurados sin modificar datos ni fórmulas de las hojas de entrada.",
     );
     return true;
   }
@@ -508,11 +690,21 @@ const Installation = (function () {
 
     // 2. Limpieza de rangos con nombre del sistema para evitar referencias #REF! huérfanas
     try {
-      const systemMetricIds = new Set((typeof Engine !== "undefined" && Engine.metrics) ? Engine.metrics.map(m => m.id) : []);
+      const systemMetricIds = new Set(
+        typeof Engine !== "undefined" && Engine.metrics
+          ? Engine.metrics.map((m) => m.id)
+          : [],
+      );
       const namedRanges = ss.getNamedRanges();
-      namedRanges.forEach(nr => {
+      namedRanges.forEach((nr) => {
         const name = nr.getName();
-        if (name.startsWith("CFG_") || name.startsWith("SYS_") || name.startsWith("CALC_") || name.startsWith("ULTIMA_SYNC_") || systemMetricIds.has(name)) {
+        if (
+          name.startsWith("CFG_") ||
+          name.startsWith("SYS_") ||
+          name.startsWith("CALC_") ||
+          name.startsWith("ULTIMA_SYNC_") ||
+          systemMetricIds.has(name)
+        ) {
           nr.remove();
         }
       });
@@ -522,7 +714,9 @@ const Installation = (function () {
 
     // 3. Identificar hojas a destruir
     const managedNames = Object.values(CONFIG.sheets);
-    const namesToDelete = managedNames.filter(name => name !== CONFIG.sheets.log);
+    const namesToDelete = managedNames.filter(
+      (name) => name !== CONFIG.sheets.log,
+    );
 
     // 4. Salvaguardar que el libro conserve al menos una hoja visible antes de borrar
     Core.preventEmptySpreadsheet(namesToDelete);
@@ -532,14 +726,23 @@ const Installation = (function () {
 
     // Limpieza total de estado sin depender de getProvider():
     // credenciales de TODOS los proveedores registrados, marcas de instalación y contraseña de superadmin.
-    const propertiesToRemove = [CONFIG.activeProviderProperty, CONFIG.installationModeProperty, Security.settings.superadminPasswordProperty];
-    Object.keys(ProviderGateway.adapters).forEach(adapterId => {
+    const propertiesToRemove = [
+      CONFIG.activeProviderProperty,
+      CONFIG.installationModeProperty,
+      Security.settings.superadminPasswordProperty,
+    ];
+    Object.keys(ProviderGateway.adapters).forEach((adapterId) => {
       const adapter = ProviderGateway.adapters[adapterId];
       if (adapter) {
-        propertiesToRemove.push(adapter.apiKeyProperty, adapter.baseUrlProperty);
+        propertiesToRemove.push(
+          adapter.apiKeyProperty,
+          adapter.baseUrlProperty,
+        );
         if (!preserveLicense) {
-          if (adapter.licenseProperty) propertiesToRemove.push(adapter.licenseProperty);
-          if (adapter.unlockedFlagProperty) propertiesToRemove.push(adapter.unlockedFlagProperty);
+          if (adapter.licenseProperty)
+            propertiesToRemove.push(adapter.licenseProperty);
+          if (adapter.unlockedFlagProperty)
+            propertiesToRemove.push(adapter.unlockedFlagProperty);
         }
       }
     });
@@ -552,7 +755,9 @@ const Installation = (function () {
       "Desinstalación del sistema",
       0,
       Date.now() - startedAt,
-      preserveLicense ? "Sistema eliminado (Licencia comercial preservada)." : "Sistema y licencias eliminados por completo."
+      preserveLicense
+        ? "Sistema eliminado (Licencia comercial preservada)."
+        : "Sistema y licencias eliminados por completo.",
     );
     return true;
   }
@@ -564,6 +769,6 @@ const Installation = (function () {
     resetFormats,
     removeProtections,
     applySheetPolicy,
-    populateSystem
+    populateSystem,
   });
 })();

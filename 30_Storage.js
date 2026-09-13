@@ -6,13 +6,14 @@
  */
 
 const Storage = (function () {
-
   // Accesos directos a los módulos de los que depende (siempre cargados en Apps Script)
   const resolveDefinition = (key) => SystemDefinitions.getSystemSheetByKey(key);
   const resolveHeaders = () => SystemDefinitions.getSystemDataHeaders();
-  const resolveTemplate = (templateKey) => SheetUtils.getHeaderTemplate(templateKey);
+  const resolveTemplate = (templateKey) =>
+    SheetUtils.getHeaderTemplate(templateKey);
   const resolveLogMappings = () => SystemDefinitions.mappings.log;
-  const resolveSysProperty = (key, fallback) => SystemProperties.get(key, fallback);
+  const resolveSysProperty = (key, fallback) =>
+    SystemProperties.get(key, fallback);
 
   /**
    * Reemplaza las filas de datos de las colecciones financieras de forma segura, sin tocar las cabeceras.
@@ -25,25 +26,31 @@ const Storage = (function () {
       sales: CONFIG.sheets.sales,
       purchases: CONFIG.sheets.purchases,
       refunds: CONFIG.sheets.refunds,
-      expenses: CONFIG.sheets.expenses
+      expenses: CONFIG.sheets.expenses,
     };
 
-    Object.keys(mapping).forEach(kind => {
+    Object.keys(mapping).forEach((kind) => {
       const sheetName = mapping[kind];
       const sheet = ss.getSheetByName(sheetName);
       if (!sheet) return;
 
       const definition = resolveDefinition(kind);
-      const dataStartRow = resolveTemplate(definition.headerTemplate).dataStartRow;
+      const dataStartRow = resolveTemplate(
+        definition.headerTemplate,
+      ).dataStartRow;
       const columnCount = resolveHeaders().length;
       const rows = data[kind] || [];
       const oldRows = Math.max(sheet.getLastRow() - dataStartRow + 1, 0);
 
       // Limpieza atómica solo de los datos antiguos
-      if (oldRows > 0) sheet.getRange(dataStartRow, 1, oldRows, columnCount).clearContent();
+      if (oldRows > 0)
+        sheet.getRange(dataStartRow, 1, oldRows, columnCount).clearContent();
 
       // Inserción en bloque
-      if (rows.length > 0) sheet.getRange(dataStartRow, 1, rows.length, columnCount).setValues(rows);
+      if (rows.length > 0)
+        sheet
+          .getRange(dataStartRow, 1, rows.length, columnCount)
+          .setValues(rows);
 
       // El formato numérico/fecha ya cubre toda la columna desde applyConfiguredFormats (instalación/reconciliación)
       // y clearContent/setValues no lo alteran: reaplicarlo en cada sync es trabajo redundante.
@@ -62,30 +69,66 @@ const Storage = (function () {
    */
   function logEvent(result, action, records, durationMs, details) {
     try {
-      const ss = SpreadsheetApp.getActiveSpreadsheet();
-      let sheet = ss.getSheetByName(CONFIG.sheets.log);
+      let ss = SpreadsheetApp.getActiveSpreadsheet();
+      let sheet = ss ? ss.getSheetByName(CONFIG.sheets.log) : null;
 
-      // Resuelve constructores visuales de manera segura si es necesario inyectarlos
-      const builder = typeof VisualCompiler !== "undefined" ? VisualCompiler.ensureSystemSheet : ensureSystemSheet;
+      // Si no se encuentra en el objeto en memoria, intentamos refrescar vía openById
+      // por si la hoja fue creada en la misma ejecución mediante Sheets API (batchUpdate)
+      if (!sheet && ss) {
+        try {
+          const freshSs = SpreadsheetApp.openById(ss.getId());
+          sheet = freshSs.getSheetByName(CONFIG.sheets.log);
+          if (sheet) ss = freshSs;
+        } catch (e) {}
+      }
+
       const definition = resolveDefinition("log");
 
+      if (!sheet && ss) {
+        try {
+          const builder =
+            typeof VisualCompiler !== "undefined"
+              ? VisualCompiler.ensureSystemSheet
+              : ensureSystemSheet;
+          sheet = builder(definition, ss);
+        } catch (createErr) {
+          // Si falló por colisión de nombre ("Ya existe una hoja con el nombre 'Logs'"),
+          // forzamos recarga definitiva de la hoja ya existente en Google Sheets
+          try {
+            sheet = SpreadsheetApp.openById(ss.getId()).getSheetByName(
+              CONFIG.sheets.log,
+            );
+          } catch (ignored) {}
+        }
+      }
+
       if (!sheet) {
-        sheet = builder(definition, ss);
+        console.warn("Storage.log: No fue posible resolver la hoja Logs");
+        return;
       }
 
       if (sheet.getLastRow() === 0) {
-        const headerEnsurer = typeof Core !== "undefined" && Core.ensureDataHeader ? Core.ensureDataHeader : () => { };
+        const headerEnsurer =
+          typeof Core !== "undefined" && Core.ensureDataHeader
+            ? Core.ensureDataHeader
+            : () => {};
         headerEnsurer(sheet, definition);
       }
 
       // --- CAPTURA DE CONTEXTO ESTRUCTURADO ---
-      const activeProvider = resolveSysProperty(CONFIG.activeProviderProperty, "Ninguno");
+      const activeProvider = resolveSysProperty(
+        CONFIG.activeProviderProperty,
+        "Ninguno",
+      );
 
       let activeUser = "";
       try {
         if (typeof Session !== "undefined") {
-          activeUser = (Session.getActiveUser && Session.getActiveUser().getEmail()) ||
-            (Session.getEffectiveUser && Session.getEffectiveUser().getEmail()) || "";
+          activeUser =
+            (Session.getActiveUser && Session.getActiveUser().getEmail()) ||
+            (Session.getEffectiveUser &&
+              Session.getEffectiveUser().getEmail()) ||
+            "";
         }
       } catch (e) {
         // Fallo silencioso intencional
@@ -93,7 +136,10 @@ const Storage = (function () {
 
       if (!activeUser) {
         try {
-          const financeEmail = typeof SettingsReader !== "undefined" ? SettingsReader.get("finance_email") : "";
+          const financeEmail =
+            typeof SettingsReader !== "undefined"
+              ? SettingsReader.get("finance_email")
+              : "";
           activeUser = financeEmail || "Administrador";
         } catch (e) {
           activeUser = "Administrador";
@@ -117,18 +163,17 @@ const Storage = (function () {
         action,
         records,
         durationMs,
-        details: structuredDetails
+        details: structuredDetails,
       };
 
       const mappings = resolveLogMappings();
-      const row = definition.headers.map(header => {
+      const row = definition.headers.map((header) => {
         const value = values[mappings[header]];
         return value === undefined ? "" : value;
       });
 
       sheet.appendRow(row);
       // Nota: Como la hoja Logs tiene "protected: false", no necesitamos gestionar candados aquí.
-
     } catch (error) {
       console.error("Fallo crítico en el motor de Logs:", error);
     }
@@ -137,6 +182,6 @@ const Storage = (function () {
   // Revelamos únicamente el contrato público del módulo
   return Object.freeze({
     replaceData,
-    log: logEvent
+    log: logEvent,
   });
 })();

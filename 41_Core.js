@@ -6,7 +6,6 @@
  */
 
 const Core = (function () {
-
   // Variable de estado protegida para la caché de infraestructura en esta ejecución
   let _sheetsEnsuredThisRun = false;
 
@@ -26,7 +25,8 @@ const Core = (function () {
     const sheets = ss.getSheets();
     if (sheets.length !== 1) return;
     const defaultSheet = sheets[0];
-    if (isBlankDefaultSheet_(defaultSheet, sheets.length)) defaultSheet.setName(CONFIG.sheets.dashboard);
+    if (isBlankDefaultSheet_(defaultSheet, sheets.length))
+      defaultSheet.setName(CONFIG.sheets.dashboard);
   }
 
   /**
@@ -40,7 +40,6 @@ const Core = (function () {
 
   // --- API PÚBLICA DEL CORE ---
   return Object.freeze({
-
     /**
      * Detecta si el sistema está completamente instalado y configurado.
      * Un sistema solo se considera instalado al 100% si posee un proveedor activo registrado.
@@ -49,7 +48,9 @@ const Core = (function () {
      * @return {boolean} True si el sistema está instalado y listo para operar.
      */
     isSystemInstalled: function () {
-      const hasProp = SystemProperties.has(CONFIG.installationModeProperty) || SystemProperties.has(CONFIG.activeProviderProperty);
+      const hasProp =
+        SystemProperties.has(CONFIG.installationModeProperty) ||
+        SystemProperties.has(CONFIG.activeProviderProperty);
       if (!hasProp) return false;
       try {
         const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -65,7 +66,9 @@ const Core = (function () {
      * @return {boolean}
      */
     isSystemCorrupted: function () {
-      const hasProp = SystemProperties.has(CONFIG.installationModeProperty) || SystemProperties.has(CONFIG.activeProviderProperty);
+      const hasProp =
+        SystemProperties.has(CONFIG.installationModeProperty) ||
+        SystemProperties.has(CONFIG.activeProviderProperty);
       if (!hasProp) return false;
       try {
         const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -83,7 +86,10 @@ const Core = (function () {
     hasActiveProvider: function () {
       const providerId = SystemProperties.get(CONFIG.activeProviderProperty);
       if (!providerId) return false;
-      return typeof ProviderGateway !== "undefined" && Boolean(ProviderGateway.adapters[providerId]);
+      return (
+        typeof ProviderGateway !== "undefined" &&
+        Boolean(ProviderGateway.adapters[providerId])
+      );
     },
 
     /**
@@ -95,12 +101,12 @@ const Core = (function () {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       const getSysSheet = SystemDefinitions.getSystemSheetByKey;
       const defs = SystemDefinitions.getSystemSheetDefinitions();
-      const existingSheets = ss.getSheets().map(s => s.getName());
+      const existingSheets = ss.getSheets().map((s) => s.getName());
 
       const presentSheets = [];
       const missingSheets = [];
 
-      defs.forEach(def => {
+      defs.forEach((def) => {
         if (existingSheets.includes(def.name)) {
           presentSheets.push(def.name);
         } else {
@@ -109,9 +115,14 @@ const Core = (function () {
       });
 
       const namedRanges = ss.getNamedRanges();
-      const existingNamedRangeNames = namedRanges.map(nr => nr.getName());
-      const expectedMetrics = (typeof Engine !== "undefined" && Engine.metrics) ? Engine.metrics.map(m => m.id) : [];
-      const missingNamedRanges = expectedMetrics.filter(id => !existingNamedRangeNames.includes(id));
+      const existingNamedRangeNames = namedRanges.map((nr) => nr.getName());
+      const expectedMetrics =
+        typeof Engine !== "undefined" && Engine.metrics
+          ? Engine.metrics.map((m) => m.id)
+          : [];
+      const missingNamedRanges = expectedMetrics.filter(
+        (id) => !existingNamedRangeNames.includes(id),
+      );
 
       const expectedConfigRanges = [
         "CFG_FISCAL_MONTH_START",
@@ -125,26 +136,39 @@ const Core = (function () {
         "CFG_MIN_CASH",
         "CFG_MIN_CASH_PROTECTED",
         "CFG_ALERT_IVA_THRESHOLD",
-        "CFG_MARGIN_TARGET"
+        "CFG_MARGIN_TARGET",
       ];
-      const missingConfigRanges = expectedConfigRanges.filter(name => !existingNamedRangeNames.includes(name));
+      const missingConfigRanges = expectedConfigRanges.filter(
+        (name) => !existingNamedRangeNames.includes(name),
+      );
 
       const providerId = SystemProperties.get(CONFIG.activeProviderProperty);
-      let providerInfo = { id: providerId || "CLEAN", label: "Modo Limpio (Sin ERP)", isUnlocked: true };
-      if (providerId && typeof ProviderGateway !== "undefined" && ProviderGateway.adapters[providerId]) {
+      let providerInfo = {
+        id: providerId || "CLEAN",
+        label: "Modo Limpio (Sin ERP)",
+        isUnlocked: true,
+      };
+      if (
+        providerId &&
+        typeof ProviderGateway !== "undefined" &&
+        ProviderGateway.adapters[providerId]
+      ) {
         const prov = ProviderGateway.adapters[providerId];
         providerInfo = {
           id: providerId,
           label: prov.label,
           isUnlocked: ProviderGateway.isProviderUnlocked(providerId),
-          credentials: ProviderGateway.getActiveCredentialsState(prov)
+          credentials: ProviderGateway.getActiveCredentialsState(prov),
         };
       }
 
-      const rawInstallMode = SystemProperties.get(CONFIG.installationModeProperty) || "CLEAN";
+      const rawInstallMode =
+        SystemProperties.get(CONFIG.installationModeProperty) || "CLEAN";
       let installModeLabel = "Modo Limpio (Plantilla Autónoma)";
-      if (rawInstallMode === "PROVIDER") installModeLabel = `Conector ERP (${providerInfo.label})`;
-      else if (rawInstallMode === "SAMPLE") installModeLabel = "Demostración (Datos de ejemplo)";
+      if (rawInstallMode === "PROVIDER")
+        installModeLabel = `Conector ERP (${providerInfo.label})`;
+      else if (rawInstallMode === "SAMPLE")
+        installModeLabel = "Demostración (Datos de ejemplo)";
 
       // Volúmenes de datos en hojas principales (sin sobrecarga I/O, usando getLastRow)
       const dataVolume = {
@@ -152,15 +176,15 @@ const Core = (function () {
         purchases: 0,
         fixed_expenses: 0,
         recurring_income: 0,
-        banks: 0
+        banks: 0,
       };
       [
         { key: "sales", defKey: "sales" },
         { key: "purchases", defKey: "purchases" },
         { key: "fixed_expenses", defKey: "fixed_expenses" },
         { key: "recurring_income", defKey: "recurring_income" },
-        { key: "banks", defKey: "banks" }
-      ].forEach(item => {
+        { key: "banks", defKey: "banks" },
+      ].forEach((item) => {
         const def = getSysSheet(item.defKey);
         if (def) {
           const sh = ss.getSheetByName(def.name);
@@ -178,18 +202,31 @@ const Core = (function () {
         if (logSheet && logSheet.getLastRow() >= 2) {
           const lRow = logSheet.getLastRow();
           const scanCount = Math.min(lRow - 1, 50);
-          const lRows = logSheet.getRange(lRow - scanCount + 1, 1, scanCount, 6).getValues();
+          const lRows = logSheet
+            .getRange(lRow - scanCount + 1, 1, scanCount, 6)
+            .getValues();
           for (let i = lRows.length - 1; i >= 0; i--) {
             const [ts, res, act, , , det] = lRows[i];
-            if (res === "OK" && typeof act === "string" && act.startsWith("Sincronización")) {
-              const dateStr = ts instanceof Date
-                ? Utilities.formatDate(ts, Session.getScriptTimeZone() || "Europe/Madrid", "dd/MM/yyyy HH:mm")
-                : String(ts);
-              const userMatch = String(det || "").match(/\|\s*Usuari[oa]:\s*([^|\]\r\n]+)/);
+            if (
+              res === "OK" &&
+              typeof act === "string" &&
+              act.startsWith("Sincronización")
+            ) {
+              const dateStr =
+                ts instanceof Date
+                  ? Utilities.formatDate(
+                      ts,
+                      Session.getScriptTimeZone() || "Europe/Madrid",
+                      "dd/MM/yyyy HH:mm",
+                    )
+                  : String(ts);
+              const userMatch = String(det || "").match(
+                /\|\s*Usuari[oa]:\s*([^|\]\r\n]+)/,
+              );
               lastSync = {
                 date: dateStr,
                 action: act,
-                user: userMatch ? userMatch[1].trim() : "Sistema"
+                user: userMatch ? userMatch[1].trim() : "Sistema",
               };
               break;
             }
@@ -214,7 +251,9 @@ const Core = (function () {
         const engineSheet = ss.getSheetByName(engineDef.name);
         if (engineSheet) {
           try {
-            const prots = engineSheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
+            const prots = engineSheet.getProtections(
+              SpreadsheetApp.ProtectionType.SHEET,
+            );
             isEngineProtected = prots && prots.length > 0;
           } catch (e) {
             // Entorno sin permisos de protección
@@ -230,20 +269,20 @@ const Core = (function () {
         sheets: {
           total: defs.length,
           present: presentSheets.length,
-          missing: missingSheets
+          missing: missingSheets,
         },
         engine: {
           totalMetrics: expectedMetrics.length,
           missingRanges: missingNamedRanges,
           totalConfigRanges: expectedConfigRanges.length,
           missingConfigRanges: missingConfigRanges,
-          isProtected: isEngineProtected
+          isProtected: isEngineProtected,
         },
         dataVolume,
         settings,
         lastSync,
         provider: providerInfo,
-        version: CONFIG.version
+        version: CONFIG.version,
       };
     },
 
@@ -254,14 +293,35 @@ const Core = (function () {
      */
     preventEmptySpreadsheet: function (namesToDelete) {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
-      const survivingSheets = ss.getSheets().filter(sheet => !namesToDelete.includes(sheet.getName()));
+      let allSheets = [];
+      try {
+        allSheets = ss.getSheets();
+      } catch (e) {
+        return ss.insertSheet();
+      }
 
-      const visibleSurvivor = survivingSheets.find(sheet => !sheet.isSheetHidden());
+      const survivingSheets = allSheets.filter((sheet) => {
+        try {
+          return !namesToDelete.includes(sheet.getName());
+        } catch (e) {
+          return false;
+        }
+      });
+
+      const visibleSurvivor = survivingSheets.find((sheet) => {
+        try {
+          return !sheet.isSheetHidden();
+        } catch (e) {
+          return false;
+        }
+      });
       if (visibleSurvivor) return visibleSurvivor;
 
       if (survivingSheets.length > 0) {
-        survivingSheets[0].showSheet();
-        return survivingSheets[0];
+        try {
+          survivingSheets[0].showSheet();
+          return survivingSheets[0];
+        } catch (e) {}
       }
 
       return ss.insertSheet();
@@ -278,31 +338,38 @@ const Core = (function () {
 
       const allSheets = ss.getSheets();
       const sheetMap = {};
-      allSheets.forEach(sheet => {
+      allSheets.forEach((sheet) => {
         sheetMap[sheet.getName()] = sheet.getSheetId();
       });
 
       const idsToDelete = sheetNames
-        .map(name => sheetMap[name])
-        .filter(id => id != null);
+        .map((name) => sheetMap[name])
+        .filter((id) => id != null);
 
       if (idsToDelete.length === 0) return;
 
       // 1. Eliminación atómica por lotes vía Sheets API (1 sola petición RPC)
       try {
-        if (typeof Sheets !== "undefined" && Sheets.Spreadsheets && Sheets.Spreadsheets.batchUpdate) {
-          const requests = idsToDelete.map(sheetId => ({
-            deleteSheet: { sheetId }
+        if (
+          typeof Sheets !== "undefined" &&
+          Sheets.Spreadsheets &&
+          Sheets.Spreadsheets.batchUpdate
+        ) {
+          const requests = idsToDelete.map((sheetId) => ({
+            deleteSheet: { sheetId },
           }));
           Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
           return;
         }
       } catch (e) {
-        console.warn("Fallo en batchUpdate al eliminar hojas, recurriendo a SpreadsheetApp:", e);
+        console.warn(
+          "Fallo en batchUpdate al eliminar hojas, recurriendo a SpreadsheetApp:",
+          e,
+        );
       }
 
       // 2. Fallback secuencial vía SpreadsheetApp
-      sheetNames.forEach(name => {
+      sheetNames.forEach((name) => {
         const sheet = ss.getSheetByName(name);
         if (sheet) ss.deleteSheet(sheet);
       });
@@ -317,20 +384,48 @@ const Core = (function () {
 
     /**
      * Elimina hojas externas vacías (0 datos) para no dejar restos como "Hoja 6" tras instalar/desinstalar.
-     * Nunca deja el libro sin hojas ni toca hojas externas con contenido.
+     * Nunca deja el libro sin hojas ni toca hojas externas con contenido ni hojas del sistema.
+     * @param {Spreadsheet} [targetSpreadsheet] Instancia del libro abierta recientemente.
      */
-    cleanupBlankExternalSheets: function () {
-      const ss = SpreadsheetApp.getActiveSpreadsheet();
-      const managedNames = Object.values(CONFIG.sheets);
-      const allSheets = ss.getSheets();
-      let remaining = allSheets.length; // Contador local para no releer
+    cleanupBlankExternalSheets: function (targetSpreadsheet) {
+      let ss = targetSpreadsheet;
+      try {
+        if (!ss) {
+          const active = SpreadsheetApp.getActiveSpreadsheet();
+          if (active) ss = SpreadsheetApp.openById(active.getId());
+        }
+      } catch (e) {
+        ss = targetSpreadsheet || SpreadsheetApp.getActiveSpreadsheet();
+      }
+      if (!ss) return;
 
-      allSheets.forEach(sheet => {
-        if (remaining <= 1) return; // Salvaguarda
-        if (managedNames.includes(sheet.getName())) return;
-        if (sheet.getLastRow() > 0 || sheet.getLastColumn() > 0) return;
-        ss.deleteSheet(sheet);
-        remaining--;
+      const managedNames = new Set(Object.values(CONFIG.sheets));
+      managedNames.add("Instrucciones");
+      managedNames.add("Instruccuiones");
+      managedNames.add("Manual");
+      managedNames.add("Mis KPIs");
+
+      let allSheets = [];
+      try {
+        allSheets = ss.getSheets();
+      } catch (e) {
+        return;
+      }
+
+      let remaining = allSheets.length;
+
+      allSheets.forEach((sheet) => {
+        if (remaining <= 1) return; // Salvaguarda: nunca dejar el libro sin hojas
+        try {
+          const sheetName = sheet.getName();
+          if (managedNames.has(sheetName)) return;
+          if (sheetName.startsWith(CONFIG.sheetPrefix)) return;
+          if (sheet.getLastRow() > 0 || sheet.getLastColumn() > 0) return;
+          ss.deleteSheet(sheet);
+          remaining--;
+        } catch (sheetErr) {
+          // Si la hoja ya fue eliminada o su ID no existe en la sesión actual, ignoramos limpiamente
+        }
       });
     },
 
@@ -345,7 +440,8 @@ const Core = (function () {
       const seedSampleData = settings.seedSampleData !== false; // Instalación limpia pasa "false" para no crear datos de muestra
       let ss = SpreadsheetApp.getActiveSpreadsheet();
 
-      if (_sheetsEnsuredThisRun && !forceReconcile) return SpreadsheetApp.openById(ss.getId());
+      if (_sheetsEnsuredThisRun && !forceReconcile)
+        return SpreadsheetApp.openById(ss.getId());
 
       // Resolutores de dependencias
       const validateCat = SystemDefinitions.validate;
@@ -359,15 +455,26 @@ const Core = (function () {
 
       const originalActiveSheet = ss.getActiveSheet();
       const usedSheetIds = {};
-      ss.getSheets().forEach(sheet => { usedSheetIds[sheet.getSheetId()] = true; });
+      ss.getSheets().forEach((sheet) => {
+        usedSheetIds[sheet.getSheetId()] = true;
+      });
       const batchContext = { requests: [], usedSheetIds };
 
       prepareDefaultSheet_(ss);
 
-      getDefs().forEach(definition => ensureSysSheet(definition, ss, { forceReconcile, batchContext, seedSampleData }));
+      getDefs().forEach((definition) =>
+        ensureSysSheet(definition, ss, {
+          forceReconcile,
+          batchContext,
+          seedSampleData,
+        }),
+      );
 
       if (batchContext.requests.length > 0) {
-        Sheets.Spreadsheets.batchUpdate({ requests: batchContext.requests }, ss.getId());
+        Sheets.Spreadsheets.batchUpdate(
+          { requests: batchContext.requests },
+          ss.getId(),
+        );
         ss = SpreadsheetApp.openById(ss.getId());
       }
 
@@ -385,21 +492,34 @@ const Core = (function () {
           // AUTOCURACIÓN: si el catálogo de métricas creció, ampliamos la hoja antes de inyectar
           const requiredRows = engineMetrics.length + 1;
           if (engineSheet.getMaxRows() < requiredRows) {
-            engineSheet.insertRowsAfter(engineSheet.getMaxRows(), requiredRows - engineSheet.getMaxRows());
+            engineSheet.insertRowsAfter(
+              engineSheet.getMaxRows(),
+              requiredRows - engineSheet.getMaxRows(),
+            );
           }
 
-          const existingLabels = engineSheet.getRange(2, 1, engineMetrics.length, 2).getValues();
+          const existingLabels = engineSheet
+            .getRange(2, 1, engineMetrics.length, 2)
+            .getValues();
 
           engineMetrics.forEach((metric, index) => {
-            const localizedFormula = localizeEngineFormula_(metric.formula, locale);
+            const localizedFormula = localizeEngineFormula_(
+              metric.formula,
+              locale,
+            );
             const targetCell = engineSheet.getRange(index + 2, 3);
 
             // Inyectamos la fórmula
             targetCell.setFormula(localizedFormula);
 
             // AUTOCURACIÓN: sincronizamos ID y descripción de métricas nuevas o renombradas
-            if (existingLabels[index][0] !== metric.id || existingLabels[index][1] !== metric.label) {
-              engineSheet.getRange(index + 2, 1, 1, 2).setValues([[metric.id, metric.label]]);
+            if (
+              existingLabels[index][0] !== metric.id ||
+              existingLabels[index][1] !== metric.label
+            ) {
+              engineSheet
+                .getRange(index + 2, 1, 1, 2)
+                .setValues([[metric.id, metric.label]]);
             }
 
             // SOLUCIÓN DEFINITIVA: Asignación nativa de Rangos con Nombre
@@ -424,32 +544,41 @@ const Core = (function () {
             "min_cash",
             "min_cash_protected",
             "alert_iva_threshold",
-            "margin_target"
-          ].forEach(settingId => {
-            const rowIndex = SettingsLayout.findIndex(setting => setting.id === settingId);
+            "margin_target",
+          ].forEach((settingId) => {
+            const rowIndex = SettingsLayout.findIndex(
+              (setting) => setting.id === settingId,
+            );
             if (rowIndex === -1) return;
-            ss.setNamedRange(`CFG_${settingId.toUpperCase()}`, configSheet.getRange(rowIndex + 2, 2));
+            ss.setNamedRange(
+              `CFG_${settingId.toUpperCase()}`,
+              configSheet.getRange(rowIndex + 2, 2),
+            );
           });
         }
       }
 
-      // Limpieza en línea segura de salvavidas vacíos
-      const managedNames = Object.values(CONFIG.sheets);
-      const sheets = ss.getSheets();
-      if (sheets.length > managedNames.length) {
-        sheets.forEach(sheet => {
-          if (!managedNames.includes(sheet.getName()) && sheet.getLastRow() === 0 && sheet.getLastColumn() === 0) {
-            if (ss.getSheets().length > 1) ss.deleteSheet(sheet);
-          }
-        });
-      }
+      // Limpieza segura de salvavidas vacíos delegada en el método unificado
+      this.cleanupBlankExternalSheets(ss);
 
       // CORRECCIÓN: Verificamos si la hoja original no fue eliminada por el barrendero
       if (originalActiveSheet) {
-        const sheetStillExists = ss.getSheets().some(s => s.getSheetId() === originalActiveSheet.getSheetId());
-        if (sheetStillExists && ss.getActiveSheet().getSheetId() !== originalActiveSheet.getSheetId()) {
-          ss.setActiveSheet(originalActiveSheet);
-        }
+        try {
+          const sheetStillExists = ss.getSheets().some((s) => {
+            try {
+              return s.getSheetId() === originalActiveSheet.getSheetId();
+            } catch (e) {
+              return false;
+            }
+          });
+          if (
+            sheetStillExists &&
+            ss.getActiveSheet().getSheetId() !==
+              originalActiveSheet.getSheetId()
+          ) {
+            ss.setActiveSheet(originalActiveSheet);
+          }
+        } catch (e) {}
       }
 
       const config = ss.getSheetByName(CONFIG.sheets.config);
@@ -472,14 +601,17 @@ const Core = (function () {
       const sysSheets = SystemDefinitions.sheets;
       const getTpl = SheetUtils.getHeaderTemplate;
 
-      names.forEach(name => {
+      names.forEach((name) => {
         const sheet = ss.getSheetByName(name);
-        const definition = sysSheets.find(item => item.name === name);
+        const definition = sysSheets.find((item) => item.name === name);
 
         if (sheet && definition) {
           const startRow = getTpl(definition.headerTemplate).dataStartRow;
           const rows = Math.max(sheet.getLastRow() - startRow + 1, 0);
-          if (rows > 0) sheet.getRange(startRow, 1, rows, sheet.getLastColumn()).clearContent();
+          if (rows > 0)
+            sheet
+              .getRange(startRow, 1, rows, sheet.getLastColumn())
+              .clearContent();
         }
       });
     },
@@ -495,8 +627,8 @@ const Core = (function () {
 
       // El profile "data" determina las hojas que importan la realidad financiera
       const names = getDefs()
-        .filter(definition => definition.profile === "data")
-        .map(definition => definition.name);
+        .filter((definition) => definition.profile === "data")
+        .map((definition) => definition.name);
 
       const run = () => {
         rmProts();
@@ -519,13 +651,18 @@ const Core = (function () {
       const getTpl = SheetUtils.getHeaderTemplate;
       const applyHdr = SheetUtils.applyConfiguredHeader;
 
-      const resolved = definition || sysSheets.find(item => item.name === sheet.getName());
-      if (!resolved) throw new Error(`No existe definición declarativa para ${sheet.getName()}.`);
+      const resolved =
+        definition || sysSheets.find((item) => item.name === sheet.getName());
+      if (!resolved)
+        throw new Error(
+          `No existe definición declarativa para ${sheet.getName()}.`,
+        );
 
       const template = getTpl(resolved.headerTemplate);
-      if (template.headerRows === 0 || resolved.headers.length === 0) return sheet;
+      if (template.headerRows === 0 || resolved.headers.length === 0)
+        return sheet;
 
       return applyHdr(sheet, resolved, template);
-    }
+    },
   });
 })();
