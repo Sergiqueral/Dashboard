@@ -1,89 +1,152 @@
 /**
+ * ============================================================================
  * 31_ProviderGateway.js
+ * Proyecto: Dashboard Financiero Agnóstico
  * Nivel: Adaptadores (Infraestructura / Gateway)
- * Responsabilidad: Gateway común de selección, validación y credenciales de proveedores.
- * Patrón: Namespace (IIFE) para aislar el registro y evitar la contaminación global.
+ * Responsabilidad: Gateway común agnóstico de selección, registro dinámico y
+ * validación de proveedores ERP (Plugin Pattern). Desacoplado al 100%.
+ * ============================================================================
  */
 
 const ProviderGateway = (function () {
   const DEFAULT_PROVIDER_ID = "MOCK_ERP";
 
-  const _dynamicAdapters = {};
+  // Registro extensible de adaptadores (Memoria y Dinámicos)
+  const _registry = {};
   let _dynamicModulesLoaded = false;
 
-  // Resolutor de dependencias seguro para los adaptadores (estáticos y dinámicos)
-  const resolveAdapter = (name) => {
-    if (name === "MOCK_ERP") {
-      return typeof MockProvider !== "undefined" ? MockProvider : (typeof MOCK_PROVIDER !== "undefined" ? MOCK_PROVIDER : null);
+  /**
+   * Valida estrictamente que un adaptador cumpla el contrato de proveedor ERP.
+   * @param {Object} provider
+   */
+  function validateProviderAdapter_(provider) {
+    if (!provider || typeof provider !== "object") {
+      throw new Error("El adaptador del proveedor es nulo o inválido.");
     }
-    if (name === "STEL_ORDER") {
-      if (typeof StelOrderProvider !== "undefined") return StelOrderProvider;
-      if (typeof globalThis !== "undefined" && globalThis.StelOrderProvider) return globalThis.StelOrderProvider;
-      return _dynamicAdapters["STEL_ORDER"] || null;
-    }
-    return _dynamicAdapters[name] || null;
-  };
 
-  /** Registro extensible de proveedores registrados en el sistema. */
-  const PROVIDER_ADAPTERS = Object.freeze({
-    get MOCK_ERP() { return resolveAdapter("MOCK_ERP"); },
-    get STEL_ORDER() { return resolveAdapter("STEL_ORDER"); }
-  });
+    if (typeof provider.id !== "string" || provider.id.trim() === "") {
+      throw new Error("Contrato de Proveedor roto: Falta la propiedad obligatoria 'id'.");
+    }
+    if (typeof provider.label !== "string" || provider.label.trim() === "") {
+      throw new Error(`Contrato de Proveedor roto [${provider.id}]: Falta la propiedad obligatoria 'label'.`);
+    }
+    if (typeof provider.apiKeyProperty !== "string" || provider.apiKeyProperty.trim() === "") {
+      throw new Error(`Contrato de Proveedor roto [${provider.label}]: Falta 'apiKeyProperty'.`);
+    }
+    if (typeof provider.baseUrlProperty !== "string" || provider.baseUrlProperty.trim() === "") {
+      throw new Error(`Contrato de Proveedor roto [${provider.label}]: Falta 'baseUrlProperty'.`);
+    }
+    if (typeof provider.testConnection !== "function") {
+      throw new Error(`Contrato de Proveedor roto [${provider.label}]: No implementa 'testConnection()'.`);
+    }
+    if (typeof provider.fetchData !== "function") {
+      throw new Error(`Contrato de Proveedor roto [${provider.label}]: No implementa 'fetchData()'.`);
+    }
+
+    return true;
+  }
 
   /**
-   * Carga dinámica de módulos instalados en las propiedades del documento.
-   * Permite que un Dashboard limpio reciba conectores externos sin modificar su repositorio.
+   * Registra manualmente un adaptador de proveedor en el Gateway.
+   * Permite que cualquier conector externo se auto-registre al ser cargado.
+   *
+   * @param {Object} adapter Adaptador que cumple el contrato.
+   * @return {Object} El adaptador registrado.
+   */
+  function registerProvider(adapter) {
+    if (!adapter) return null;
+    validateProviderAdapter_(adapter);
+    _registry[adapter.id] = adapter;
+    return adapter;
+  }
+
+  /**
+   * Auto-descubre adaptadores disponibles en el contexto global sin conocer sus nombres de antemano.
+   */
+  function discoverAdapters_() {
+    // 1. MockProvider por defecto si existe en el entorno
+    if (typeof MockProvider !== "undefined" && !_registry[MockProvider.id]) {
+      _registry[MockProvider.id] = MockProvider;
+    }
+
+    // 2. Escaneo agnóstico de variables globales con patrón *Provider
+    if (typeof globalThis !== "undefined") {
+      for (const key of Object.getOwnPropertyNames(globalThis)) {
+        if (key.endsWith("Provider") && key !== "MockProvider") {
+          try {
+            const candidate = globalThis[key];
+            if (candidate && candidate.id && typeof candidate.fetchData === "function") {
+              if (!_registry[candidate.id]) {
+                _registry[candidate.id] = candidate;
+              }
+            }
+          } catch (e) {
+            // Ignorar variables no accesibles
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * Carga dinámica de módulos persistidos en Script Properties.
    */
   function loadDynamicModules_() {
     if (_dynamicModulesLoaded) return;
     try {
       const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
-      const stelCode = propGet("DYNAMIC_MODULE_STEL_ORDER");
-      if (stelCode && typeof stelCode === "string" && stelCode.trim() !== "") {
-        const loader = new Function(stelCode);
-        loader();
-        if (typeof StelOrderProvider !== "undefined") {
-          _dynamicAdapters["STEL_ORDER"] = StelOrderProvider;
-        } else if (typeof globalThis !== "undefined" && globalThis.StelOrderProvider) {
-          _dynamicAdapters["STEL_ORDER"] = globalThis.StelOrderProvider;
+      if (typeof PropertiesService !== "undefined" && PropertiesService.getScriptProperties) {
+        const props = PropertiesService.getScriptProperties().getProperties();
+        for (const key in props) {
+          if (key.startsWith("DYNAMIC_MODULE_")) {
+            const moduleId = key.replace("DYNAMIC_MODULE_", "");
+            const code = props[key];
+            if (code && typeof code === "string" && code.trim() !== "") {
+              try {
+                const loader = new Function(code);
+                loader();
+              } catch (err) {
+                console.warn(`Error al instanciar módulo dinámico ${moduleId}:`, err.message);
+              }
+            }
+          }
         }
       }
     } catch (err) {
-      console.warn("Aviso: Error al instanciar módulo dinámico STEL Order:", err.message);
+      console.warn("Aviso al cargar módulos dinámicos:", err.message);
     }
     _dynamicModulesLoaded = true;
   }
 
   /**
+   * Resuelve un adaptador por su ID (ej. "MOCK_ERP", o cualquier conector instalado).
+   */
+  function resolveAdapter(name) {
+    if (!name) return null;
+    discoverAdapters_();
+    loadDynamicModules_();
+    return _registry[name] || null;
+  }
+
+  /**
    * Registra e inyecta dinámicamente el código de un módulo externo.
-   *
-   * @param {string} moduleId Identificador del módulo (ej: STEL_ORDER).
-   * @param {string} code Código fuente JavaScript descargado desde el servidor de licencias.
-   * @return {Object} El adaptador registrado y validado.
    */
   function registerDynamicModule(moduleId, code) {
     if (!moduleId || !code || typeof code !== "string" || code.trim() === "") {
       throw new Error("Código de módulo externo vacío o inválido.");
     }
 
-    // Ejecutar en sandbox
     const loader = new Function(code);
     loader();
+    discoverAdapters_();
 
-    let adapter = null;
-    if (moduleId === "STEL_ORDER") {
-      adapter = (typeof StelOrderProvider !== "undefined")
-        ? StelOrderProvider
-        : (typeof globalThis !== "undefined" ? globalThis.StelOrderProvider : null);
-    }
+    const adapter = _registry[moduleId];
     if (!adapter) {
-      throw new Error(`El módulo ${moduleId} no definió un adaptador válido.`);
+      throw new Error(`El módulo ${moduleId} no registró un adaptador válido en ProviderGateway.`);
     }
 
     validateProviderAdapter_(adapter);
-    _dynamicAdapters[moduleId] = adapter;
 
-    // Persistir código en Script Properties
     const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
     propSet({ ["DYNAMIC_MODULE_" + moduleId]: code });
     _dynamicModulesLoaded = true;
@@ -92,40 +155,50 @@ const ProviderGateway = (function () {
   }
 
   /**
-   * Desinstala un módulo dinámico del sistema y borra su código persistido.
+   * Desinstala un módulo dinámico del sistema.
    */
   function removeDynamicModule(moduleId) {
-    delete _dynamicAdapters[moduleId];
-    if (moduleId === "STEL_ORDER") {
-      if (typeof globalThis !== "undefined") delete globalThis.StelOrderProvider;
-    }
+    delete _registry[moduleId];
     const propDelete = typeof SystemProperties !== "undefined" ? SystemProperties.delete : null;
     if (propDelete) propDelete("DYNAMIC_MODULE_" + moduleId);
     _dynamicModulesLoaded = false;
   }
 
   /**
-   * Comprueba si un proveedor específico está disponible y cargado en el sistema.
+   * Comprueba si un proveedor específico está disponible y cargado.
    */
   function hasProvider(providerId) {
-    loadDynamicModules_();
     return Boolean(resolveAdapter(providerId));
   }
 
-  /** Devuelve todos los adaptadores registrados y valida su contrato. */
-  function getProviders() {
+  /**
+   * Devuelve la lista de módulos/proveedores reales instalados en el sistema (excluyendo MOCK_ERP).
+   * Responde a: «¿Cuántos módulos hay en el sistema?»
+   *
+   * @return {Array<Object>}
+   */
+  function getInstalledProviders() {
+    discoverAdapters_();
     loadDynamicModules_();
-    return Object.values(PROVIDER_ADAPTERS)
-      .filter(provider => provider !== null)
-      .map(provider => {
-        validateProviderAdapter_(provider);
-        return provider;
+    return Object.values(_registry).filter(p => p && p.id && p.id !== "MOCK_ERP");
+  }
+
+  /**
+   * Devuelve todos los adaptadores registrados (incluido MOCK_ERP si está activo).
+   */
+  function getProviders() {
+    discoverAdapters_();
+    loadDynamicModules_();
+    return Object.values(_registry)
+      .filter(p => p !== null)
+      .map(p => {
+        validateProviderAdapter_(p);
+        return p;
       });
   }
 
   /**
-   * Genera las opciones instalables a partir del registro de proveedores.
-   * Un adaptador nuevo aparece automáticamente en el instalador al registrarlo.
+   * Genera las opciones de instalación según los módulos detectados en el sistema.
    */
   function getInstallationOptions() {
     return getProviders()
@@ -143,72 +216,68 @@ const ProviderGateway = (function () {
   }
 
   /**
-   * Resuelve el proveedor activo desde Script Properties o la configuración por defecto.
-   * @return {Object} Adaptador registrado en PROVIDER_ADAPTERS.
+   * Resuelve el proveedor actualmente activo en el sistema.
+   * Si no hay ninguno configurado, y hay un único módulo instalado, lo sugiere o utiliza.
+   *
+   * @return {Object|null}
    */
-  function getProvider() {
-    // Resolutor seguro hacia 04_SystemProperties.js
+  function getActiveProvider() {
+    discoverAdapters_();
+    loadDynamicModules_();
+
     const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
     const configuredId = propGet(CONFIG.activeProviderProperty);
-    const providerId = configuredId || DEFAULT_PROVIDER_ID;
 
-    const provider = PROVIDER_ADAPTERS[providerId];
-    if (!provider) {
-      // Resolutor seguro hacia 06_UiText.js
-      const errorMsg = typeof UiText !== "undefined"
-        ? UiText.format(UiText.errors.unknownProvider, { provider: providerId })
-        : `Proveedor no registrado: ${providerId}`;
-      throw new Error(errorMsg);
+    if (configuredId && _registry[configuredId]) {
+      return _registry[configuredId];
     }
 
-    validateProviderAdapter_(provider);
-    return provider;
+    const installed = getInstalledProviders();
+    if (installed.length === 1) {
+      return installed[0];
+    }
+
+    if (configuredId === "MOCK_ERP" && _registry["MOCK_ERP"]) {
+      return _registry["MOCK_ERP"];
+    }
+
+    return null;
   }
 
   /**
-   * Valida estrictamente que un proveedor cumpla con la Plantilla Estándar (El Contrato).
-   * @param {Object} provider Adaptador registrado.
-   * @throws {Error} Si falta alguna propiedad estática o método obligatorio.
+   * Resuelve el proveedor activo o lanza error si se requiere estrictamente uno.
    */
-  function validateProviderAdapter_(provider) {
-    if (!provider || typeof provider !== "object") {
-      throw new Error("El adaptador del proveedor es nulo o inválido.");
+  function getProvider() {
+    const active = getActiveProvider();
+    if (!active) {
+      const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
+      const configuredId = propGet(CONFIG.activeProviderProperty) || DEFAULT_PROVIDER_ID;
+      const prov = resolveAdapter(configuredId);
+      if (prov) return prov;
+
+      const errorMsg = typeof UiText !== "undefined"
+        ? UiText.format(UiText.errors.unknownProvider, { provider: configuredId })
+        : `Proveedor no registrado o no disponible: ${configuredId}`;
+      throw new Error(errorMsg);
     }
-
-    // 1. Validación de propiedades estáticas (Necesarias para UI y Almacenamiento Seguro)
-    if (typeof provider.id !== "string" || provider.id.trim() === "") throw new Error("Contrato de Proveedor roto: Falta la propiedad obligatoria 'id'.");
-    if (typeof provider.label !== "string" || provider.label.trim() === "") throw new Error(`Contrato de Proveedor roto [${provider.id}]: Falta la propiedad obligatoria 'label'.`);
-    if (typeof provider.apiKeyProperty !== "string" || provider.apiKeyProperty.trim() === "") throw new Error(`Contrato de Proveedor roto [${provider.label}]: Falta la propiedad obligatoria 'apiKeyProperty'.`);
-    if (typeof provider.baseUrlProperty !== "string" || provider.baseUrlProperty.trim() === "") throw new Error(`Contrato de Proveedor roto [${provider.label}]: Falta la propiedad obligatoria 'baseUrlProperty'.`);
-
-    // 2. Validación de métodos de la Capa Anticorrupción
-    if (typeof provider.testConnection !== "function") throw new Error(`Contrato de Proveedor roto [${provider.label}]: No implementa la función 'testConnection()'.`);
-    if (typeof provider.fetchData !== "function") throw new Error(`Contrato de Proveedor roto [${provider.label}]: No implementa la función 'fetchData()'.`);
-
-    return true;
+    return active;
   }
 
   /**
    * Obtiene credenciales usando metadatos del adaptador activo.
-   * @param {Object} provider Adaptador registrado.
-   * @param {Object} options Opciones de persistencia.
-   * @return {{apiKey: string, baseUrl: string}|null} Credenciales normalizadas, o null si el usuario cancela.
    */
   function getProviderCredentials(provider, options) {
     const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
 
     let apiKey = options && options.forcePrompt ? "" : propGet(provider.apiKeyProperty);
-    let baseUrl = propGet(provider.baseUrlProperty, provider.defaultBaseUrl);
+    let baseUrl = propGet(provider.baseUrlProperty, provider.defaultBaseUrl || "");
 
-    // Si no hay API Key guardada, debemos pedírsela al usuario
     if (!apiKey) {
-
-      // SOLUCIÓN: Intentamos capturar la UI de Google Sheets de forma segura y directa
       let ui = null;
       try {
         ui = SpreadsheetApp.getUi();
       } catch (error) {
-        // Estamos en un entorno sin interfaz (ej. Trigger de tiempo)
+        // Entorno no interactivo
       }
 
       if (!ui) throw new Error("No hay credenciales configuradas para el proveedor activo y no hay interfaz para pedirlas.");
@@ -222,10 +291,9 @@ const ProviderGateway = (function () {
         ui.ButtonSet.OK_CANCEL
       );
 
-      if (response.getSelectedButton() !== ui.Button.OK) return null; // Cancelación del usuario: no es un error
+      if (response.getSelectedButton() !== ui.Button.OK) return null;
 
       apiKey = response.getResponseText().trim();
-
       const emptyError = typeof UiText !== "undefined" ? UiText.errors.apiKeyEmpty : "La API Key no puede estar vacía.";
       if (!apiKey) throw new Error(emptyError);
     }
@@ -239,7 +307,7 @@ const ProviderGateway = (function () {
   }
 
   /**
-   * Persiste de forma segura las credenciales introducidas por el usuario.
+   * Persiste de forma segura las credenciales introducidas.
    */
   function persistCredentials(provider, credentials) {
     const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
@@ -251,31 +319,38 @@ const ProviderGateway = (function () {
   }
 
   /**
-   * Comprueba si un proveedor está disponible y desbloqueado en el sistema.
-   * Si no está cargado el conector STEL Order, devuelve false para mostrar opciones de compra/instalación.
+   * Comprueba si un proveedor está desbloqueado por licencia comercial.
    */
   function isProviderUnlocked(providerId) {
-    if (providerId === "MOCK_ERP") return true;
-    if (providerId === "STEL_ORDER") {
-      return hasProvider("STEL_ORDER");
-    }
-    return false;
+    if (!providerId || providerId === "MOCK_ERP") return true;
+    const provider = resolveAdapter(providerId);
+    if (!provider) return false;
+
+    const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
+    const unlockedKey = provider.unlockedFlagProperty || `${providerId}_UNLOCKED`;
+    return propGet(unlockedKey) === "true";
   }
 
   /**
    * Registra y desbloquea la licencia de un proveedor.
    */
   function unlockProvider(providerId, licenseKey) {
+    const provider = resolveAdapter(providerId);
     const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
+
+    const licenseProp = provider ? provider.licenseProperty : `${providerId}_LICENSE_KEY`;
+    const unlockedProp = provider ? provider.unlockedFlagProperty : `${providerId}_UNLOCKED`;
+
     propSet({
-      [`${providerId}_LICENSE_KEY`]: licenseKey,
-      [`${providerId}_UNLOCKED`]: "true"
+      [licenseProp]: licenseKey,
+      [unlockedProp]: "true",
+      [CONFIG.activeProviderProperty]: providerId
     });
     return true;
   }
 
   /**
-   * Enmascara una clave API para visualización segura en la interfaz (ej. ••••••••abcd).
+   * Enmascara una clave API para visualización segura.
    */
   function maskApiKey(apiKey) {
     if (!apiKey || typeof apiKey !== "string" || apiKey.trim() === "") return "(No configurada)";
@@ -285,7 +360,7 @@ const ProviderGateway = (function () {
   }
 
   /**
-   * Consulta el estado de las credenciales sin forzar prompt ni lanzar excepciones.
+   * Consulta el estado de las credenciales de un proveedor.
    */
   function getActiveCredentialsState(provider) {
     if (!provider) return { configured: false, maskedKey: "(Sin proveedor)", apiKey: "" };
@@ -300,71 +375,51 @@ const ProviderGateway = (function () {
   }
 
   /**
-   * Catálogo de anuncios/promociones comerciales configurado por SERVEIX para cada proveedor.
-   * Totalmente desacoplado: permite al embudo de venta actuar como anuncio dinámico sin inducir a error.
-   */
-  const DEFAULT_PROVIDER_ADS = Object.freeze({
-    STEL_ORDER: Object.freeze({
-      providerId: "STEL_ORDER",
-      label: "STEL Order",
-      symbol: "🦍",
-      brandColor: "#FD6C00",
-      secondaryColor: "#282848",
-      claim: "Haz tu negocio y tu vida más fácil",
-      rating: "4,9/5 (+3.000 reseñas)",
-      price: "10 €",
-      checkoutUrl: "https://www.serveix.me",
-      licenseType: "Licencia comercial de SERVEIX (Pago único con actualizaciones)",
-      partnerBadge: "Solution Partner de STEL Order",
-      systemApproval: "Desarrollo independiente de SERVEIX · Soporte directo",
-      description: "Sincroniza tus facturas, cobros y pagos con STEL Order en tiempo real.",
-      legalNotice: "Aviso legal y de responsabilidad: Esta plantilla de Google Sheets y su conector han sido desarrollados íntegramente por SERVEIX de forma independiente. SERVEIX es Solution Partner de STEL Order. No es un software oficial de STEL Order, ni está avalado, recomendado ni soportado por STEL Order. STEL Order no es responsable del funcionamiento, integridad de datos, soporte o mantenimiento de esta plantilla. El soporte técnico es gestionado exclusivamente por SERVEIX."
-    })
-  });
-
-  /**
-   * Devuelve el anuncio o información comercial por defecto para un proveedor (embudo de venta).
-   */
-  function getDefaultAd(providerId) {
-    return DEFAULT_PROVIDER_ADS[providerId] || null;
-  }
-
-  /**
-   * Obtiene el manifiesto completo del proveedor consultando su adaptador si está presente,
-   * o recurriendo al anuncio configurado por SERVEIX si el módulo aún no está instalado.
+   * Obtiene el manifiesto del proveedor consultando a su adaptador.
    */
   function getProviderManifest(providerId) {
-    loadDynamicModules_();
     const adapter = resolveAdapter(providerId);
-    if (adapter) {
-      if (typeof adapter.getManifest === "function") {
-        return adapter.getManifest();
-      }
-      if (adapter.commercial) {
-        return Object.freeze({
-          id: adapter.id,
-          label: adapter.label,
-          commercial: adapter.commercial,
-          legalNotice: adapter.commercial.legalNotice || (getDefaultAd(providerId) ? getDefaultAd(providerId).legalNotice : "")
-        });
-      }
+    if (adapter && typeof adapter.getManifest === "function") {
+      return adapter.getManifest();
     }
-    return getDefaultAd(providerId);
+    return adapter ? adapter.commercial || null : null;
   }
 
   /**
-   * Devuelve los metadatos comerciales y legales de un proveedor (precio, badge, disclaimer, etc.).
+   * Devuelve los metadatos comerciales y legales de un proveedor.
    */
   function getCommercialInfo(providerId) {
     const manifest = getProviderManifest(providerId);
     if (!manifest) return null;
-    if (manifest.commercial) return manifest.commercial;
-    return manifest;
+    return manifest.commercial || manifest;
   }
 
-  // Revelamos únicamente el contrato público del Gateway
+  /**
+   * Consulta qué datos importa un proveedor.
+   * Responde a: «¿Qué datos debo importar de ellos?»
+   */
+  function getProviderCapabilities(providerId) {
+    const adapter = resolveAdapter(providerId);
+    if (!adapter) return null;
+    if (typeof adapter.getManifest === "function" && adapter.getManifest().capabilities) {
+      return adapter.getManifest().capabilities;
+    }
+    return adapter.capabilities || {
+      dataTypes: ["ventas", "compras", "cobros", "pagos", "vencimientos"],
+      requiresApiKey: true
+    };
+  }
+
+  // Revelamos únicamente el contrato público agnóstico
   return Object.freeze({
-    adapters: PROVIDER_ADAPTERS,
+    get adapters() {
+      discoverAdapters_();
+      loadDynamicModules_();
+      return _registry;
+    },
+    registerProvider,
+    getInstalledProviders,
+    getActiveProvider,
     getProviders,
     getInstallationOptions,
     getProvider,
@@ -378,8 +433,12 @@ const ProviderGateway = (function () {
     registerDynamicModule,
     removeDynamicModule,
     loadDynamicModules: loadDynamicModules_,
-    getDefaultAd,
     getProviderManifest,
-    getCommercialInfo
+    getCommercialInfo,
+    getProviderCapabilities
   });
 })();
+
+if (typeof globalThis !== "undefined") {
+  globalThis.ProviderGateway = ProviderGateway;
+}

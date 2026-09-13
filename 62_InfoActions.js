@@ -4,7 +4,7 @@
  * Nivel: Capa de Presentación (UI)
  * Responsabilidad: Gestión del diálogo interactivo de Información, generación
  * y actualización completa de la hoja de Instrucciones (manual operativo,
- * licenciamiento Freemium vs STEL Order de SERVEIX, botones y métricas),
+ * licenciamiento de conectores comerciales de SERVEIX, botones y métricas),
  * y visualización de la información del desarrollador Sergio Queral Tolos.
  * Patrón: Namespace (IIFE) + Puentes Globales para Google Apps Script.
  * ============================================================================
@@ -39,32 +39,28 @@ const InfoActions = (function () {
       info = Object.assign(info, CONFIG.developer);
     }
 
-    // Obtener metadatos comerciales y legales desacoplados desde ProviderGateway
-    const commInfo = typeof ProviderGateway !== "undefined" && typeof ProviderGateway.getCommercialInfo === "function"
-      ? ProviderGateway.getCommercialInfo("STEL_ORDER")
+    // Metadatos agnósticos del proveedor o conector activo
+    const activeProv = typeof ProviderGateway !== "undefined" && typeof ProviderGateway.getActiveProvider === "function"
+      ? ProviderGateway.getActiveProvider()
       : null;
 
-    const isUnlocked = typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked
-      ? ProviderGateway.isProviderUnlocked("STEL_ORDER")
-      : (typeof SystemProperties !== "undefined" && SystemProperties.get("STEL_ORDER_UNLOCKED") === "true");
+    const partner = (typeof CONFIG !== "undefined" && CONFIG.partner) ? CONFIG.partner : (activeProv ? activeProv.partner : null);
+    const commInfo = activeProv ? (activeProv.commercial || null) : null;
 
-    info.isStelOrderUnlocked = isUnlocked;
+    const isUnlocked = activeProv && typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked
+      ? ProviderGateway.isProviderUnlocked(activeProv.id)
+      : true;
 
-    if (commInfo) {
-      info.checkoutUrl = commInfo.checkoutUrl || "https://www.serveix.me";
-      info.stelOrderPrice = commInfo.price || "10 €";
-      info.licenseType = commInfo.licenseType || "Licencia comercial de SERVEIX de por vida con actualizaciones";
-      info.partnerBadge = commInfo.partnerBadge || "Solution Partner de STEL Order";
-      info.systemApproval = commInfo.systemApproval || "Desarrollo independiente de SERVEIX · Soporte directo";
-      info.legalNotice = commInfo.legalNotice || "Creación propia de SERVEIX. No oficial de STEL Order.";
-    } else {
-      info.checkoutUrl = "https://www.serveix.me";
-      info.stelOrderPrice = "10 €";
-      info.licenseType = "Licencia comercial de SERVEIX de por vida con actualizaciones";
-      info.partnerBadge = "Solution Partner de STEL Order";
-      info.systemApproval = "Desarrollo independiente de SERVEIX · Soporte directo";
-      info.legalNotice = "Aviso legal: Esta plantilla y conector han sido desarrollados íntegramente por SERVEIX de forma independiente. SERVEIX es Solution Partner de STEL Order. No es un software oficial de STEL Order, ni está avalado, recomendado ni soportado por STEL Order. STEL Order no es responsable del funcionamiento, integridad de datos, soporte o mantenimiento de esta plantilla. El soporte técnico es gestionado exclusivamente por SERVEIX.";
-    }
+    info.hasActiveProvider = Boolean(activeProv);
+    info.activeProvider = activeProv;
+    info.partner = partner;
+    info.isUnlocked = isUnlocked;
+    info.checkoutUrl = (commInfo && commInfo.checkoutUrl) || "https://www.serveix.me";
+    info.providerPrice = (commInfo && commInfo.price) || "10 €";
+    info.licenseType = (commInfo && commInfo.licenseType) || "Licencia comercial con actualizaciones";
+    info.partnerBadge = (commInfo && commInfo.partnerBadge) || (partner ? partner.badge : "");
+    info.systemApproval = (commInfo && commInfo.systemApproval) || "Desarrollo independiente de SERVEIX · Soporte directo";
+    info.legalNotice = (commInfo && commInfo.legalNotice) || (partner ? partner.legalNotice : "Aviso legal: Esta plantilla de Google Sheets ha sido desarrollada de forma independiente por SERVEIX.");
 
     return info;
   }
@@ -109,7 +105,7 @@ const InfoActions = (function () {
         ],
         [
           "🔌 Módulos y Conectores ERP (SERVEIX)",
-          "Conexión directa mediante API para sincronizar facturas emitidas, compras, abonos, cobros, pagos y vencimientos en tiempo real (disponible conector STEL Order).",
+          "Conexión directa mediante API para sincronizar facturas emitidas, compras, abonos, cobros, pagos y vencimientos en tiempo real mediante módulos conectores desarrollados por SERVEIX.",
           "10 € (Licencia comercial de SERVEIX · Pago único de por vida con actualizaciones). Conectores desarrollados de forma independiente por SERVEIX."
         ],
         [
@@ -119,7 +115,7 @@ const InfoActions = (function () {
         ],
         [
           "⚖️ Independencia y Aviso Legal",
-          "Esta plantilla y sus conectores son creaciones propias e independientes de SERVEIX. Los proveedores de ERPs (como STEL Order) no son responsables del desarrollo, datos ni soporte técnico de esta plantilla.",
+          "Esta plantilla y sus conectores son creaciones propias e independientes de SERVEIX. Los proveedores de ERPs o software de gestión no son responsables del desarrollo, datos ni soporte técnico de esta plantilla.",
           "Cualquier consulta, incidencia o soporte técnico es gestionado exclusivamente por SERVEIX a través de soporte@serveix.me."
         ],
         [
@@ -151,13 +147,13 @@ const InfoActions = (function () {
           "Asegura que el cálculo de la 'Matriz_Cashflow' y el EBITDA no se distorsionen con gastos financieros o de capital."
         ],
         [
-          "🦍 Conectar STEL Order (Licencia)",
-          "Permite introducir la clave de licencia adquirida por 10 € en www.serveix.me para activar la conexión API con STEL Order.",
-          "Una vez activada, la opción desaparece del menú y se habilita la sincronización automática de por vida."
+          "🔑 Conectar ERP / Activar Licencia",
+          "Permite introducir la clave de licencia adquirida por 10 € en www.serveix.me para activar la conexión API con tu software ERP.",
+          "Una vez activada, la opción actualiza el menú y habilita la sincronización automática de por vida."
         ],
         [
           "🔀 Cambiar / Conectar Proveedor",
-          "Permite modificar la API Key de tu ERP o alternar entre el entorno de pruebas (Mock) y tu cuenta real de STEL Order.",
+          "Permite modificar la API Key de tu ERP o alternar entre el entorno de pruebas (Mock) y tu cuenta real conectada.",
           "Valida las credenciales antes de guardar y te pregunta si deseas sincronizar de inmediato."
         ],
         [
@@ -283,7 +279,7 @@ const InfoActions = (function () {
   ]);
 
   /**
-   * Abre la ventana modal HTML interactiva con información, licencia de STEL Order y manual.
+   * Abre la ventana modal HTML interactiva con información, conectores y manual operativo.
    */
   function showInfoModal() {
     const ui = getSafeUi_();
@@ -360,7 +356,7 @@ const InfoActions = (function () {
               color: #64748b;
               margin-top: 2px;
             }
-            /* Bloque promocional STEL Order (Colores oficiales: Primario #FD6C00, Secundario #282848) */
+            /* Bloque promocional de módulos y conectores ERP */
             .promo-box {
               background: linear-gradient(135deg, #282848 0%, #1a1a32 100%);
               color: #ffffff;
@@ -575,7 +571,6 @@ const InfoActions = (function () {
           <div class="header">
             <div class="header-icon">ℹ️</div>
             <h2>Información y soporte</h2>
-            <p>Dashboard financiero · SERVEIX</p>
             <div style="margin-top: 6px; font-size: 0.74rem; font-weight: 600; color: #007da5; background: #e6f2f6; padding: 4px 10px; border-radius: 20px; display: inline-block;">
               🤝 SERVEIX · Soluciones Financieras & Conectores ERP
             </div>
@@ -634,7 +629,7 @@ const InfoActions = (function () {
               ${dev.description}
             </div>
             <div style="font-size: 0.72rem; color: #475569; background: #f1f5f9; padding: 10px 12px; border-radius: 8px; margin-top: 10px; line-height: 1.4; border-left: 3px solid #007da5;">
-              <strong>Aviso legal y de responsabilidad:</strong> Esta plantilla de Google Sheets y sus conectores han sido desarrollados íntegramente por SERVEIX de forma independiente. Este producto no es un software oficial de los proveedores de ERPs ni cuenta con su soporte técnico directo. STEL Order u otros fabricantes no asumen responsabilidad alguna sobre la plantilla ni sobre el tratamiento o integridad de datos en la misma. El soporte y mantenimiento son responsabilidad exclusiva de SERVEIX (soporte@serveix.me).
+              <strong>Aviso legal y de responsabilidad:</strong> Esta plantilla de Google Sheets y sus conectores han sido desarrollados íntegramente por SERVEIX de forma independiente. Este producto no es un software oficial de los proveedores de ERPs ni cuenta con su soporte técnico directo. Los fabricantes de software de facturación o ERP no asumen responsabilidad alguna sobre la plantilla ni sobre el tratamiento o integridad de datos en la misma. El soporte y mantenimiento son responsabilidad exclusiva de SERVEIX (soporte@serveix.me).
             </div>
           </div>
 
