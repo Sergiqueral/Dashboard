@@ -185,7 +185,7 @@ const Core = (function () {
               const dateStr = ts instanceof Date
                 ? Utilities.formatDate(ts, Session.getScriptTimeZone() || "Europe/Madrid", "dd/MM/yyyy HH:mm")
                 : String(ts);
-              const userMatch = String(det || "").match(/\|\s*User:\s*([^|\]\r\n]+)/);
+              const userMatch = String(det || "").match(/\|\s*Usuari[oa]:\s*([^|\]\r\n]+)/);
               lastSync = {
                 date: dateStr,
                 action: act,
