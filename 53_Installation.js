@@ -313,6 +313,37 @@ const Installation = (function () {
 
   function removeProtections() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const spreadsheetId = ss.getId();
+
+    // 1. Vía API REST (Ultra-rápida y atómica en 1 solo viaje de red)
+    try {
+      if (typeof Sheets !== "undefined" && Sheets.Spreadsheets) {
+        const response = Sheets.Spreadsheets.get(spreadsheetId, {
+          fields: "sheets(protectedRanges)"
+        });
+        const requests = [];
+        (response.sheets || []).forEach(sheet => {
+          (sheet.protectedRanges || []).forEach(protection => {
+            if (protection.description === CONFIG.protectionSignature && protection.protectedRangeId != null) {
+              requests.push({
+                deleteProtectedRange: {
+                  protectedRangeId: protection.protectedRangeId
+                }
+              });
+            }
+          });
+        });
+
+        if (requests.length > 0) {
+          Sheets.Spreadsheets.batchUpdate({ requests }, spreadsheetId);
+          return;
+        }
+      }
+    } catch (e) {
+      console.warn("Fallo al eliminar protecciones vía Sheets API, recurriendo a SpreadsheetApp:", e);
+    }
+
+    // 2. Fallback a SpreadsheetApp si la API avanzada no está disponible
     ss.getSheets().forEach(sheet => {
       sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET)
         .filter(protection => protection.getDescription() === CONFIG.protectionSignature)
@@ -473,11 +504,33 @@ const Installation = (function () {
     const startedAt = Date.now();
     const settings = options || {};
     const preserveLicense = settings.preserveLicense !== false; // Conservar por defecto para no perder compras de 10€
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
 
+    // 1. Eliminar primero todas las protecciones del sistema para evitar advertencias de edición
+    removeProtections();
+
+    // 2. Limpieza de rangos con nombre del sistema para evitar referencias #REF! huérfanas
+    try {
+      const systemMetricIds = new Set((typeof Engine !== "undefined" && Engine.metrics) ? Engine.metrics.map(m => m.id) : []);
+      const namedRanges = ss.getNamedRanges();
+      namedRanges.forEach(nr => {
+        const name = nr.getName();
+        if (name.startsWith("CFG_") || name.startsWith("SYS_") || name.startsWith("CALC_") || name.startsWith("ULTIMA_SYNC_") || systemMetricIds.has(name)) {
+          nr.remove();
+        }
+      });
+    } catch (e) {
+      console.warn("Aviso al limpiar rangos con nombre en desinstalación:", e);
+    }
+
+    // 3. Identificar hojas a destruir
     const managedNames = Object.values(CONFIG.sheets);
     const namesToDelete = managedNames.filter(name => name !== CONFIG.sheets.log);
 
+    // 4. Salvaguardar que el libro conserve al menos una hoja visible antes de borrar
     Core.preventEmptySpreadsheet(namesToDelete);
+
+    // 5. Destrucción de hojas del sistema
     Core.deleteSheetsByName(namesToDelete);
 
     // Limpieza total de estado sin depender de getProvider():
