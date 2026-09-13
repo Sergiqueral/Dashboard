@@ -76,11 +76,71 @@ const AdBillboard = (function () {
   ];
 
   /**
-   * Obtiene todos los anuncios del catálogo.
+   * Sincroniza el catálogo de anuncios y ofertas comerciales directamente
+   * desde el Servidor Maestro de SERVEIX si hay conectividad.
+   *
+   * @param {string} [serverUrl]
+   * @return {boolean}
+   */
+  function syncRemoteAds(serverUrl) {
+    try {
+      let url = serverUrl;
+      if (!url && typeof SystemProperties !== "undefined") {
+        url = SystemProperties.get("SERVEIX_LICENSE_SERVER_URL");
+      }
+      if (!url && typeof CONFIG !== "undefined" && CONFIG.developer && CONFIG.developer.licenseServerUrl) {
+        url = CONFIG.developer.licenseServerUrl;
+      }
+      if (!url || typeof UrlFetchApp === "undefined") return false;
+
+      const fullUrl = url + (url.indexOf("?") === -1 ? "?" : "&") + "action=getBillboard";
+      const response = UrlFetchApp.fetch(fullUrl, { muteHttpExceptions: true });
+      if (response.getResponseCode() !== 200) return false;
+
+      const payload = JSON.parse(response.getContentText());
+      if (payload && payload.success && Array.isArray(payload.catalog) && payload.catalog.length > 0) {
+        if (typeof SystemProperties !== "undefined") {
+          SystemProperties.set("SERVEIX_REMOTE_ADS_CACHE", JSON.stringify(payload.catalog));
+        }
+        return true;
+      }
+    } catch (e) {
+      console.warn("No se pudo sincronizar la valla de anuncios remota:", e.message);
+    }
+    return false;
+  }
+
+  /**
+   * Obtiene todos los anuncios del catálogo, actualizados con la caché remota si existe.
    * @return {Array<Object>}
    */
   function getAllAds() {
-    return CATALOG;
+    let remoteCatalog = null;
+    try {
+      if (typeof SystemProperties !== "undefined") {
+        const cached = SystemProperties.get("SERVEIX_REMOTE_ADS_CACHE");
+        if (cached) {
+          remoteCatalog = JSON.parse(cached);
+        }
+      }
+    } catch (_) {}
+
+    if (!remoteCatalog || !Array.isArray(remoteCatalog)) {
+      return CATALOG;
+    }
+
+    return CATALOG.map(localAd => {
+      const remote = remoteCatalog.find(r => r && r.id === localAd.id);
+      if (!remote) return localAd;
+
+      return Object.assign({}, localAd, {
+        price: remote.price || localAd.price,
+        claim: remote.claim || localAd.claim,
+        rating: remote.rating || localAd.rating,
+        pitch: remote.pitch || localAd.pitch,
+        buyUrl: remote.buyUrl || localAd.buyUrl
+      });
+    });
   }
 
   /**
@@ -350,6 +410,7 @@ const AdBillboard = (function () {
     getAvailableOffers,
     isDisclaimerAccepted,
     recordDisclaimerAcceptance,
+    syncRemoteAds,
     buildMarketplaceHtml
   });
 })();
