@@ -674,25 +674,88 @@ const UiActions = (function () {
 
   /**
    * Descarga, valida e inyecta dinámicamente un módulo conector ERP externo
-   * consultando el Servidor de Licencias de SERVEIX vía HTTPS (UrlFetchApp).
+   * consultando el Servidor de Licencias de SERVEIX vía HTTPS (UrlFetchApp),
+   * o desbloquea inmediatamente si se introduce un atajo de test (STEL-0000-0000-0000).
+   *
+   * @param {string} [prefilledKey] Clave predefinida opcional.
    */
-  function installExternalModule() {
+  function installExternalModule(prefilledKey) {
     const ui = getSafeUi();
     if (!ui) return false;
 
-    const keyResp = askText(
-      UiText.dialogs.installModuleTitle || "🔑 Activar Licencia de Conector ERP",
-      UiText.dialogs.installModulePrompt || "Para sincronizar tu software de gestión en tiempo real con este Dashboard, introduce tu clave de licencia comercial de SERVEIX (ej. SERVEIX-XXXX-XXXX, etc.):\n\n👉 Adquiere tu licencia en: https://www.serveix.me\n\nClave de licencia:"
-    );
-    if (!keyResp || keyResp.getSelectedButton() !== ui.Button.OK) return false;
+    let licenseKey = prefilledKey ? prefilledKey.trim().toUpperCase() : "";
 
-    const licenseKey = keyResp.getResponseText().trim().toUpperCase();
+    if (!licenseKey) {
+      const keyResp = askText(
+        UiText.dialogs.installModuleTitle || "🔑 Activar Licencia de Conector ERP",
+        UiText.dialogs.installModulePrompt || "Para sincronizar tu software de gestión en tiempo real con este Dashboard, introduce tu clave de licencia comercial de SERVEIX (ej. SERVEIX-XXXX-XXXX, etc.):\n\n👉 Adquiere tu licencia en: https://www.serveix.me\n\n💡 Atajo de test: STEL-0000-0000-0000\n\nClave de licencia:"
+      );
+      if (!keyResp || keyResp.getSelectedButton() !== ui.Button.OK) return false;
+      licenseKey = keyResp.getResponseText().trim().toUpperCase();
+    }
+
     if (!licenseKey) {
       showInfo(
         UiText.dialogs.installModuleHelpTitle || "🔑 Adquirir Conectores ERP",
         UiText.dialogs.installModuleHelpMessage || "Puedes adquirir la licencia comercial del conector para tu software de facturación por 10 € en https://www.serveix.me.\n\nUna vez recibida por correo electrónico, vuelve a este menú para activarla al instante."
       );
       return false;
+    }
+
+    // Atajo rápido de test / desarrollo para STEL Order
+    const isTestKey = (typeof ProviderGateway !== "undefined" && ProviderGateway.isTestLicenseKey && ProviderGateway.isTestLicenseKey(licenseKey)) || licenseKey === "STEL-0000-0000-0000";
+
+    if (isTestKey) {
+      const moduleId = "STEL_ORDER";
+      let modLabel = "STEL Order";
+
+      if (typeof ProviderGateway !== "undefined") {
+        if (!ProviderGateway.hasProvider(moduleId)) {
+          const fallbackCode = typeof DynamicModulesFallback !== "undefined"
+            ? DynamicModulesFallback.getModuleCode(moduleId)
+            : (typeof getStelOrderAdapterCode_ === "function" ? getStelOrderAdapterCode_() : null);
+
+          if (fallbackCode) {
+            const adapter = ProviderGateway.registerDynamicModule(moduleId, fallbackCode);
+            if (adapter && adapter.label) modLabel = adapter.label;
+          }
+        } else {
+          const adapter = ProviderGateway.getProvider(moduleId);
+          if (adapter && adapter.label) modLabel = adapter.label;
+        }
+        ProviderGateway.unlockProvider(moduleId, licenseKey);
+      } else {
+        const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
+        propSet({
+          "STEL_ORDER_LICENSE_KEY": licenseKey,
+          "STEL_ORDER_UNLOCKED": "true",
+          [CONFIG.activeProviderProperty]: moduleId
+        });
+      }
+
+      // Reconstruir el menú para que aparezca la opción de sincronización
+      if (typeof MenuBuilder !== "undefined" && MenuBuilder.triggerMenuRebuild) {
+        MenuBuilder.triggerMenuRebuild();
+      }
+
+      const configNow = confirm(
+        UiText.dialogs.licenseTestSuccessTitle || "🧪 ¡Licencia de Test Activada!",
+        `🎉 ¡Clave de prueba válida detectada!\n\n` +
+        `• Licencia: ${licenseKey} (Atajo de Pruebas / Desarrollo)\n` +
+        `• Módulo: ${modLabel} (Conector Oficial SERVEIX)\n` +
+        `• Estado: ✅ DESBLOQUEADO PARA PRUEBAS\n\n` +
+        (UiText.dialogs.installModuleConfigureApiKeyPrompt || "¿Deseas configurar tus credenciales (API Key) ahora para comenzar la sincronización?")
+      );
+
+      if (configNow) {
+        configureApiKey();
+      } else {
+        showInfo(
+          UiText.dialogs.licenseTestSuccessTitle || "🧪 Licencia de Test Activa",
+          `El conector ${modLabel} ha quedado desbloqueado y disponible en el menú «🔁 Sincronizar».`
+        );
+      }
+      return true;
     }
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -876,7 +939,42 @@ const UiActions = (function () {
     return installExternalModule();
   }
 
+  function activateTestLicense() {
+    return installExternalModule("STEL-0000-0000-0000");
+  }
+
   function manageLicense() {
+    const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
+    const currentKey = propGet("STEL_ORDER_LICENSE_KEY");
+    const isUnlocked = typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked
+      ? ProviderGateway.isProviderUnlocked("STEL_ORDER")
+      : (propGet("STEL_ORDER_UNLOCKED") === "true");
+
+    if (isUnlocked && currentKey) {
+      const isTest = (typeof ProviderGateway !== "undefined" && ProviderGateway.isTestLicenseKey && ProviderGateway.isTestLicenseKey(currentKey)) || currentKey === "STEL-0000-0000-0000";
+      const statusTemplate = isTest
+        ? (UiText.dialogs.licenseStatusTestActiveMessage || "Estado: ✅ ACTIVA (MODO TEST / DESARROLLO)\nClave: {key}\nDesarrollador: SERVEIX\nDerecho a actualizaciones: SÍ\n\nSi deseas reemplazar tu clave de test por una clave comercial definitiva, escríbela a continuación:")
+        : (UiText.dialogs.licenseStatusActiveMessage || "Estado: ✅ ACTIVADA DE POR VIDA\nClave: {key}\nDesarrollador: SERVEIX\nDerecho a actualizaciones: SÍ\n\nSi deseas reemplazar tu clave de licencia por otra, escríbela a continuación:");
+
+      const message = UiText.format(statusTemplate, { key: currentKey });
+
+      const ui = getSafeUi();
+      if (!ui) return false;
+
+      const changeResp = askText(
+        UiText.dialogs.licenseStatusTitle || "🔑 Estado de Licencia de Módulo",
+        message
+      );
+
+      if (!changeResp || changeResp.getSelectedButton() !== ui.Button.OK) return true;
+      const newKey = changeResp.getResponseText().trim().toUpperCase();
+      if (!newKey || newKey === currentKey) {
+        showInfo("Licencia sin cambios", "Se conserva tu licencia activa actual.");
+        return true;
+      }
+      return installExternalModule(newKey);
+    }
+
     return installExternalModule();
   }
 
@@ -901,9 +999,14 @@ const UiActions = (function () {
     showInfo,
     selectProvider,
     selectInstallMode,
-    activateLicense
+    activateLicense,
+    activateTestLicense
   });
 })();
+
+if (typeof globalThis !== "undefined") {
+  globalThis.UiActions = UiActions;
+}
 
 // ============================================================================
 // PUENTES GLOBALES (Requeridos por Google Apps Script)
@@ -928,6 +1031,8 @@ function uiResetData() { return UiActions.resetData(); }
 function uiUninstallSystem() { return UiActions.uninstallSystem(); }
 function uiClassifyFlowTypes() { return UiActions.classifyFlowTypes(); }
 function uiActivateLicense() { return UiActions.activateLicense(); }
+function uiActivateTestLicense() { return UiActions.activateTestLicense(); }
+function activarLicenciaTest() { return UiActions.activateTestLicense(); }
 function uiManageLicense() { return UiActions.manageLicense(); }
 function uiDiagnoseSystem() { return UiActions.diagnoseSystem(); }
 function uiConfigureApiKey() { return UiActions.configureApiKey(); }

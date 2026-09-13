@@ -318,6 +318,23 @@ const ProviderGateway = (function () {
     return credentials;
   }
 
+  // Claves de licencia de prueba / atajo para desarrollo y testing
+  const TEST_LICENSE_KEYS = Object.freeze([
+    "STEL-0000-0000-0000"
+  ]);
+
+  /**
+   * Comprueba si una clave dada corresponde a un atajo de licencia de test válido.
+   *
+   * @param {string} key
+   * @return {boolean}
+   */
+  function isTestLicenseKey(key) {
+    if (!key || typeof key !== "string") return false;
+    const clean = key.trim().toUpperCase();
+    return TEST_LICENSE_KEYS.indexOf(clean) !== -1;
+  }
+
   /**
    * Comprueba si un proveedor está desbloqueado por licencia comercial.
    */
@@ -327,6 +344,11 @@ const ProviderGateway = (function () {
     if (!provider) return false;
 
     const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
+    const licenseProp = provider.licenseProperty || `${providerId}_LICENSE_KEY`;
+    const savedKey = propGet(licenseProp);
+
+    if (isTestLicenseKey(savedKey)) return true;
+
     const unlockedKey = provider.unlockedFlagProperty || `${providerId}_UNLOCKED`;
     return propGet(unlockedKey) === "true";
   }
@@ -427,6 +449,8 @@ const ProviderGateway = (function () {
     persistCredentials,
     isProviderUnlocked,
     unlockProvider,
+    isTestLicenseKey,
+    TEST_LICENSE_KEYS,
     maskApiKey,
     getActiveCredentialsState,
     hasProvider,

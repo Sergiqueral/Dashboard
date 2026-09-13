@@ -61,7 +61,11 @@ const AdBillboard = (function () {
             return ProviderGateway.isProviderUnlocked(id);
           }
           if (typeof SystemProperties !== "undefined") {
-            return SystemProperties.get(`${id}_UNLOCKED`) === "true";
+            const key = SystemProperties.get(`${id}_LICENSE_KEY`);
+            if (key === "STEL-0000-0000-0000" || (typeof ProviderGateway !== "undefined" && ProviderGateway.isTestLicenseKey && ProviderGateway.isTestLicenseKey(key))) {
+              return true;
+            }
+            return SystemProperties.get(`${id}_UNLOCKED`) === "true" || Boolean(key);
           }
         } catch (e) { }
         return false;
@@ -118,7 +122,11 @@ const AdBillboard = (function () {
             return ProviderGateway.isProviderUnlocked(id);
           }
           if (typeof SystemProperties !== "undefined") {
-            return SystemProperties.get(`${id}_UNLOCKED`) === "true";
+            const key = SystemProperties.get(provider.licenseProperty || `${id}_LICENSE_KEY`);
+            if (key === "STEL-0000-0000-0000" || (typeof ProviderGateway !== "undefined" && ProviderGateway.isTestLicenseKey && ProviderGateway.isTestLicenseKey(key))) {
+              return true;
+            }
+            return SystemProperties.get(provider.unlockedFlagProperty || `${id}_UNLOCKED`) === "true" || Boolean(key);
           }
         } catch (e) { }
         return false;

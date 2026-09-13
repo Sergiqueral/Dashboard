@@ -109,3 +109,7 @@ const CONFIG = (function () {
   });
 })();
 
+if (typeof globalThis !== "undefined") {
+  globalThis.CONFIG = CONFIG;
+}
+

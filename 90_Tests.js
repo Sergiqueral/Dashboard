@@ -545,6 +545,82 @@ const DevTests = (function() {
   }
 
   // ==========================================================================
+  // SUITE 5: SISTEMA DE LICENCIAS Y ATAJO DE PRUEBAS
+  // ==========================================================================
+  function testLicenseSystem() {
+    console.log("--- INICIANDO SUITE: LicenseSystem ---");
+
+    if (typeof ProviderGateway === "undefined") {
+      console.error("❌ Módulo ProviderGateway no encontrado.");
+      return;
+    }
+
+    // 1. Verificación de constante y helper de claves de test
+    assert(
+      Array.isArray(ProviderGateway.TEST_LICENSE_KEYS),
+      "ProviderGateway.TEST_LICENSE_KEYS es un Array."
+    );
+    assert(
+      ProviderGateway.TEST_LICENSE_KEYS.indexOf("STEL-0000-0000-0000") !== -1,
+      "STEL-0000-0000-0000 está registrado en TEST_LICENSE_KEYS."
+    );
+    assertEqual(
+      ProviderGateway.isTestLicenseKey("STEL-0000-0000-0000"),
+      true,
+      "isTestLicenseKey reconoce 'STEL-0000-0000-0000'."
+    );
+    assertEqual(
+      ProviderGateway.isTestLicenseKey("stel-0000-0000-0000"),
+      true,
+      "isTestLicenseKey es insensible a mayúsculas/minúsculas."
+    );
+    assertEqual(
+      ProviderGateway.isTestLicenseKey("STEL-1234-5678-9999"),
+      false,
+      "isTestLicenseKey no valida claves arbitrarias no autorizadas."
+    );
+    assertEqual(
+      ProviderGateway.isTestLicenseKey(""),
+      false,
+      "isTestLicenseKey rechaza strings vacíos."
+    );
+
+    // 2. Verificación de DynamicModulesFallback
+    if (typeof DynamicModulesFallback !== "undefined") {
+      assert(
+        DynamicModulesFallback.hasModule("STEL_ORDER"),
+        "DynamicModulesFallback tiene disponible el conector STEL_ORDER."
+      );
+      const code = DynamicModulesFallback.getModuleCode("STEL_ORDER");
+      assert(
+        typeof code === "string" && code.length > 500,
+        "DynamicModulesFallback entrega el código fuente de STEL_ORDER."
+      );
+    }
+
+    // 3. Verificación de desbloqueo con clave de test
+    const testId = "STEL_ORDER";
+    ProviderGateway.unlockProvider(testId, "STEL-0000-0000-0000");
+    assertEqual(
+      ProviderGateway.isProviderUnlocked(testId),
+      true,
+      "isProviderUnlocked reconoce proveedor desbloqueado con clave STEL-0000-0000-0000."
+    );
+
+    // 4. Verificación de AdBillboard con clave de test
+    if (typeof AdBillboard !== "undefined" && typeof AdBillboard.getAd === "function") {
+      const stelAd = AdBillboard.getAd("STEL_ORDER");
+      if (stelAd) {
+        assertEqual(
+          stelAd.isLicensed(),
+          true,
+          "AdBillboard.getAd('STEL_ORDER') reconoce el conector como licenciado con la clave de test."
+        );
+      }
+    }
+  }
+
+  // ==========================================================================
   // EJECUTOR PRINCIPAL (Test Runner)
   // ==========================================================================
   function runAll() {
@@ -558,6 +634,7 @@ const DevTests = (function() {
       testCalculators();
       testArchitecture();
       testProviderContracts();
+      testLicenseSystem();
     } catch (error) {
       console.error("🔥 EXCEPCIÓN NO CONTROLADA EN LOS TESTS:", error);
     }
@@ -579,6 +656,10 @@ const DevTests = (function() {
     runAll
   });
 })();
+
+if (typeof globalThis !== "undefined") {
+  globalThis.DevTests = DevTests;
+}
 
 // ============================================================================
 // FUNCIONES GLOBALES DE EJECUCIÓN (Para lanzar desde el Editor de Apps Script)
