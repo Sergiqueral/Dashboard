@@ -30,7 +30,14 @@ const SettingsReader = (function () {
     const seconds = totalSeconds % 60;
     const hours = Math.floor(totalSeconds / 3600);
     const minutes = Math.floor((totalSeconds % 3600) / 60);
-    return new Date(dateInfo.getFullYear(), dateInfo.getMonth(), dateInfo.getDate(), hours, minutes, seconds);
+    return new Date(
+      dateInfo.getFullYear(),
+      dateInfo.getMonth(),
+      dateInfo.getDate(),
+      hours,
+      minutes,
+      seconds,
+    );
   }
 
   /**
@@ -75,7 +82,8 @@ const SettingsReader = (function () {
     }
     if (typeof value === "string") {
       let cleaned = value.trim();
-      const isPercent = cleaned.endsWith("%") || definition.format === "percentage";
+      const isPercent =
+        cleaned.endsWith("%") || definition.format === "percentage";
       // Eliminar símbolos de moneda y caracteres de espacio
       cleaned = cleaned.replace(/[€$£%\s]/g, "");
 
@@ -94,7 +102,12 @@ const SettingsReader = (function () {
       } else if (cleaned.includes(".")) {
         // Solo punto: puede ser miles europeo (20.000 o 1.000.000) o decimal anglosajón
         const parts = cleaned.split(".");
-        if (parts.length > 2 || (definition.format === "currency" && parts.length === 2 && parts[1].length === 3)) {
+        if (
+          parts.length > 2 ||
+          (definition.format === "currency" &&
+            parts.length === 2 &&
+            parts[1].length === 3)
+        ) {
           cleaned = cleaned.replace(/\./g, "");
         }
       }
@@ -147,17 +160,41 @@ const SettingsReader = (function () {
   function getSettings() {
     if (_settingsCache) return _settingsCache;
 
-    const spreadsheet = SpreadsheetApp.openById(SpreadsheetApp.getActiveSpreadsheet().getId());
+    const spreadsheet = SpreadsheetApp.openById(
+      SpreadsheetApp.getActiveSpreadsheet().getId(),
+    );
     const sheet = spreadsheet.getSheetByName(CONFIG.sheets.config);
-    if (!sheet) throw new Error(`No existe la hoja de configuración ${CONFIG.sheets.config}.`);
+    if (!sheet)
+      throw new Error(
+        `No existe la hoja de configuración ${CONFIG.sheets.config}.`,
+      );
 
-    const layout = typeof SettingsLayout !== "undefined" ? SettingsLayout : SETTINGS_LAYOUT;
+    const layout =
+      typeof SettingsLayout !== "undefined" ? SettingsLayout : SETTINGS_LAYOUT;
+
+    // AUTORRECONCILIACIÓN: Si la hoja física tiene menos filas que las definidas en el Layout
+    // (por ejemplo, tras una actualización de versión), forzamos una reconciliación silenciosa
+    // que preserve los datos existentes y añada los nuevos parámetros.
+    if (
+      sheet.getMaxRows() < layout.length + 1 &&
+      typeof VisualCompiler !== "undefined" &&
+      typeof SystemDefinitions !== "undefined"
+    ) {
+      const configDef = SystemDefinitions.getSystemSheetByKey("config");
+      VisualCompiler.ensureSystemSheet(configDef, spreadsheet, {
+        forceReconcile: true,
+      });
+      // Recargar la hoja tras la reconciliación
+      SpreadsheetApp.flush();
+    }
+
     const lastRow = Math.max(layout.length + 1, sheet.getLastRow());
-    const rows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 3).getValues() : [];
+    const rows =
+      lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 3).getValues() : [];
 
     // Mapeo semántico por etiqueta (Columna A -> Columna B)
     const valuesByLabel = {};
-    rows.forEach(row => {
+    rows.forEach((row) => {
       const label = row[0] != null ? String(row[0]).trim() : "";
       if (label && row[1] !== undefined && row[1] !== "") {
         valuesByLabel[label] = row[1];
@@ -168,7 +205,10 @@ const SettingsReader = (function () {
     const seenIds = {};
 
     layout.forEach((definition, index) => {
-      if (seenIds[definition.id]) throw new Error(`El layout de Ajustes contiene el ID duplicado ${definition.id}.`);
+      if (seenIds[definition.id])
+        throw new Error(
+          `El layout de Ajustes contiene el ID duplicado ${definition.id}.`,
+        );
       seenIds[definition.id] = true;
       if (definition.type === "header") return;
 
@@ -197,7 +237,8 @@ const SettingsReader = (function () {
      */
     get: function (id, fallback) {
       const settings = getSettings();
-      if (Object.prototype.hasOwnProperty.call(settings, id)) return settings[id];
+      if (Object.prototype.hasOwnProperty.call(settings, id))
+        return settings[id];
       if (arguments.length > 1) return fallback;
       throw new Error(`Ajuste no declarado: ${id}.`);
     },
@@ -211,10 +252,30 @@ const SettingsReader = (function () {
     },
 
     /**
+     * Verifica si un widget está configurado como visible en Ajustes.
+     * Admite varios valores para mayor tolerancia ("Visible", "SÍ", "SI", "TRUE", "1" como true; y "Oculto", "NO", "FALSE", "0" como false).
+     * @param {string} widgetId - El ID del parámetro del widget.
+     * @param {boolean} defaultVal - El valor de visibilidad por defecto si el ajuste no existe.
+     * @return {boolean} True si el widget debe mostrarse.
+     */
+    isWidgetVisible: function (widgetId, defaultVal = true) {
+      try {
+        const val = this.get(widgetId, defaultVal ? "Visible" : "Oculto");
+        if (typeof val === "boolean") return val;
+        const strVal = String(val).trim().toUpperCase();
+        if (["VISIBLE", "SÍ", "SI", "TRUE", "1"].includes(strVal)) return true;
+        if (["OCULTO", "NO", "FALSE", "0"].includes(strVal)) return false;
+        return defaultVal;
+      } catch (e) {
+        return defaultVal;
+      }
+    },
+
+    /**
      * Invalida la lectura cacheada después de una edición programática o sincronización.
      */
     invalidateCache: function () {
       _settingsCache = null;
-    }
+    },
   });
 })();

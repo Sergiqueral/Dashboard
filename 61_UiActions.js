@@ -1432,3 +1432,31 @@ function uiSelectProvider() {
 function uiSelectInstallMode() {
   return UiActions.selectInstallMode();
 }
+
+/**
+ * Trigger nativo de Google Apps Script.
+ * Escucha cambios en la hoja Ajustes para sugerir al usuario que actualice el Dashboard
+ * al cambiar la visibilidad de los widgets.
+ */
+function onEdit(e) {
+  if (!e || !e.range) return;
+  const sheet = e.range.getSheet();
+  if (
+    typeof CONFIG !== "undefined" &&
+    sheet.getName() === CONFIG.sheets.config
+  ) {
+    // Si la celda editada pertenece a la columna B (valores)
+    if (e.range.getColumn() === 2) {
+      if (
+        typeof UiActions !== "undefined" &&
+        typeof UiActions.showToast === "function"
+      ) {
+        UiActions.showToast(
+          "Visibilidad actualizada. Pulsa «📈 Actualizar Dashboard» en el menú para aplicar los cambios visuales.",
+          "Ajustes",
+          5,
+        );
+      }
+    }
+  }
+}

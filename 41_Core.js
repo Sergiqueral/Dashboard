@@ -559,7 +559,7 @@ const Core = (function () {
       }
 
       // Limpieza segura de salvavidas vacíos delegada en el método unificado
-      this.cleanupBlankExternalSheets(ss);
+      Core.cleanupBlankExternalSheets(ss);
 
       // CORRECCIÓN: Verificamos si la hoja original no fue eliminada por el barrendero
       if (originalActiveSheet) {

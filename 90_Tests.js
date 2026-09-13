@@ -140,6 +140,79 @@ const DevTests = (function () {
       );
     }
 
+    if (
+      typeof DashboardLayout !== "undefined" &&
+      typeof SettingsLayout !== "undefined"
+    ) {
+      const widgets = DashboardLayout.widgets.filter(
+        (w) => w.type !== "SECTION_TITLE" && w.type !== "LAST_SYNC",
+      );
+      const widgetSettings = SettingsLayout.filter(
+        (s) => s.id && s.id.startsWith("widget_"),
+      );
+
+      // Validar que los widgets con ID existan en Ajustes
+      widgets.forEach((w) => {
+        if (w.id) {
+          const setting = widgetSettings.find((s) => s.id === w.id);
+          assert(
+            Boolean(setting),
+            `El widget ${w.id} tiene un ajuste de visibilidad correspondiente en SettingsLayout.`,
+          );
+        }
+      });
+
+      // Validar el filtrado y reflujo (Test de Estado: Visible)
+      const mockSettingsVisible = { widget_kpi_saldo_bancario: "Visible" };
+      const layoutVisible = DashboardLayout.calculateLayout(
+        DashboardLayout.widgets,
+        DashboardLayout.buildLayoutConfig(26),
+        mockSettingsVisible,
+      );
+      const isVisible = layoutVisible.some(
+        (w) => w.id === "widget_kpi_saldo_bancario",
+      );
+      assert(
+        isVisible,
+        "calculateLayout incluye widgets configurados como 'Visible'.",
+      );
+
+      // Validar el filtrado y reflujo (Test de Estado: Oculto)
+      const mockSettingsHidden = { widget_kpi_saldo_bancario: "Oculto" };
+      const layoutHidden = DashboardLayout.calculateLayout(
+        DashboardLayout.widgets,
+        DashboardLayout.buildLayoutConfig(26),
+        mockSettingsHidden,
+      );
+      const isHidden = layoutHidden.some(
+        (w) => w.id === "widget_kpi_saldo_bancario",
+      );
+      assert(
+        !isHidden,
+        "calculateLayout excluye widgets configurados como 'Oculto'.",
+      );
+
+      // Validar ocultación de la sección si no hay widgets activos
+      const mockHideSection = {
+        widget_metrics_desglose_pagos: "Oculto",
+        widget_metrics_flujos_actividad: "Oculto",
+      };
+      const layoutHideSection = DashboardLayout.calculateLayout(
+        DashboardLayout.widgets,
+        DashboardLayout.buildLayoutConfig(26),
+        mockHideSection,
+      );
+      const isSectionVisible = layoutHideSection.some(
+        (w) =>
+          w.type === "SECTION_TITLE" &&
+          w.sectionId === "DESGLOSE DE SALIDAS DE CAJA Y ACTIVIDAD",
+      );
+      assert(
+        !isSectionVisible,
+        "calculateLayout oculta el título de la sección si todos sus widgets están ocultos.",
+      );
+    }
+
     // El modo de restablecimiento visual nunca puede generar escrituras de datos.
     if (
       typeof VisualCompiler !== "undefined" &&

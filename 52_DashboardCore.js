@@ -9,8 +9,6 @@
  */
 
 const DashboardCore = (function () {
-
-
   // Nota: la implementación canónica vive en SheetUtils (15_SheetUtils.js) para evitar duplicación.
   function getSettingNumberFormat_(format) {
     return SheetUtils.getSettingNumberFormat(format);
@@ -25,7 +23,6 @@ const DashboardCore = (function () {
     if (widget[`${prefix}Key`]) return getSettingFn(widget[`${prefix}Key`]);
     return widget[`${prefix}Value`];
   }
-
 
   /** Resuelve el nº total de columnas del Dashboard desde Ajustes (acotado a 16-40; 26 por defecto). */
   function resolveDashboardTotalColumns_() {
@@ -50,31 +47,50 @@ const DashboardCore = (function () {
 
     const ss = ensureShts();
     const dashboard = ss.getSheetByName(CONFIG.sheets.dashboard);
-    if (!dashboard) throw new Error(`No se pudo resolver la hoja ${CONFIG.sheets.dashboard}.`);
+    if (!dashboard)
+      throw new Error(
+        `No se pudo resolver la hoja ${CONFIG.sheets.dashboard}.`,
+      );
 
     invCache();
     CashflowMatrix.build(ss);
 
     const sheetId = dashboard.getSheetId();
     const totalColumns = resolveDashboardTotalColumns_();
-    const layout = getLayout(widgetsDef, DashboardLayout.buildLayoutConfig(totalColumns));
+    const settings = SettingsReader.getAll();
+    const layout = getLayout(
+      widgetsDef,
+      DashboardLayout.buildLayoutConfig(totalColumns),
+      settings,
+    );
 
     // Redimensionado nativo del lienzo ANTES de construir peticiones: los pintores y las
     // reglas condicionales usan getRange, que exige que filas y columnas ya existan.
     const currentCols = dashboard.getMaxColumns();
-    if (currentCols < totalColumns) dashboard.insertColumnsAfter(currentCols, totalColumns - currentCols);
-    else if (currentCols > totalColumns) dashboard.deleteColumns(totalColumns + 1, currentCols - totalColumns);
+    if (currentCols < totalColumns)
+      dashboard.insertColumnsAfter(currentCols, totalColumns - currentCols);
+    else if (currentCols > totalColumns)
+      dashboard.deleteColumns(totalColumns + 1, currentCols - totalColumns);
 
     // En lienzos estrechos el reflujo alarga el Dashboard: garantizamos filas suficientes.
-    const requiredRows = layout.reduce((max, widget) => Math.max(max, widget.row + widget.height + 1), 40);
+    const requiredRows = layout.reduce(
+      (max, widget) => Math.max(max, widget.row + widget.height + 1),
+      40,
+    );
     const currentRows = dashboard.getMaxRows();
-    if (currentRows < requiredRows) dashboard.insertRowsAfter(currentRows, requiredRows - currentRows);
+    if (currentRows < requiredRows)
+      dashboard.insertRowsAfter(currentRows, requiredRows - currentRows);
 
     const maxRows = dashboard.getMaxRows();
     const requests = [];
 
     const lastSync = getLastSuccessfulSync_(ss, getSysSheet);
-    const lastSyncFormula = buildLastSyncFormula_(ss, lastSync, ss.getSpreadsheetLocale(), getSysSheet);
+    const lastSyncFormula = buildLastSyncFormula_(
+      ss,
+      lastSync,
+      ss.getSpreadsheetLocale(),
+      getSysSheet,
+    );
 
     // --------------------------------------------------------------------------
     // 1. LIMPIEZA Y AUTOCURACIÓN DEL LIENZO (El Borrador)
@@ -82,41 +98,68 @@ const DashboardCore = (function () {
     requests.push({
       updateSheetProperties: {
         properties: { sheetId, gridProperties: { hideGridlines: true } },
-        fields: "gridProperties.hideGridlines"
-      }
+        fields: "gridProperties.hideGridlines",
+      },
     });
     requests.push({
       updateDimensionProperties: {
         range: { sheetId, dimension: "COLUMNS", startIndex: 0, endIndex: 1 },
         properties: { pixelSize: Styles.canvas.marginWidth },
-        fields: "pixelSize"
-      }
+        fields: "pixelSize",
+      },
     });
     requests.push({
       updateDimensionProperties: {
-        range: { sheetId, dimension: "COLUMNS", startIndex: 1, endIndex: totalColumns - 1 },
+        range: {
+          sheetId,
+          dimension: "COLUMNS",
+          startIndex: 1,
+          endIndex: totalColumns - 1,
+        },
         properties: { pixelSize: Styles.canvas.gridWidth },
-        fields: "pixelSize"
-      }
+        fields: "pixelSize",
+      },
     });
     requests.push({
       updateDimensionProperties: {
-        range: { sheetId, dimension: "COLUMNS", startIndex: totalColumns - 1, endIndex: totalColumns },
+        range: {
+          sheetId,
+          dimension: "COLUMNS",
+          startIndex: totalColumns - 1,
+          endIndex: totalColumns,
+        },
         properties: { pixelSize: Styles.canvas.marginWidth },
-        fields: "pixelSize"
-      }
+        fields: "pixelSize",
+      },
     });
     requests.push({
       unmergeCells: {
-        range: { sheetId, startRowIndex: 0, endRowIndex: maxRows, startColumnIndex: 0, endColumnIndex: totalColumns }
-      }
+        range: {
+          sheetId,
+          startRowIndex: 0,
+          endRowIndex: maxRows,
+          startColumnIndex: 0,
+          endColumnIndex: totalColumns,
+        },
+      },
     });
     requests.push({
       repeatCell: {
-        range: { sheetId, startRowIndex: 0, endRowIndex: maxRows, startColumnIndex: 0, endColumnIndex: totalColumns },
-        cell: { note: "", userEnteredFormat: { backgroundColor: hexColor(Styles.canvas.background) } },
-        fields: "userEnteredValue,userEnteredFormat,dataValidation,note"
-      }
+        range: {
+          sheetId,
+          startRowIndex: 0,
+          endRowIndex: maxRows,
+          startColumnIndex: 0,
+          endColumnIndex: totalColumns,
+        },
+        cell: {
+          note: "",
+          userEnteredFormat: {
+            backgroundColor: hexColor(Styles.canvas.background),
+          },
+        },
+        fields: "userEnteredValue,userEnteredFormat,dataValidation,note",
+      },
     });
 
     // --------------------------------------------------------------------------
@@ -129,32 +172,85 @@ const DashboardCore = (function () {
 
     // Mapa de despacho: añadir un widget nuevo solo requiere una entrada aquí, sin tocar el resto.
     const widgetHandlers = {
-      [widgetTypes.LAST_SYNC]: widget => appendLastSyncRequests_(requests, sheetId, widget, lastSyncFormula, hexColor),
-      [widgetTypes.SECTION_TITLE]: widget => appendSectionTitleRequests_(requests, sheetId, widget, hexColor),
-      [widgetTypes.KPI_CARD]: widget => appendKpiCardRequests_(requests, sheetId, widget, dashboard, conditionalRules, hexColor),
-      [widgetTypes.KPI_COMPARE]: widget => appendKpiCompareRequests_(requests, sheetId, widget, dashboard, conditionalRules, hexColor),
-      [widgetTypes.METRIC_LIST]: widget => appendMetricListRequests_(requests, sheetId, widget, hexColor),
-      [widgetTypes.MATRIX_GRID]: widget => appendMatrixGridRequests_(requests, sheetId, widget, ss, hexColor),
-      [widgetTypes.DATA_LIST]: widget => {
+      [widgetTypes.LAST_SYNC]: (widget) =>
+        appendLastSyncRequests_(
+          requests,
+          sheetId,
+          widget,
+          lastSyncFormula,
+          hexColor,
+        ),
+      [widgetTypes.SECTION_TITLE]: (widget) =>
+        appendSectionTitleRequests_(requests, sheetId, widget, hexColor),
+      [widgetTypes.KPI_CARD]: (widget) =>
+        appendKpiCardRequests_(
+          requests,
+          sheetId,
+          widget,
+          dashboard,
+          conditionalRules,
+          hexColor,
+        ),
+      [widgetTypes.KPI_COMPARE]: (widget) =>
+        appendKpiCompareRequests_(
+          requests,
+          sheetId,
+          widget,
+          dashboard,
+          conditionalRules,
+          hexColor,
+        ),
+      [widgetTypes.METRIC_LIST]: (widget) =>
+        appendMetricListRequests_(requests, sheetId, widget, hexColor),
+      [widgetTypes.MATRIX_GRID]: (widget) =>
+        appendMatrixGridRequests_(requests, sheetId, widget, ss, hexColor),
+      [widgetTypes.DATA_LIST]: (widget) => {
         if (!memoryCache[widget.sourceSheetKey]) {
-          memoryCache[widget.sourceSheetKey] = getDashboardDataListRows_(ss, widget, getSysSheet);
+          memoryCache[widget.sourceSheetKey] = getDashboardDataListRows_(
+            ss,
+            widget,
+            getSysSheet,
+          );
         }
-        const filteredRows = selectDashboardDataListRows_(memoryCache[widget.sourceSheetKey], widget.mode, today);
-        appendDataListRequests_(requests, sheetId, widget, filteredRows, hexColor);
+        const filteredRows = selectDashboardDataListRows_(
+          memoryCache[widget.sourceSheetKey],
+          widget.mode,
+          today,
+        );
+        appendDataListRequests_(
+          requests,
+          sheetId,
+          widget,
+          filteredRows,
+          hexColor,
+        );
       },
-      [widgetTypes.PAYMENT_FORECAST]: widget => {
+      [widgetTypes.PAYMENT_FORECAST]: (widget) => {
         // Fusiona los pendientes de varias hojas (Compras + Gastos) y los agrupa por día de vencimiento
-        const mergedRows = (widget.sourceSheetKeys || []).reduce((allRows, sheetKey) => {
-          if (!memoryCache[sheetKey]) {
-            memoryCache[sheetKey] = getDashboardDataListRows_(ss, { sourceSheetKey: sheetKey }, getSysSheet);
-          }
-          return allRows.concat(memoryCache[sheetKey]);
-        }, []);
-        appendDataListRequests_(requests, sheetId, widget, selectUpcomingPaymentGroups_(mergedRows, today), hexColor);
-      }
+        const mergedRows = (widget.sourceSheetKeys || []).reduce(
+          (allRows, sheetKey) => {
+            if (!memoryCache[sheetKey]) {
+              memoryCache[sheetKey] = getDashboardDataListRows_(
+                ss,
+                { sourceSheetKey: sheetKey },
+                getSysSheet,
+              );
+            }
+            return allRows.concat(memoryCache[sheetKey]);
+          },
+          [],
+        );
+        appendDataListRequests_(
+          requests,
+          sheetId,
+          widget,
+          selectUpcomingPaymentGroups_(mergedRows, today),
+          hexColor,
+        );
+      },
     };
 
-    layout.forEach(widget => {
+    layout.forEach((widget) => {
       const handler = widgetHandlers[widget.type];
       if (handler) handler(widget);
     });
@@ -162,12 +258,13 @@ const DashboardCore = (function () {
     // --------------------------------------------------------------------------
     // 3. INYECCIÓN ATÓMICA Y FORMATOS (Render Final)
     // --------------------------------------------------------------------------
-    if (requests.length > 0) Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
-    if (conditionalRules.length > 0) dashboard.setConditionalFormatRules(conditionalRules);
+    if (requests.length > 0)
+      Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
+    if (conditionalRules.length > 0)
+      dashboard.setConditionalFormatRules(conditionalRules);
 
     return dashboard;
   }
-
 
   function getLastSuccessfulSync_(ss, getSysSheetFn) {
     const logSheet = ss.getSheetByName(getSysSheetFn("log").name);
@@ -185,9 +282,20 @@ const DashboardCore = (function () {
   function selectLastSuccessfulSync_(rows, startRow = 2) {
     for (let index = rows.length - 1; index >= 0; index--) {
       const [timestamp, result, action, , , details] = rows[index];
-      if (result !== "OK" || typeof action !== "string" || !action.startsWith("Sincronización")) continue;
-      const userMatch = String(details || "").match(/\|\s*Usuari[oa]:\s*([^|\]\r\n]+)/);
-      return { row: startRow + index, timestamp, user: userMatch ? userMatch[1].trim() : "Sistema" };
+      if (
+        result !== "OK" ||
+        typeof action !== "string" ||
+        !action.startsWith("Sincronización")
+      )
+        continue;
+      const userMatch = String(details || "").match(
+        /\|\s*Usuari[oa]:\s*([^|\]\r\n]+)/,
+      );
+      return {
+        row: startRow + index,
+        timestamp,
+        user: userMatch ? userMatch[1].trim() : "Sistema",
+      };
     }
     return null;
   }
@@ -198,7 +306,7 @@ const DashboardCore = (function () {
       if (ss && ss.getRangeByName("ULTIMA_SYNC_TEXTO")) {
         return "=ULTIMA_SYNC_TEXTO";
       }
-    } catch (e) { }
+    } catch (e) {}
 
     if (!lastSync) return '="Sin sincronizaciones exitosas registradas"';
     const logName = getSysSheetFn("log").name;
@@ -206,26 +314,54 @@ const DashboardCore = (function () {
     return localizeFormula_(formula, locale);
   }
 
-
   /** PINTOR: Indicador de Última Sincronización (Cabecera) */
-  function appendLastSyncRequests_(requests, sheetId, widget, formula, hexColor) {
+  function appendLastSyncRequests_(
+    requests,
+    sheetId,
+    widget,
+    formula,
+    hexColor,
+  ) {
     const r0 = widget.row - 1;
     const c0 = widget.col - 1;
     const c1 = c0 + widget.width;
     const style = Styles.dashboard.lastSync;
 
-    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r0 + widget.height, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+    requests.push({
+      mergeCells: {
+        range: {
+          sheetId,
+          startRowIndex: r0,
+          endRowIndex: r0 + widget.height,
+          startColumnIndex: c0,
+          endColumnIndex: c1,
+        },
+        mergeType: "MERGE_ALL",
+      },
+    });
     requests.push({
       updateCells: {
         start: { sheetId, rowIndex: r0, columnIndex: c0 },
-        rows: [{
-          values: [{
-            userEnteredValue: { formulaValue: formula },
-            userEnteredFormat: { textFormat: { foregroundColor: hexColor(style.foreground), fontSize: style.size }, horizontalAlignment: "RIGHT", verticalAlignment: "MIDDLE" }
-          }]
-        }],
-        fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment)"
-      }
+        rows: [
+          {
+            values: [
+              {
+                userEnteredValue: { formulaValue: formula },
+                userEnteredFormat: {
+                  textFormat: {
+                    foregroundColor: hexColor(style.foreground),
+                    fontSize: style.size,
+                  },
+                  horizontalAlignment: "RIGHT",
+                  verticalAlignment: "MIDDLE",
+                },
+              },
+            ],
+          },
+        ],
+        fields:
+          "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment)",
+      },
     });
   }
 
@@ -236,107 +372,291 @@ const DashboardCore = (function () {
     const r1 = r0 + widget.height;
     const c1 = c0 + widget.width;
 
-    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+    requests.push({
+      mergeCells: {
+        range: {
+          sheetId,
+          startRowIndex: r0,
+          endRowIndex: r1,
+          startColumnIndex: c0,
+          endColumnIndex: c1,
+        },
+        mergeType: "MERGE_ALL",
+      },
+    });
     requests.push({
       updateCells: {
         start: { sheetId, rowIndex: r0, columnIndex: c0 },
-        rows: [{
-          values: [{
-            userEnteredValue: { stringValue: widget.title },
-            userEnteredFormat: { textFormat: { bold: true, foregroundColor: hexColor(Styles.palette.neutral.darkText), fontSize: Styles.fonts.sizes.section }, verticalAlignment: "BOTTOM" }
-          }]
-        }],
-        fields: "userEnteredValue,userEnteredFormat(textFormat,verticalAlignment)"
-      }
+        rows: [
+          {
+            values: [
+              {
+                userEnteredValue: { stringValue: widget.title },
+                userEnteredFormat: {
+                  textFormat: {
+                    bold: true,
+                    foregroundColor: hexColor(Styles.palette.neutral.darkText),
+                    fontSize: Styles.fonts.sizes.section,
+                  },
+                  verticalAlignment: "BOTTOM",
+                },
+              },
+            ],
+          },
+        ],
+        fields:
+          "userEnteredValue,userEnteredFormat(textFormat,verticalAlignment)",
+      },
     });
     requests.push({
       updateBorders: {
-        range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },
-        bottom: { style: "SOLID", width: 1, color: hexColor(Styles.palette.neutral.divider) }
-      }
+        range: {
+          sheetId,
+          startRowIndex: r0,
+          endRowIndex: r1,
+          startColumnIndex: c0,
+          endColumnIndex: c1,
+        },
+        bottom: {
+          style: "SOLID",
+          width: 1,
+          color: hexColor(Styles.palette.neutral.divider),
+        },
+      },
     });
   }
 
-
   /** PINTOR: Tarjetas de Métricas (KPI Cards) */
-  function appendKpiCardRequests_(requests, sheetId, widget, dashboardSheet, conditionalRules, hexColor) {
+  function appendKpiCardRequests_(
+    requests,
+    sheetId,
+    widget,
+    dashboardSheet,
+    conditionalRules,
+    hexColor,
+  ) {
     const r0 = widget.row - 1;
     const c0 = widget.col - 1;
     const r1 = r0 + widget.height;
     const c1 = c0 + widget.width;
 
     const engineMetrics = Engine.metrics;
-    const engineIndex = engineMetrics.findIndex(m => m.id === widget.metricId);
+    const engineIndex = engineMetrics.findIndex(
+      (m) => m.id === widget.metricId,
+    );
 
     if (engineIndex === -1) return;
 
     const card = Styles.dashboard.kpiCard;
-    requests.push({ repeatCell: { range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, cell: { userEnteredFormat: { backgroundColor: hexColor(card.background) } }, fields: "userEnteredFormat.backgroundColor" } });
+    requests.push({
+      repeatCell: {
+        range: {
+          sheetId,
+          startRowIndex: r0,
+          endRowIndex: r1,
+          startColumnIndex: c0,
+          endColumnIndex: c1,
+        },
+        cell: {
+          userEnteredFormat: { backgroundColor: hexColor(card.background) },
+        },
+        fields: "userEnteredFormat.backgroundColor",
+      },
+    });
     requests.push({
       updateBorders: {
-        range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },
-        top: { style: "SOLID", width: 1, color: hexColor(card.border) }, bottom: { style: "SOLID", width: 1, color: hexColor(card.border) },
-        left: { style: "SOLID", width: 1, color: hexColor(card.border) }, right: { style: "SOLID", width: 1, color: hexColor(card.border) }
-      }
+        range: {
+          sheetId,
+          startRowIndex: r0,
+          endRowIndex: r1,
+          startColumnIndex: c0,
+          endColumnIndex: c1,
+        },
+        top: { style: "SOLID", width: 1, color: hexColor(card.border) },
+        bottom: { style: "SOLID", width: 1, color: hexColor(card.border) },
+        left: { style: "SOLID", width: 1, color: hexColor(card.border) },
+        right: { style: "SOLID", width: 1, color: hexColor(card.border) },
+      },
     });
 
-    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r0 + 1, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+    requests.push({
+      mergeCells: {
+        range: {
+          sheetId,
+          startRowIndex: r0,
+          endRowIndex: r0 + 1,
+          startColumnIndex: c0,
+          endColumnIndex: c1,
+        },
+        mergeType: "MERGE_ALL",
+      },
+    });
     requests.push({
       updateCells: {
         start: { sheetId, rowIndex: r0, columnIndex: c0 },
-        rows: [{
-          values: [{
-            userEnteredValue: { stringValue: widget.title || engineMetrics[engineIndex].label },
-            note: widget.note || "",
-            userEnteredFormat: { textFormat: { bold: true, foregroundColor: hexColor(card.titleText), fontSize: Styles.fonts.sizes.small }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
-          }]
-        }],
-        fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment),note"
-      }
+        rows: [
+          {
+            values: [
+              {
+                userEnteredValue: {
+                  stringValue: widget.title || engineMetrics[engineIndex].label,
+                },
+                note: widget.note || "",
+                userEnteredFormat: {
+                  textFormat: {
+                    bold: true,
+                    foregroundColor: hexColor(card.titleText),
+                    fontSize: Styles.fonts.sizes.small,
+                  },
+                  horizontalAlignment: "CENTER",
+                  verticalAlignment: "MIDDLE",
+                },
+              },
+            ],
+          },
+        ],
+        fields:
+          "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment),note",
+      },
     });
 
-    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+    requests.push({
+      mergeCells: {
+        range: {
+          sheetId,
+          startRowIndex: r0 + 1,
+          endRowIndex: r1,
+          startColumnIndex: c0,
+          endColumnIndex: c1,
+        },
+        mergeType: "MERGE_ALL",
+      },
+    });
     const metricFormat = engineMetrics[engineIndex].format;
     requests.push({
       updateCells: {
         start: { sheetId, rowIndex: r0 + 1, columnIndex: c0 },
-        rows: [{
-          values: [{
-            userEnteredValue: { formulaValue: `=${widget.metricId}` },
-            userEnteredFormat: { numberFormat: getSettingNumberFormat_(metricFormat), textFormat: { bold: true, foregroundColor: hexColor(card.valueText), fontSize: Styles.fonts.sizes.hero }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
-          }]
-        }],
-        fields: "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
-      }
+        rows: [
+          {
+            values: [
+              {
+                userEnteredValue: { formulaValue: `=${widget.metricId}` },
+                userEnteredFormat: {
+                  numberFormat: getSettingNumberFormat_(metricFormat),
+                  textFormat: {
+                    bold: true,
+                    foregroundColor: hexColor(card.valueText),
+                    fontSize: Styles.fonts.sizes.hero,
+                  },
+                  horizontalAlignment: "CENTER",
+                  verticalAlignment: "MIDDLE",
+                },
+              },
+            ],
+          },
+        ],
+        fields:
+          "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)",
+      },
     });
 
-    appendKpiTrafficLightRules_(widget, dashboardSheet, conditionalRules, widget.row + 1, widget.height - 1);
+    appendKpiTrafficLightRules_(
+      widget,
+      dashboardSheet,
+      conditionalRules,
+      widget.row + 1,
+      widget.height - 1,
+    );
   }
 
   /** Aplica las reglas de semáforo (verde/ámbar/rojo) sobre el área de valor de un KPI. */
-  function appendKpiTrafficLightRules_(widget, dashboardSheet, conditionalRules, valueRowStart, valueRowCount) {
+  function appendKpiTrafficLightRules_(
+    widget,
+    dashboardSheet,
+    conditionalRules,
+    valueRowStart,
+    valueRowCount,
+  ) {
     const getSettingFn = SettingsReader.get;
-    const dangerThreshold = resolveKpiThreshold_(getSettingFn, widget, "dangerThreshold");
+    const dangerThreshold = resolveKpiThreshold_(
+      getSettingFn,
+      widget,
+      "dangerThreshold",
+    );
     const threshold = resolveKpiThreshold_(getSettingFn, widget, "threshold");
-    if (threshold === undefined || !dashboardSheet || !conditionalRules || valueRowCount < 1) return;
+    if (
+      threshold === undefined ||
+      !dashboardSheet ||
+      !conditionalRules ||
+      valueRowCount < 1
+    )
+      return;
 
-    const range = dashboardSheet.getRange(valueRowStart, widget.col, valueRowCount, widget.width);
+    const range = dashboardSheet.getRange(
+      valueRowStart,
+      widget.col,
+      valueRowCount,
+      widget.width,
+    );
     const trafficLight = Styles.dashboard.trafficLight;
-    const dangerLimit = dangerThreshold === undefined ? threshold : dangerThreshold;
+    const dangerLimit =
+      dangerThreshold === undefined ? threshold : dangerThreshold;
 
     if (widget.invertColorLogic) {
       // Semántica invertida: valores más BAJOS son mejores (ej. morosidad, deuda vencida).
-      conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThan(dangerLimit).setBackground(trafficLight.danger.background).setFontColor(trafficLight.danger.foreground).setRanges([range]).build());
+      conditionalRules.push(
+        SpreadsheetApp.newConditionalFormatRule()
+          .whenNumberGreaterThan(dangerLimit)
+          .setBackground(trafficLight.danger.background)
+          .setFontColor(trafficLight.danger.foreground)
+          .setRanges([range])
+          .build(),
+      );
       if (threshold < dangerLimit) {
-        conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberBetween(threshold, dangerLimit).setBackground(trafficLight.warning.background).setFontColor(trafficLight.warning.foreground).setRanges([range]).build());
+        conditionalRules.push(
+          SpreadsheetApp.newConditionalFormatRule()
+            .whenNumberBetween(threshold, dangerLimit)
+            .setBackground(trafficLight.warning.background)
+            .setFontColor(trafficLight.warning.foreground)
+            .setRanges([range])
+            .build(),
+        );
       }
-      conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberLessThanOrEqualTo(threshold).setBackground(trafficLight.success.background).setFontColor(trafficLight.success.foreground).setRanges([range]).build());
+      conditionalRules.push(
+        SpreadsheetApp.newConditionalFormatRule()
+          .whenNumberLessThanOrEqualTo(threshold)
+          .setBackground(trafficLight.success.background)
+          .setFontColor(trafficLight.success.foreground)
+          .setRanges([range])
+          .build(),
+      );
     } else {
-      conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(dangerLimit).setBackground(trafficLight.danger.background).setFontColor(trafficLight.danger.foreground).setRanges([range]).build());
+      conditionalRules.push(
+        SpreadsheetApp.newConditionalFormatRule()
+          .whenNumberLessThan(dangerLimit)
+          .setBackground(trafficLight.danger.background)
+          .setFontColor(trafficLight.danger.foreground)
+          .setRanges([range])
+          .build(),
+      );
       if (dangerLimit < threshold) {
-        conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberBetween(dangerLimit, threshold).setBackground(trafficLight.warning.background).setFontColor(trafficLight.warning.foreground).setRanges([range]).build());
+        conditionalRules.push(
+          SpreadsheetApp.newConditionalFormatRule()
+            .whenNumberBetween(dangerLimit, threshold)
+            .setBackground(trafficLight.warning.background)
+            .setFontColor(trafficLight.warning.foreground)
+            .setRanges([range])
+            .build(),
+        );
       }
-      conditionalRules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThanOrEqualTo(threshold).setBackground(trafficLight.success.background).setFontColor(trafficLight.success.foreground).setRanges([range]).build());
+      conditionalRules.push(
+        SpreadsheetApp.newConditionalFormatRule()
+          .whenNumberGreaterThanOrEqualTo(threshold)
+          .setBackground(trafficLight.success.background)
+          .setFontColor(trafficLight.success.foreground)
+          .setRanges([range])
+          .build(),
+      );
     }
   }
 
@@ -345,7 +665,14 @@ const DashboardCore = (function () {
    * Muestra 2 (o más) métricas componentes en pequeño y el resultado en grande debajo.
    * Estructura vertical: título (1 fila) + etiquetas (1 fila) + valores componentes (1 fila) + resultado (filas restantes).
    */
-  function appendKpiCompareRequests_(requests, sheetId, widget, dashboardSheet, conditionalRules, hexColor) {
+  function appendKpiCompareRequests_(
+    requests,
+    sheetId,
+    widget,
+    dashboardSheet,
+    conditionalRules,
+    hexColor,
+  ) {
     const r0 = widget.row - 1;
     const c0 = widget.col - 1;
     const r1 = r0 + widget.height;
@@ -353,35 +680,83 @@ const DashboardCore = (function () {
     const components = widget.components || [];
     if (components.length < 2 || widget.height < 5) return;
 
-    const resultMetric = widget.metricId ? Engine.getById(widget.metricId) : undefined;
+    const resultMetric = widget.metricId
+      ? Engine.getById(widget.metricId)
+      : undefined;
     if (widget.metricId && !resultMetric) return;
     const card = Styles.dashboard.kpiCard;
 
     // Lienzo de la tarjeta (fondo blanco + borde, como las KPI Cards)
-    requests.push({ repeatCell: { range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, cell: { userEnteredFormat: { backgroundColor: hexColor(card.background) } }, fields: "userEnteredFormat.backgroundColor" } });
+    requests.push({
+      repeatCell: {
+        range: {
+          sheetId,
+          startRowIndex: r0,
+          endRowIndex: r1,
+          startColumnIndex: c0,
+          endColumnIndex: c1,
+        },
+        cell: {
+          userEnteredFormat: { backgroundColor: hexColor(card.background) },
+        },
+        fields: "userEnteredFormat.backgroundColor",
+      },
+    });
     requests.push({
       updateBorders: {
-        range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 },
-        top: { style: "SOLID", width: 1, color: hexColor(card.border) }, bottom: { style: "SOLID", width: 1, color: hexColor(card.border) },
-        left: { style: "SOLID", width: 1, color: hexColor(card.border) }, right: { style: "SOLID", width: 1, color: hexColor(card.border) }
-      }
+        range: {
+          sheetId,
+          startRowIndex: r0,
+          endRowIndex: r1,
+          startColumnIndex: c0,
+          endColumnIndex: c1,
+        },
+        top: { style: "SOLID", width: 1, color: hexColor(card.border) },
+        bottom: { style: "SOLID", width: 1, color: hexColor(card.border) },
+        left: { style: "SOLID", width: 1, color: hexColor(card.border) },
+        right: { style: "SOLID", width: 1, color: hexColor(card.border) },
+      },
     });
 
     // Título (usa el label del Engine del resultado, salvo override en el catálogo)
     const title = widget.title || (resultMetric ? resultMetric.label : "");
-    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r0 + 1, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+    requests.push({
+      mergeCells: {
+        range: {
+          sheetId,
+          startRowIndex: r0,
+          endRowIndex: r0 + 1,
+          startColumnIndex: c0,
+          endColumnIndex: c1,
+        },
+        mergeType: "MERGE_ALL",
+      },
+    });
     requests.push({
       updateCells: {
         start: { sheetId, rowIndex: r0, columnIndex: c0 },
-        rows: [{
-          values: [{
-            userEnteredValue: { stringValue: title },
-            note: widget.note || "",
-            userEnteredFormat: { textFormat: { bold: true, foregroundColor: hexColor(card.titleText), fontSize: Styles.fonts.sizes.small }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
-          }]
-        }],
-        fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment),note"
-      }
+        rows: [
+          {
+            values: [
+              {
+                userEnteredValue: { stringValue: title },
+                note: widget.note || "",
+                userEnteredFormat: {
+                  textFormat: {
+                    bold: true,
+                    foregroundColor: hexColor(card.titleText),
+                    fontSize: Styles.fonts.sizes.small,
+                  },
+                  horizontalAlignment: "CENTER",
+                  verticalAlignment: "MIDDLE",
+                },
+              },
+            ],
+          },
+        ],
+        fields:
+          "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment),note",
+      },
     });
 
     // Componentes: etiqueta (fila 2) y valor pequeño (fila 3), repartidos a lo ancho
@@ -390,35 +765,88 @@ const DashboardCore = (function () {
       const metric = Engine.getById(component.metricId);
       if (!metric) return;
       const startCol = c0 + index * componentWidth;
-      const endCol = index === components.length - 1 ? c1 : startCol + componentWidth;
+      const endCol =
+        index === components.length - 1 ? c1 : startCol + componentWidth;
 
-      requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r0 + 2, startColumnIndex: startCol, endColumnIndex: endCol }, mergeType: "MERGE_ALL" } });
+      requests.push({
+        mergeCells: {
+          range: {
+            sheetId,
+            startRowIndex: r0 + 1,
+            endRowIndex: r0 + 2,
+            startColumnIndex: startCol,
+            endColumnIndex: endCol,
+          },
+          mergeType: "MERGE_ALL",
+        },
+      });
       requests.push({
         updateCells: {
           start: { sheetId, rowIndex: r0 + 1, columnIndex: startCol },
-          rows: [{
-            values: [{
-              userEnteredValue: { stringValue: component.label || metric.label },
-              note: component.note || "",
-              userEnteredFormat: { textFormat: { foregroundColor: hexColor(Styles.palette.neutral.lightText), fontSize: Styles.fonts.sizes.micro }, horizontalAlignment: "CENTER", verticalAlignment: "BOTTOM" }
-            }]
-          }],
-          fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment),note"
-        }
+          rows: [
+            {
+              values: [
+                {
+                  userEnteredValue: {
+                    stringValue: component.label || metric.label,
+                  },
+                  note: component.note || "",
+                  userEnteredFormat: {
+                    textFormat: {
+                      foregroundColor: hexColor(
+                        Styles.palette.neutral.lightText,
+                      ),
+                      fontSize: Styles.fonts.sizes.micro,
+                    },
+                    horizontalAlignment: "CENTER",
+                    verticalAlignment: "BOTTOM",
+                  },
+                },
+              ],
+            },
+          ],
+          fields:
+            "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment),note",
+        },
       });
 
-      requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 2, endRowIndex: r0 + 3, startColumnIndex: startCol, endColumnIndex: endCol }, mergeType: "MERGE_ALL" } });
+      requests.push({
+        mergeCells: {
+          range: {
+            sheetId,
+            startRowIndex: r0 + 2,
+            endRowIndex: r0 + 3,
+            startColumnIndex: startCol,
+            endColumnIndex: endCol,
+          },
+          mergeType: "MERGE_ALL",
+        },
+      });
       requests.push({
         updateCells: {
           start: { sheetId, rowIndex: r0 + 2, columnIndex: startCol },
-          rows: [{
-            values: [{
-              userEnteredValue: { formulaValue: `=${component.metricId}` },
-              userEnteredFormat: { numberFormat: getSettingNumberFormat_(metric.format), textFormat: { bold: true, foregroundColor: hexColor(card.titleText), fontSize: Styles.fonts.sizes.body }, horizontalAlignment: "CENTER", verticalAlignment: "TOP" }
-            }]
-          }],
-          fields: "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
-        }
+          rows: [
+            {
+              values: [
+                {
+                  userEnteredValue: { formulaValue: `=${component.metricId}` },
+                  userEnteredFormat: {
+                    numberFormat: getSettingNumberFormat_(metric.format),
+                    textFormat: {
+                      bold: true,
+                      foregroundColor: hexColor(card.titleText),
+                      fontSize: Styles.fonts.sizes.body,
+                    },
+                    horizontalAlignment: "CENTER",
+                    verticalAlignment: "TOP",
+                  },
+                },
+              ],
+            },
+          ],
+          fields:
+            "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)",
+        },
       });
     });
 
@@ -426,23 +854,56 @@ const DashboardCore = (function () {
     const resultFormula = widget.metricId
       ? `=${widget.metricId}`
       : `=${components[0].metricId} - ${components[1].metricId}`;
-    const resultFormat = resultMetric ? resultMetric.format : (widget.format || "currency");
+    const resultFormat = resultMetric
+      ? resultMetric.format
+      : widget.format || "currency";
 
-    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 3, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+    requests.push({
+      mergeCells: {
+        range: {
+          sheetId,
+          startRowIndex: r0 + 3,
+          endRowIndex: r1,
+          startColumnIndex: c0,
+          endColumnIndex: c1,
+        },
+        mergeType: "MERGE_ALL",
+      },
+    });
     requests.push({
       updateCells: {
         start: { sheetId, rowIndex: r0 + 3, columnIndex: c0 },
-        rows: [{
-          values: [{
-            userEnteredValue: { formulaValue: resultFormula },
-            userEnteredFormat: { numberFormat: getSettingNumberFormat_(resultFormat), textFormat: { bold: true, foregroundColor: hexColor(card.valueText), fontSize: Styles.fonts.sizes.hero }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
-          }]
-        }],
-        fields: "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
-      }
+        rows: [
+          {
+            values: [
+              {
+                userEnteredValue: { formulaValue: resultFormula },
+                userEnteredFormat: {
+                  numberFormat: getSettingNumberFormat_(resultFormat),
+                  textFormat: {
+                    bold: true,
+                    foregroundColor: hexColor(card.valueText),
+                    fontSize: Styles.fonts.sizes.hero,
+                  },
+                  horizontalAlignment: "CENTER",
+                  verticalAlignment: "MIDDLE",
+                },
+              },
+            ],
+          },
+        ],
+        fields:
+          "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)",
+      },
     });
 
-    appendKpiTrafficLightRules_(widget, dashboardSheet, conditionalRules, widget.row + 3, widget.height - 3);
+    appendKpiTrafficLightRules_(
+      widget,
+      dashboardSheet,
+      conditionalRules,
+      widget.row + 3,
+      widget.height - 3,
+    );
   }
 
   function getDashboardDataListRows_(ss, widget, getSysSheetFn) {
@@ -450,17 +911,19 @@ const DashboardCore = (function () {
     const sourceSheet = ss.getSheetByName(sourceDefinition.name);
     if (!sourceSheet || sourceSheet.getLastRow() < 2) return [];
 
-    const rows = sourceSheet.getRange(2, 1, sourceSheet.getLastRow() - 1, 14).getValues();
+    const rows = sourceSheet
+      .getRange(2, 1, sourceSheet.getLastRow() - 1, 14)
+      .getValues();
     return rows;
   }
 
   function selectDashboardDataListRows_(rows, mode, today) {
     return rows
-      .filter(row => row[9] === "NO" && row[8] instanceof Date)
-      .filter(row => mode !== "overdue" || row[8] < today)
+      .filter((row) => row[9] === "NO" && row[8] instanceof Date)
+      .filter((row) => mode !== "overdue" || row[8] < today)
       .sort((left, right) => left[8].getTime() - right[8].getTime())
       .slice(0, 5)
-      .map(row => [row[1], row[10], row[8], row[6]]);
+      .map((row) => [row[1], row[10], row[8], row[6]]);
   }
 
   /**
@@ -471,10 +934,13 @@ const DashboardCore = (function () {
     const groups = {};
 
     rows
-      .filter(row => row[9] === "NO" && row[8] instanceof Date && row[8] >= today)
-      .forEach(row => {
+      .filter(
+        (row) => row[9] === "NO" && row[8] instanceof Date && row[8] >= today,
+      )
+      .forEach((row) => {
         const key = row[8].getTime();
-        if (!groups[key]) groups[key] = { date: row[8], receipts: 0, total: 0, providers: {} };
+        if (!groups[key])
+          groups[key] = { date: row[8], receipts: 0, total: 0, providers: {} };
         groups[key].receipts += 1;
         groups[key].total += Number(row[6]) || 0;
         const provider = String(row[10] || "").trim();
@@ -482,10 +948,15 @@ const DashboardCore = (function () {
       });
 
     return Object.keys(groups)
-      .map(key => groups[key])
+      .map((key) => groups[key])
       .sort((left, right) => left.date.getTime() - right.date.getTime())
       .slice(0, 5)
-      .map(group => [group.date, group.receipts, Object.keys(group.providers).join(", "), group.total]);
+      .map((group) => [
+        group.date,
+        group.receipts,
+        Object.keys(group.providers).join(", "),
+        group.total,
+      ]);
   }
 
   function appendDataListRequests_(requests, sheetId, widget, rows, hexColor) {
@@ -493,45 +964,134 @@ const DashboardCore = (function () {
     const c0 = widget.col - 1;
     const r1 = r0 + widget.height;
     const c1 = c0 + widget.width;
-    const columns = widget.columns || (widget.width === 11 ? [2, 3, 3, 3] : [2, 4, 3, 3]);
-    const headers = widget.headers || ["Referencia", "Tercero", "Vencimiento", "Importe Total"];
+    const columns =
+      widget.columns || (widget.width === 11 ? [2, 3, 3, 3] : [2, 4, 3, 3]);
+    const headers = widget.headers || [
+      "Referencia",
+      "Tercero",
+      "Vencimiento",
+      "Importe Total",
+    ];
     // Tipos por columna: "currency" y "number" se alinean a la derecha; "currency" además formatea en euros.
     const columnTypes = widget.columnTypes || [null, null, "date", "currency"];
     const headerStyle = Styles.headers.data;
     const cellStyle = Styles.cells.label;
-    const isNumericColumn = index => columnTypes[index] === "currency" || columnTypes[index] === "number";
+    const isNumericColumn = (index) =>
+      columnTypes[index] === "currency" || columnTypes[index] === "number";
 
     // Soporte para 1 o 2 cabeceras según requerimiento del estándar
-    const headersCount = widget.headersCount !== undefined ? widget.headersCount : (widget.title && headers ? 2 : 1);
-    const rowsCount = widget.rowsCount !== undefined ? widget.rowsCount : Math.max(1, widget.height - headersCount);
+    const headersCount =
+      widget.headersCount !== undefined
+        ? widget.headersCount
+        : widget.title && headers
+          ? 2
+          : 1;
+    const rowsCount =
+      widget.rowsCount !== undefined
+        ? widget.rowsCount
+        : Math.max(1, widget.height - headersCount);
 
     if (widget.rightDivider) {
-      requests.push({ updateBorders: { range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, right: { style: "SOLID", width: 1, color: hexColor(Styles.dashboard.dataList.divider) } } });
+      requests.push({
+        updateBorders: {
+          range: {
+            sheetId,
+            startRowIndex: r0,
+            endRowIndex: r1,
+            startColumnIndex: c0,
+            endColumnIndex: c1,
+          },
+          right: {
+            style: "SOLID",
+            width: 1,
+            color: hexColor(Styles.dashboard.dataList.divider),
+          },
+        },
+      });
     }
 
     let dataRowStart = r0;
 
     if (headersCount === 2) {
       // Cabecera 1: Título del widget (ancho completo)
-      requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r0 + 1, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+      requests.push({
+        mergeCells: {
+          range: {
+            sheetId,
+            startRowIndex: r0,
+            endRowIndex: r0 + 1,
+            startColumnIndex: c0,
+            endColumnIndex: c1,
+          },
+          mergeType: "MERGE_ALL",
+        },
+      });
       requests.push({
         updateCells: {
           start: { sheetId, rowIndex: r0, columnIndex: c0 },
-          rows: [{ values: [{ userEnteredValue: { stringValue: widget.title }, userEnteredFormat: { backgroundColor: hexColor(headerStyle.background), textFormat: { foregroundColor: hexColor(headerStyle.foreground), bold: headerStyle.weight === "bold" }, horizontalAlignment: "LEFT", verticalAlignment: "MIDDLE" } }] }],
-          fields: "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)"
-        }
+          rows: [
+            {
+              values: [
+                {
+                  userEnteredValue: { stringValue: widget.title },
+                  userEnteredFormat: {
+                    backgroundColor: hexColor(headerStyle.background),
+                    textFormat: {
+                      foregroundColor: hexColor(headerStyle.foreground),
+                      bold: headerStyle.weight === "bold",
+                    },
+                    horizontalAlignment: "LEFT",
+                    verticalAlignment: "MIDDLE",
+                  },
+                },
+              ],
+            },
+          ],
+          fields:
+            "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)",
+        },
       });
 
       // Cabecera 2: Nombres de columnas
       let columnStart = c0;
       columns.forEach((width, index) => {
-        requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r0 + 2, startColumnIndex: columnStart, endColumnIndex: columnStart + width }, mergeType: "MERGE_ALL" } });
+        requests.push({
+          mergeCells: {
+            range: {
+              sheetId,
+              startRowIndex: r0 + 1,
+              endRowIndex: r0 + 2,
+              startColumnIndex: columnStart,
+              endColumnIndex: columnStart + width,
+            },
+            mergeType: "MERGE_ALL",
+          },
+        });
         requests.push({
           updateCells: {
             start: { sheetId, rowIndex: r0 + 1, columnIndex: columnStart },
-            rows: [{ values: [{ userEnteredValue: { stringValue: headers[index] || "" }, userEnteredFormat: { backgroundColor: hexColor(headerStyle.background), textFormat: { foregroundColor: hexColor(headerStyle.foreground), bold: headerStyle.weight === "bold" }, horizontalAlignment: isNumericColumn(index) ? "RIGHT" : "LEFT" } }] }],
-            fields: "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)"
-          }
+            rows: [
+              {
+                values: [
+                  {
+                    userEnteredValue: { stringValue: headers[index] || "" },
+                    userEnteredFormat: {
+                      backgroundColor: hexColor(headerStyle.background),
+                      textFormat: {
+                        foregroundColor: hexColor(headerStyle.foreground),
+                        bold: headerStyle.weight === "bold",
+                      },
+                      horizontalAlignment: isNumericColumn(index)
+                        ? "RIGHT"
+                        : "LEFT",
+                    },
+                  },
+                ],
+              },
+            ],
+            fields:
+              "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)",
+          },
         });
         columnStart += width;
       });
@@ -541,24 +1101,83 @@ const DashboardCore = (function () {
       if (headers && !widget.title) {
         let columnStart = c0;
         columns.forEach((width, index) => {
-          requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r0 + 1, startColumnIndex: columnStart, endColumnIndex: columnStart + width }, mergeType: "MERGE_ALL" } });
+          requests.push({
+            mergeCells: {
+              range: {
+                sheetId,
+                startRowIndex: r0,
+                endRowIndex: r0 + 1,
+                startColumnIndex: columnStart,
+                endColumnIndex: columnStart + width,
+              },
+              mergeType: "MERGE_ALL",
+            },
+          });
           requests.push({
             updateCells: {
               start: { sheetId, rowIndex: r0, columnIndex: columnStart },
-              rows: [{ values: [{ userEnteredValue: { stringValue: headers[index] || "" }, userEnteredFormat: { backgroundColor: hexColor(headerStyle.background), textFormat: { foregroundColor: hexColor(headerStyle.foreground), bold: headerStyle.weight === "bold" }, horizontalAlignment: isNumericColumn(index) ? "RIGHT" : "LEFT" } }] }],
-              fields: "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)"
-            }
+              rows: [
+                {
+                  values: [
+                    {
+                      userEnteredValue: { stringValue: headers[index] || "" },
+                      userEnteredFormat: {
+                        backgroundColor: hexColor(headerStyle.background),
+                        textFormat: {
+                          foregroundColor: hexColor(headerStyle.foreground),
+                          bold: headerStyle.weight === "bold",
+                        },
+                        horizontalAlignment: isNumericColumn(index)
+                          ? "RIGHT"
+                          : "LEFT",
+                      },
+                    },
+                  ],
+                },
+              ],
+              fields:
+                "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)",
+            },
           });
           columnStart += width;
         });
       } else {
-        requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r0 + 1, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+        requests.push({
+          mergeCells: {
+            range: {
+              sheetId,
+              startRowIndex: r0,
+              endRowIndex: r0 + 1,
+              startColumnIndex: c0,
+              endColumnIndex: c1,
+            },
+            mergeType: "MERGE_ALL",
+          },
+        });
         requests.push({
           updateCells: {
             start: { sheetId, rowIndex: r0, columnIndex: c0 },
-            rows: [{ values: [{ userEnteredValue: { stringValue: widget.title }, userEnteredFormat: { backgroundColor: hexColor(headerStyle.background), textFormat: { foregroundColor: hexColor(headerStyle.foreground), bold: headerStyle.weight === "bold" }, horizontalAlignment: "LEFT", verticalAlignment: "MIDDLE" } }] }],
-            fields: "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)"
-          }
+            rows: [
+              {
+                values: [
+                  {
+                    userEnteredValue: { stringValue: widget.title },
+                    userEnteredFormat: {
+                      backgroundColor: hexColor(headerStyle.background),
+                      textFormat: {
+                        foregroundColor: hexColor(headerStyle.foreground),
+                        bold: headerStyle.weight === "bold",
+                      },
+                      horizontalAlignment: "LEFT",
+                      verticalAlignment: "MIDDLE",
+                    },
+                  },
+                ],
+              },
+            ],
+            fields:
+              "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)",
+          },
         });
       }
       dataRowStart = r0 + 1;
@@ -571,33 +1190,71 @@ const DashboardCore = (function () {
       columns.forEach((width, index) => {
         const value = row[index];
         const isCurrency = columnTypes[index] === "currency";
-        const userEnteredValue = isNumericColumn(index) && typeof value === "number"
-          ? { numberValue: value }
-          : { stringValue: value instanceof Date ? Utilities.formatDate(value, Session.getScriptTimeZone(), "dd/MM/yyyy") : String(value || "") };
+        const userEnteredValue =
+          isNumericColumn(index) && typeof value === "number"
+            ? { numberValue: value }
+            : {
+                stringValue:
+                  value instanceof Date
+                    ? Utilities.formatDate(
+                        value,
+                        Session.getScriptTimeZone(),
+                        "dd/MM/yyyy",
+                      )
+                    : String(value || ""),
+              };
 
-        requests.push({ mergeCells: { range: { sheetId, startRowIndex: dataRowStart + rowOffset, endRowIndex: dataRowStart + 1 + rowOffset, startColumnIndex: columnStart, endColumnIndex: columnStart + width }, mergeType: "MERGE_ALL" } });
+        requests.push({
+          mergeCells: {
+            range: {
+              sheetId,
+              startRowIndex: dataRowStart + rowOffset,
+              endRowIndex: dataRowStart + 1 + rowOffset,
+              startColumnIndex: columnStart,
+              endColumnIndex: columnStart + width,
+            },
+            mergeType: "MERGE_ALL",
+          },
+        });
         requests.push({
           updateCells: {
-            start: { sheetId, rowIndex: dataRowStart + rowOffset, columnIndex: columnStart },
-            rows: [{
-              values: [{
-                userEnteredValue,
-                userEnteredFormat: {
-                  backgroundColor: hexColor(cellStyle.background),
-                  textFormat: { foregroundColor: hexColor(cellStyle.foreground), bold: cellStyle.weight === "bold", italic: cellStyle.italic === true },
-                  horizontalAlignment: isNumericColumn(index) ? "RIGHT" : "LEFT",
-                  numberFormat: isCurrency ? getSettingNumberFormat_("currency") : undefined
-                }
-              }]
-            }],
-            fields: isCurrency ? "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,numberFormat)" : "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)"
-          }
+            start: {
+              sheetId,
+              rowIndex: dataRowStart + rowOffset,
+              columnIndex: columnStart,
+            },
+            rows: [
+              {
+                values: [
+                  {
+                    userEnteredValue,
+                    userEnteredFormat: {
+                      backgroundColor: hexColor(cellStyle.background),
+                      textFormat: {
+                        foregroundColor: hexColor(cellStyle.foreground),
+                        bold: cellStyle.weight === "bold",
+                        italic: cellStyle.italic === true,
+                      },
+                      horizontalAlignment: isNumericColumn(index)
+                        ? "RIGHT"
+                        : "LEFT",
+                      numberFormat: isCurrency
+                        ? getSettingNumberFormat_("currency")
+                        : undefined,
+                    },
+                  },
+                ],
+              },
+            ],
+            fields: isCurrency
+              ? "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,numberFormat)"
+              : "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)",
+          },
         });
         columnStart += width;
       });
     }
   }
-
 
   /** PINTOR: Lista de Métricas del Engine (una fila por métrica: etiqueta + valor). */
   function appendMetricListRequests_(requests, sheetId, widget, hexColor) {
@@ -605,22 +1262,68 @@ const DashboardCore = (function () {
     const c0 = widget.col - 1;
     const r1 = r0 + widget.height;
     const c1 = c0 + widget.width;
-    const labelColumns = widget.labelColumns || (widget.width === 11 ? 7 : Math.ceil(widget.width * 2 / 3));
+    const labelColumns =
+      widget.labelColumns ||
+      (widget.width === 11 ? 7 : Math.ceil((widget.width * 2) / 3));
     const headerStyle = Styles.headers.data;
     const labelStyle = Styles.cells.label;
 
     if (widget.rightDivider) {
-      requests.push({ updateBorders: { range: { sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 }, right: { style: "SOLID", width: 1, color: hexColor(Styles.dashboard.dataList.divider) } } });
+      requests.push({
+        updateBorders: {
+          range: {
+            sheetId,
+            startRowIndex: r0,
+            endRowIndex: r1,
+            startColumnIndex: c0,
+            endColumnIndex: c1,
+          },
+          right: {
+            style: "SOLID",
+            width: 1,
+            color: hexColor(Styles.dashboard.dataList.divider),
+          },
+        },
+      });
     }
 
     // Título del widget (barra de cabecera)
-    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r0 + 1, startColumnIndex: c0, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+    requests.push({
+      mergeCells: {
+        range: {
+          sheetId,
+          startRowIndex: r0,
+          endRowIndex: r0 + 1,
+          startColumnIndex: c0,
+          endColumnIndex: c1,
+        },
+        mergeType: "MERGE_ALL",
+      },
+    });
     requests.push({
       updateCells: {
         start: { sheetId, rowIndex: r0, columnIndex: c0 },
-        rows: [{ values: [{ userEnteredValue: { stringValue: widget.title }, userEnteredFormat: { backgroundColor: hexColor(headerStyle.background), textFormat: { foregroundColor: hexColor(headerStyle.foreground), bold: headerStyle.weight === "bold" }, horizontalAlignment: "LEFT", verticalAlignment: "MIDDLE" } }] }],
-        fields: "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)"
-      }
+        rows: [
+          {
+            values: [
+              {
+                userEnteredValue: { stringValue: widget.title },
+                userEnteredFormat: {
+                  backgroundColor: hexColor(headerStyle.background),
+                  textFormat: {
+                    foregroundColor: hexColor(headerStyle.foreground),
+                    bold: headerStyle.weight === "bold",
+                  },
+                  horizontalAlignment: "LEFT",
+                  verticalAlignment: "MIDDLE",
+                },
+              },
+            ],
+          },
+        ],
+        fields:
+          "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)",
+      },
     });
 
     (widget.rows || []).forEach((rowDef, index) => {
@@ -629,38 +1332,90 @@ const DashboardCore = (function () {
       const rowIndex = r0 + 1 + index;
 
       // Etiqueta (izquierda)
-      requests.push({ mergeCells: { range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: c0, endColumnIndex: c0 + labelColumns }, mergeType: "MERGE_ALL" } });
+      requests.push({
+        mergeCells: {
+          range: {
+            sheetId,
+            startRowIndex: rowIndex,
+            endRowIndex: rowIndex + 1,
+            startColumnIndex: c0,
+            endColumnIndex: c0 + labelColumns,
+          },
+          mergeType: "MERGE_ALL",
+        },
+      });
       requests.push({
         updateCells: {
           start: { sheetId, rowIndex, columnIndex: c0 },
-          rows: [{
-            values: [{
-              userEnteredValue: { stringValue: rowDef.label || metric.label },
-              note: rowDef.note || "",
-              userEnteredFormat: { backgroundColor: hexColor(labelStyle.background), textFormat: { foregroundColor: hexColor(labelStyle.foreground), bold: labelStyle.weight === "bold" }, horizontalAlignment: "LEFT", verticalAlignment: "MIDDLE" }
-            }]
-          }],
-          fields: "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment),note"
-        }
+          rows: [
+            {
+              values: [
+                {
+                  userEnteredValue: {
+                    stringValue: rowDef.label || metric.label,
+                  },
+                  note: rowDef.note || "",
+                  userEnteredFormat: {
+                    backgroundColor: hexColor(labelStyle.background),
+                    textFormat: {
+                      foregroundColor: hexColor(labelStyle.foreground),
+                      bold: labelStyle.weight === "bold",
+                    },
+                    horizontalAlignment: "LEFT",
+                    verticalAlignment: "MIDDLE",
+                  },
+                },
+              ],
+            },
+          ],
+          fields:
+            "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment),note",
+        },
       });
 
       // Valor (derecha): referencia al rango con nombre del Engine, con el formato de la métrica
-      requests.push({ mergeCells: { range: { sheetId, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: c0 + labelColumns, endColumnIndex: c1 }, mergeType: "MERGE_ALL" } });
+      requests.push({
+        mergeCells: {
+          range: {
+            sheetId,
+            startRowIndex: rowIndex,
+            endRowIndex: rowIndex + 1,
+            startColumnIndex: c0 + labelColumns,
+            endColumnIndex: c1,
+          },
+          mergeType: "MERGE_ALL",
+        },
+      });
       requests.push({
         updateCells: {
           start: { sheetId, rowIndex, columnIndex: c0 + labelColumns },
-          rows: [{
-            values: [{
-              userEnteredValue: { formulaValue: `=${rowDef.metricId}` },
-              userEnteredFormat: { backgroundColor: hexColor(labelStyle.background), numberFormat: getSettingNumberFormat_(metric.format), textFormat: { bold: true, foregroundColor: hexColor(Styles.dashboard.kpiCard.valueText) }, horizontalAlignment: "RIGHT", verticalAlignment: "MIDDLE" }
-            }]
-          }],
-          fields: "userEnteredValue,userEnteredFormat(backgroundColor,numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
-        }
+          rows: [
+            {
+              values: [
+                {
+                  userEnteredValue: { formulaValue: `=${rowDef.metricId}` },
+                  userEnteredFormat: {
+                    backgroundColor: hexColor(labelStyle.background),
+                    numberFormat: getSettingNumberFormat_(metric.format),
+                    textFormat: {
+                      bold: true,
+                      foregroundColor: hexColor(
+                        Styles.dashboard.kpiCard.valueText,
+                      ),
+                    },
+                    horizontalAlignment: "RIGHT",
+                    verticalAlignment: "MIDDLE",
+                  },
+                },
+              ],
+            },
+          ],
+          fields:
+            "userEnteredValue,userEnteredFormat(backgroundColor,numberFormat,textFormat,horizontalAlignment,verticalAlignment)",
+        },
       });
     });
   }
-
 
   /** PINTOR: Matriz de Cashflow (Grid de Meses). */
   function appendMatrixGridRequests_(requests, sheetId, widget, ss, hexColor) {
@@ -668,10 +1423,19 @@ const DashboardCore = (function () {
     const c0 = widget.col - 1;
     const totalMonths = widget.timeAxis.months || 12;
     const preferredLabelWidth = widget.labelWidth || 4;
-    const minLabelWidth = Math.min(preferredLabelWidth, Math.max(1, widget.width - totalMonths - 1));
-    const availableTotalWidth = Math.max(1, widget.width - minLabelWidth - totalMonths);
+    const minLabelWidth = Math.min(
+      preferredLabelWidth,
+      Math.max(1, widget.width - totalMonths - 1),
+    );
+    const availableTotalWidth = Math.max(
+      1,
+      widget.width - minLabelWidth - totalMonths,
+    );
     const totalWidth = Math.min(widget.totalWidth || 2, availableTotalWidth);
-    const colWidth = Math.max(1, Math.floor((widget.width - minLabelWidth - totalWidth) / totalMonths));
+    const colWidth = Math.max(
+      1,
+      Math.floor((widget.width - minLabelWidth - totalWidth) / totalMonths),
+    );
     const labelWidth = widget.width - totalWidth - colWidth * totalMonths;
 
     let matrizDatos = [];
@@ -679,30 +1443,75 @@ const DashboardCore = (function () {
     if (matrizSheet) matrizDatos = matrizSheet.getDataRange().getValues();
     const matrixHeaders = matrizDatos.length > 0 ? matrizDatos[0] : [];
     const currentYear = new Date().getFullYear();
-    const monthColumnIndexes = new Array(totalMonths).fill(null).map((_, monthIndex) =>
-      matrixHeaders.findIndex(header =>
-        header instanceof Date &&
-        header.getFullYear() === currentYear &&
-        header.getMonth() === monthIndex
-      )
-    );
+    const monthColumnIndexes = new Array(totalMonths)
+      .fill(null)
+      .map((_, monthIndex) =>
+        matrixHeaders.findIndex(
+          (header) =>
+            header instanceof Date &&
+            header.getFullYear() === currentYear &&
+            header.getMonth() === monthIndex,
+        ),
+      );
 
-    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0, endRowIndex: r0 + 1, startColumnIndex: c0, endColumnIndex: c0 + widget.width }, mergeType: "MERGE_ALL" } });
+    requests.push({
+      mergeCells: {
+        range: {
+          sheetId,
+          startRowIndex: r0,
+          endRowIndex: r0 + 1,
+          startColumnIndex: c0,
+          endColumnIndex: c0 + widget.width,
+        },
+        mergeType: "MERGE_ALL",
+      },
+    });
     requests.push({
       updateCells: {
         start: { sheetId, rowIndex: r0, columnIndex: c0 },
-        rows: [{
-          values: [{
-            userEnteredValue: { stringValue: widget.title },
-            userEnteredFormat: { backgroundColor: hexColor(Styles.dashboard.matrixGrid.headerBg), textFormat: { foregroundColor: hexColor(Styles.dashboard.matrixGrid.headerText), bold: true, fontSize: 10 }, verticalAlignment: "MIDDLE", padding: { left: 10 } }
-          }]
-        }],
-        fields: "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,verticalAlignment,padding)"
-      }
+        rows: [
+          {
+            values: [
+              {
+                userEnteredValue: { stringValue: widget.title },
+                userEnteredFormat: {
+                  backgroundColor: hexColor(
+                    Styles.dashboard.matrixGrid.headerBg,
+                  ),
+                  textFormat: {
+                    foregroundColor: hexColor(
+                      Styles.dashboard.matrixGrid.headerText,
+                    ),
+                    bold: true,
+                    fontSize: 10,
+                  },
+                  verticalAlignment: "MIDDLE",
+                  padding: { left: 10 },
+                },
+              },
+            ],
+          },
+        ],
+        fields:
+          "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,verticalAlignment,padding)",
+      },
     });
 
     let currentCursor = c0 + labelWidth;
-    const SPANISH_MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    const SPANISH_MONTHS = [
+      "Ene",
+      "Feb",
+      "Mar",
+      "Abr",
+      "May",
+      "Jun",
+      "Jul",
+      "Ago",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dic",
+    ];
     const currentMonthIndex = new Date().getMonth();
 
     for (let i = 0; i < totalMonths; i++) {
@@ -714,76 +1523,166 @@ const DashboardCore = (function () {
           ? Styles.dashboard.matrixGrid.forecastMonthBg
           : Styles.dashboard.matrixGrid.defaultMonthBg;
 
-      requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r0 + 2, startColumnIndex: currentCursor, endColumnIndex: currentCursor + colWidth }, mergeType: "MERGE_ALL" } });
+      requests.push({
+        mergeCells: {
+          range: {
+            sheetId,
+            startRowIndex: r0 + 1,
+            endRowIndex: r0 + 2,
+            startColumnIndex: currentCursor,
+            endColumnIndex: currentCursor + colWidth,
+          },
+          mergeType: "MERGE_ALL",
+        },
+      });
       requests.push({
         updateCells: {
           start: { sheetId, rowIndex: r0 + 1, columnIndex: currentCursor },
-          rows: [{
-            values: [{
-              userEnteredValue: { stringValue: SPANISH_MONTHS[i].toUpperCase() },
-              userEnteredFormat: { backgroundColor: hexColor(background), textFormat: { bold: true, fontSize: 9 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
-            }]
-          }],
-          fields: "userEnteredValue,userEnteredFormat"
-        }
+          rows: [
+            {
+              values: [
+                {
+                  userEnteredValue: {
+                    stringValue: SPANISH_MONTHS[i].toUpperCase(),
+                  },
+                  userEnteredFormat: {
+                    backgroundColor: hexColor(background),
+                    textFormat: { bold: true, fontSize: 9 },
+                    horizontalAlignment: "CENTER",
+                    verticalAlignment: "MIDDLE",
+                  },
+                },
+              ],
+            },
+          ],
+          fields: "userEnteredValue,userEnteredFormat",
+        },
       });
 
       if (isCurrentMonth) {
         requests.push({
           updateBorders: {
-            range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r0 + 2 + widget.rows.length, startColumnIndex: currentCursor, endColumnIndex: currentCursor + colWidth },
-            left: { style: "SOLID_MEDIUM", color: hexColor(Styles.dashboard.matrixGrid.highlightBorder) },
-            right: { style: "SOLID_MEDIUM", color: hexColor(Styles.dashboard.matrixGrid.highlightBorder) }
-          }
+            range: {
+              sheetId,
+              startRowIndex: r0 + 1,
+              endRowIndex: r0 + 2 + widget.rows.length,
+              startColumnIndex: currentCursor,
+              endColumnIndex: currentCursor + colWidth,
+            },
+            left: {
+              style: "SOLID_MEDIUM",
+              color: hexColor(Styles.dashboard.matrixGrid.highlightBorder),
+            },
+            right: {
+              style: "SOLID_MEDIUM",
+              color: hexColor(Styles.dashboard.matrixGrid.highlightBorder),
+            },
+          },
         });
       }
 
       currentCursor += colWidth;
     }
 
-    requests.push({ mergeCells: { range: { sheetId, startRowIndex: r0 + 1, endRowIndex: r0 + 2, startColumnIndex: currentCursor, endColumnIndex: currentCursor + totalWidth }, mergeType: "MERGE_ALL" } });
+    requests.push({
+      mergeCells: {
+        range: {
+          sheetId,
+          startRowIndex: r0 + 1,
+          endRowIndex: r0 + 2,
+          startColumnIndex: currentCursor,
+          endColumnIndex: currentCursor + totalWidth,
+        },
+        mergeType: "MERGE_ALL",
+      },
+    });
     requests.push({
       updateCells: {
         start: { sheetId, rowIndex: r0 + 1, columnIndex: currentCursor },
-        rows: [{
-          values: [{
-            userEnteredValue: { stringValue: "TOTAL" },
-            userEnteredFormat: { backgroundColor: hexColor(Styles.dashboard.matrixGrid.headerBg), textFormat: { foregroundColor: hexColor(Styles.dashboard.matrixGrid.headerText), bold: true, fontSize: 9 }, horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE" }
-          }]
-        }],
-        fields: "userEnteredValue,userEnteredFormat"
-      }
+        rows: [
+          {
+            values: [
+              {
+                userEnteredValue: { stringValue: "TOTAL" },
+                userEnteredFormat: {
+                  backgroundColor: hexColor(
+                    Styles.dashboard.matrixGrid.headerBg,
+                  ),
+                  textFormat: {
+                    foregroundColor: hexColor(
+                      Styles.dashboard.matrixGrid.headerText,
+                    ),
+                    bold: true,
+                    fontSize: 9,
+                  },
+                  horizontalAlignment: "CENTER",
+                  verticalAlignment: "MIDDLE",
+                },
+              },
+            ],
+          },
+        ],
+        fields: "userEnteredValue,userEnteredFormat",
+      },
     });
 
     widget.rows.forEach((rowDef, index) => {
       const rowIdx = r0 + 2 + index;
 
-      requests.push({ mergeCells: { range: { sheetId, startRowIndex: rowIdx, endRowIndex: rowIdx + 1, startColumnIndex: c0, endColumnIndex: c0 + labelWidth }, mergeType: "MERGE_ALL" } });
+      requests.push({
+        mergeCells: {
+          range: {
+            sheetId,
+            startRowIndex: rowIdx,
+            endRowIndex: rowIdx + 1,
+            startColumnIndex: c0,
+            endColumnIndex: c0 + labelWidth,
+          },
+          mergeType: "MERGE_ALL",
+        },
+      });
       requests.push({
         updateCells: {
           start: { sheetId, rowIndex: rowIdx, columnIndex: c0 },
-          rows: [{
-            values: [{
-              userEnteredValue: { stringValue: rowDef.label },
-              userEnteredFormat: { textFormat: { bold: rowDef.isSum === true, fontSize: 9 }, horizontalAlignment: "LEFT", verticalAlignment: "MIDDLE", padding: { left: 10 } }
-            }]
-          }],
-          fields: "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment,padding)"
-        }
+          rows: [
+            {
+              values: [
+                {
+                  userEnteredValue: { stringValue: rowDef.label },
+                  userEnteredFormat: {
+                    textFormat: { bold: rowDef.isSum === true, fontSize: 9 },
+                    horizontalAlignment: "LEFT",
+                    verticalAlignment: "MIDDLE",
+                    padding: { left: 10 },
+                  },
+                },
+              ],
+            },
+          ],
+          fields:
+            "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment,padding)",
+        },
       });
 
       let filaDatos = [];
       let totalValue = "";
       if (matrizDatos.length > 0 && rowDef.sourceId) {
-        const foundRow = matrizDatos.slice(1).find(row => row[0] === rowDef.sourceId);
+        const foundRow = matrizDatos
+          .slice(1)
+          .find((row) => row[0] === rowDef.sourceId);
         if (foundRow) {
-          filaDatos = monthColumnIndexes.map(columnIndex => columnIndex === -1 ? "" : foundRow[columnIndex]);
-          const numericValues = filaDatos.filter(value => typeof value === "number");
-          totalValue = rowDef.totalMode === "first"
-            ? numericValues[0]
-            : rowDef.totalMode === "last"
-              ? numericValues[numericValues.length - 1]
-              : numericValues.reduce((sum, value) => sum + value, 0);
+          filaDatos = monthColumnIndexes.map((columnIndex) =>
+            columnIndex === -1 ? "" : foundRow[columnIndex],
+          );
+          const numericValues = filaDatos.filter(
+            (value) => typeof value === "number",
+          );
+          totalValue =
+            rowDef.totalMode === "first"
+              ? numericValues[0]
+              : rowDef.totalMode === "last"
+                ? numericValues[numericValues.length - 1]
+                : numericValues.reduce((sum, value) => sum + value, 0);
         }
       }
 
@@ -791,53 +1690,105 @@ const DashboardCore = (function () {
       for (let i = 0; i < totalMonths; i++) {
         const valorMes = typeof filaDatos[i] === "number" ? filaDatos[i] : "";
 
-        requests.push({ mergeCells: { range: { sheetId, startRowIndex: rowIdx, endRowIndex: rowIdx + 1, startColumnIndex: currentCursor, endColumnIndex: currentCursor + colWidth }, mergeType: "MERGE_ALL" } });
+        requests.push({
+          mergeCells: {
+            range: {
+              sheetId,
+              startRowIndex: rowIdx,
+              endRowIndex: rowIdx + 1,
+              startColumnIndex: currentCursor,
+              endColumnIndex: currentCursor + colWidth,
+            },
+            mergeType: "MERGE_ALL",
+          },
+        });
         requests.push({
           updateCells: {
             start: { sheetId, rowIndex: rowIdx, columnIndex: currentCursor },
-            rows: [{
-              values: [{
-                userEnteredValue: typeof valorMes === "number" ? { numberValue: valorMes } : { stringValue: String(valorMes) },
-                userEnteredFormat: {
-                  numberFormat: typeof valorMes === "number" ? getSettingNumberFormat_("currency") : undefined,
-                  textFormat: { bold: rowDef.isSum === true, fontSize: 9 },
-                  horizontalAlignment: "RIGHT",
-                  verticalAlignment: "MIDDLE"
-                }
-              }]
-            }],
-            fields: "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
-          }
+            rows: [
+              {
+                values: [
+                  {
+                    userEnteredValue:
+                      typeof valorMes === "number"
+                        ? { numberValue: valorMes }
+                        : { stringValue: String(valorMes) },
+                    userEnteredFormat: {
+                      numberFormat:
+                        typeof valorMes === "number"
+                          ? getSettingNumberFormat_("currency")
+                          : undefined,
+                      textFormat: { bold: rowDef.isSum === true, fontSize: 9 },
+                      horizontalAlignment: "RIGHT",
+                      verticalAlignment: "MIDDLE",
+                    },
+                  },
+                ],
+              },
+            ],
+            fields:
+              "userEnteredValue,userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)",
+          },
         });
         currentCursor += colWidth;
       }
 
-      requests.push({ mergeCells: { range: { sheetId, startRowIndex: rowIdx, endRowIndex: rowIdx + 1, startColumnIndex: currentCursor, endColumnIndex: currentCursor + totalWidth }, mergeType: "MERGE_ALL" } });
+      requests.push({
+        mergeCells: {
+          range: {
+            sheetId,
+            startRowIndex: rowIdx,
+            endRowIndex: rowIdx + 1,
+            startColumnIndex: currentCursor,
+            endColumnIndex: currentCursor + totalWidth,
+          },
+          mergeType: "MERGE_ALL",
+        },
+      });
       requests.push({
         updateCells: {
           start: { sheetId, rowIndex: rowIdx, columnIndex: currentCursor },
-          rows: [{
-            values: [{
-              userEnteredValue: typeof totalValue === "number" ? { numberValue: totalValue } : { stringValue: "" },
-              userEnteredFormat: {
-                backgroundColor: hexColor(Styles.dashboard.matrixGrid.defaultMonthBg),
-                numberFormat: getSettingNumberFormat_("currency"),
-                textFormat: { bold: true, fontSize: 9 },
-                horizontalAlignment: "RIGHT",
-                verticalAlignment: "MIDDLE"
-              }
-            }]
-          }],
-          fields: "userEnteredValue,userEnteredFormat(backgroundColor,numberFormat,textFormat,horizontalAlignment,verticalAlignment)"
-        }
+          rows: [
+            {
+              values: [
+                {
+                  userEnteredValue:
+                    typeof totalValue === "number"
+                      ? { numberValue: totalValue }
+                      : { stringValue: "" },
+                  userEnteredFormat: {
+                    backgroundColor: hexColor(
+                      Styles.dashboard.matrixGrid.defaultMonthBg,
+                    ),
+                    numberFormat: getSettingNumberFormat_("currency"),
+                    textFormat: { bold: true, fontSize: 9 },
+                    horizontalAlignment: "RIGHT",
+                    verticalAlignment: "MIDDLE",
+                  },
+                },
+              ],
+            },
+          ],
+          fields:
+            "userEnteredValue,userEnteredFormat(backgroundColor,numberFormat,textFormat,horizontalAlignment,verticalAlignment)",
+        },
       });
 
       if (rowDef.divider) {
         requests.push({
           updateBorders: {
-            range: { sheetId, startRowIndex: rowIdx, endRowIndex: rowIdx + 1, startColumnIndex: c0, endColumnIndex: c0 + widget.width },
-            bottom: { style: "SOLID", color: hexColor(Styles.dashboard.matrixGrid.rowDivider) }
-          }
+            range: {
+              sheetId,
+              startRowIndex: rowIdx,
+              endRowIndex: rowIdx + 1,
+              startColumnIndex: c0,
+              endColumnIndex: c0 + widget.width,
+            },
+            bottom: {
+              style: "SOLID",
+              color: hexColor(Styles.dashboard.matrixGrid.rowDivider),
+            },
+          },
         });
       }
     });
@@ -845,9 +1796,11 @@ const DashboardCore = (function () {
 
   // Revelamos únicamente el contrato público del Dashboard
   return Object.freeze({
-    refreshDashboard
+    refreshDashboard,
   });
 })();
 
 /** Puente global: Google Sheets requiere que los handlers de menú vivan en el ámbito global. */
-function refreshDashboard() { return DashboardCore.refreshDashboard(); }
+function refreshDashboard() {
+  return DashboardCore.refreshDashboard();
+}
