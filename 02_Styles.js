@@ -189,3 +189,7 @@ const Styles = (function () {
     applyHeaderStyle: applyHeaderStyle
   });
 })();
+
+if (typeof globalThis !== "undefined") {
+  globalThis.Styles = Styles;
+}

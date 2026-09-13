@@ -82,8 +82,350 @@ const InfoActions = (function () {
   }
 
   const INSTRUCTIONS_MANUAL = Object.freeze([
-    // ... [EL CONTENIDO DEL MANUAL SE MANTIENE EXACTAMENTE IGUAL - LO OMITO PARA NO ALARGAR INNECESARIAMENTE, COPIA TU ARRAY INSTRUCTIONS_MANUAL AQUÍ] ...
-    // Nota: Por cuestiones de espacio en la respuesta, inserta aquí tu variable INSTRUCTIONS_MANUAL tal cual la tienes en tu código original.
+    {
+      sectionTitle: "1. INSTALACIÓN Y SEGURIDAD DEL SISTEMA",
+      sectionIcon: "🚀",
+      badge: "PUESTA EN MARCHA",
+      headers: ["Componente / Concepto", "¿Qué hace y cómo funciona?", "Buenas Prácticas y Consejos"],
+      rows: [
+        [
+          "🚀 Instalación del Dashboard",
+          "Se ejecuta desde el menú '📊 Panel financiero' > '🚀 Instalar dashboard'. Crea y configura automáticamente todas las hojas necesarias (Ajustes, Dashboard, Cálculos, etc.) sin interferir con otras hojas del documento.",
+          "Solo se ejecuta la primera vez. Si el sistema ya está instalado, te ofrecerá reparar o reconfigurar de manera segura sin sobreescribir datos."
+        ],
+        [
+          "🔒 Contraseña Maestra (Superadmin)",
+          "Durante la instalación se solicita crear una contraseña de administrador. Protege las acciones críticas del submenú 'Superadmin' (Desinstalar, Limpiar datos, Restablecer formato).",
+          "No se guarda en ninguna celda visible: reside en las propiedades protegidas del script ('SystemProperties'). Evita que usuarios no autorizados borren datos por error."
+        ],
+        [
+          "🛡️ Protección de Hojas y Fórmulas",
+          "Las hojas de base de datos importadas ('Ventas', 'Compras', etc.) y la hoja de 'Cálculos' quedan protegidas para asegurar la integridad de las fórmulas matriciales.",
+          "Nunca desprotejas manualmente las hojas del sistema; si necesitas añadir datos adicionales, utiliza las hojas editables ('Gastos Fijos', 'Bancos', 'Ajustes')."
+        ]
+      ]
+    },
+    {
+      sectionTitle: "2. CONEXIÓN CON TU ERP (CATÁLOGO DE CONECTORES Y EXTENSIONES)",
+      sectionIcon: "🔌",
+      badge: "PLANES Y CONECTIVIDAD",
+      headers: ["Modelo / Módulo", "Características y Alcance", "Precios y Activación"],
+      rows: [
+        [
+          "🌱 Versión Base (Modo Limpio o Demo)",
+          "100% Funcional sin coste. Permite usar el Dashboard introduciendo manualmente los registros en las hojas operativas ('Gastos Fijos', 'Bancos', etc.) o cargando datos de prueba simulados (Mock ERP).",
+          "Gratis para siempre. Incluye todo el motor financiero, matriz de cashflow, métricas de solvencia, Runway y semáforos."
+        ],
+        [
+          "🔌 Módulos y Conectores ERP (SERVEIX)",
+          "Conexión directa mediante API para sincronizar facturas emitidas, compras, abonos, cobros, pagos y vencimientos en tiempo real mediante módulos conectores desarrollados por SERVEIX.",
+          "10 € (Licencia comercial de SERVEIX · Pago único de por vida con actualizaciones). Conectores desarrollados de forma independiente por SERVEIX."
+        ],
+        [
+          "🛒 Compra y Activación de Licencias",
+          "Adquiere las licencias de conectores en https://www.serveix.me. Tras el pago recibirás tu clave para activarla en el menú '🚀 Conectores ERP y Ofertas' o en el panel de Información.",
+          "Desarrollado por Sergio Queral Tolos (SERVEIX). Web: www.serveix.me | Contacto: soporte@serveix.me."
+        ],
+        [
+          "⚖️ Independencia y aviso legal",
+          "Esta plantilla y sus conectores son creaciones propias e independientes de SERVEIX. Los proveedores de ERPs o software de gestión no son responsables del desarrollo, datos ni soporte técnico de esta plantilla.",
+          "Cualquier consulta, incidencia o soporte técnico es gestionado exclusivamente por SERVEIX a través de soporte@serveix.me."
+        ],
+        [
+          "📦 Migración entre versiones (1 Clic)",
+          "Si en el futuro descargas una nueva versión o plantilla (/copy) del Dashboard, puedes importar todos tus datos manuales desde 'Superadmin' > 'Migrar datos desde otro Dashboard'.",
+          "Solo pegas el enlace de tu hoja anterior y el sistema transfiere Gastos Fijos, Bancos, Equipo y Ajustes en 3 segundos sin copiar a mano."
+        ],
+        [
+          "🔁 Sincronización continua",
+          "Con un conector ERP activado, ejecuta 'Sincronizar datos' en el menú superior para actualizar las bases de datos contables en cuestión de segundos.",
+          "Recomendado ejecutar al iniciar la jornada o tras contabilizar facturas y cobros en tu programa de facturación."
+        ]
+      ]
+    },
+    {
+      sectionTitle: "3. GUÍA DE BOTONES Y MENÚ '📊 PANEL FINANCIERO'",
+      sectionIcon: "🖱️",
+      badge: "OPERATIVA DIARIA",
+      headers: ["Botón / Opción del Menú", "¿Para qué sirve exactamente?", "Resultado esperado en el libro"],
+      rows: [
+        [
+          "📈 Actualizar Dashboard",
+          "Fuerza el recálculo completo de todas las métricas del motor ('07_Engine.js') y refresca visualmente las tarjetas, semáforos y listas del Dashboard.",
+          "Úsalo tras añadir gastos fijos, nóminas en 'Equipo' o saldos en 'Bancos' para que los KPIs reflejen los cambios al instante."
+        ],
+        [
+          "🗂️ Clasificar Tipo de Flujo",
+          "Analiza automáticamente los conceptos de las hojas 'Gastos Fijos' e 'Ingresos Recurrentes' y asigna si corresponden a flujo Operativo, de Inversión o de Financiación.",
+          "Asegura que el cálculo de la 'Matriz_Cashflow' y el EBITDA no se distorsionen con gastos financieros o de capital."
+        ],
+        [
+          "🔑 Conectar ERP / Activar Licencia",
+          "Permite introducir la clave de licencia adquirida por 10 € en www.serveix.me para activar la conexión API con tu software ERP.",
+          "Una vez activada, la opción actualiza el menú y habilita la sincronización automática de por vida."
+        ],
+        [
+          "🔀 Cambiar / Conectar Proveedor",
+          "Permite modificar la API Key de tu ERP o alternar entre el entorno de pruebas (Mock) y tu cuenta real conectada.",
+          "Valida las credenciales antes de guardar y te pregunta si deseas sincronizar de inmediato."
+        ],
+        [
+          "🛠️ Reparar Hojas (Superadmin)",
+          "Restaura fórmulas borradas, cabeceras alteradas y rangos con nombre del sistema que hayan podido sufrir manipulaciones accidentales.",
+          "NO borra tus datos: respeta completamente tus registros manuales y vuelve a dejar las fórmulas operativas."
+        ],
+        [
+          "🖌️ Restablecer Formato (Superadmin)",
+          "Vuelve a aplicar los colores corporativos, bordes, tamaños de fuente y alineaciones originales según la guía de estilo ('02_Styles.js').",
+          "Muy útil si alguien ha pegado celdas con formatos externos de Excel o estilos rotos."
+        ],
+        [
+          "📦 Migrar datos desde otro Dashboard (Superadmin)",
+          "Transfiere automáticamente las tablas manuales y configuraciones de una versión o copia anterior del Dashboard.",
+          "Asistente en 1 clic: solo introduce el enlace de la hoja previa y los datos se vuelcan sin tocar fórmulas."
+        ],
+        [
+          "🧹 Limpiar Datos (Superadmin)",
+          "Elimina permanentemente los registros de las hojas de datos importados ('Ventas', 'Compras', etc.) respetando la estructura y tus hojas manuales.",
+          "Requiere confirmación escrita explícita para evitar pérdidas involuntarias."
+        ],
+        [
+          "🗑️ Desinstalar dashboard (Superadmin)",
+          "Elimina las hojas del sistema, desprotege el archivo y resetea las propiedades internas, dejando el libro en su estado previo.",
+          "Acción de máxima seguridad: requiere contraseña de administrador y confirmación de seguridad."
+        ],
+        [
+          "ℹ️ Información y ayuda",
+          "Abre el diálogo modal con acceso rápido a esta guía de instrucciones, opciones de activación y contacto de SERVEIX.",
+          "Puedes llamarlo tanto desde el menú superior como desde el botón gráfico de la hoja."
+        ]
+      ]
+    },
+    {
+      sectionTitle: "4. INTERPRETACIÓN DE MÉTRICAS DEL DASHBOARD",
+      sectionIcon: "📊",
+      badge: "ANÁLISIS FINANCIERO",
+      headers: ["Indicador / Métrica", "¿Cómo se calcula y qué significa?", "Cómo interpretarlo y Semáforos"],
+      rows: [
+        [
+          "💵 Saldo Real Tesorería",
+          "Suma de todos los saldos registrados en las cuentas de la hoja 'Bancos' más los cobros y pagos bancarios consolidados.",
+          "Es la liquidez en cuenta ahora mismo. Debe coincidir con la posición real de tus extractos bancarios."
+        ],
+        [
+          "⚖️ Posición Neta",
+          "Calcula: [Cobros Pendientes de Clientes] - [Pagos Pendientes a Proveedores].",
+          "🟢 Positiva: Te deben más de lo que debes a proveedores.\n🔴 Negativa: Tienes más obligaciones a pagar que derechos de cobro."
+        ],
+        [
+          "🔮 Saldo Tras Pendientes",
+          "Simulación: [Saldo Real Tesorería] + [Posición Neta]. Responde a: ¿cuánto dinero quedaría si hoy se cobrase todo y se pagase todo?",
+          "Si este valor es negativo, la empresa tiene un déficit estructural de caja a corto plazo que requerirá financiación."
+        ],
+        [
+          "🛡️ Caja Disponible",
+          "Tesorería Real restando la reserva estimada para impuestos del trimestre (IVA devengado - deducible, IRPF Mod. 111 y provisión Sociedades).",
+          "🟢 Por encima del mínimo: Caja libre para operar.\n🔴 En peligro: Gastarías dinero que pertenece a la Agencia Tributaria."
+        ],
+        [
+          "🌊 Liquidez Total",
+          "Suma: [Caja Disponible] + [Crédito no dispuesto en pólizas bancarias indicado en Ajustes].",
+          "Representa el poder de compra y reacción financiera inmediata ante imprevistos u oportunidades de negocio."
+        ],
+        [
+          "⏳ Runway (Meses de Colchón)",
+          "Meses que la caja disponible puede mantener viva la empresa a ritmo de consumo mensual (gastos fijos + nóminas + compras medias).",
+          "🟢 > 3-6 meses: Zona de tranquilidad operativa.\n🟡 1-3 meses: Precaución.\n🔴 < 1 mes: Riesgo crítico de insolvencia."
+        ],
+        [
+          "🧱 Cobertura de Deudas",
+          "Ratio: ([Tesorería Real] + [Cobros Pendientes]) / [Pagos Pendientes].",
+          "🟢 >= 1.0 (100%): Todas las deudas registradas están cubiertas.\n🔴 < 0.75: No hay suficiente caja esperada para cumplir compromisos."
+        ],
+        [
+          "📈 Ventas Netas",
+          "Facturación neta acumulada en el ejercicio: [Total Ventas] - [Total Abonos / Devoluciones].",
+          "Mide el volumen de negocio real y sirve de denominador para los ratios de rentabilidad operativa."
+        ],
+        [
+          "💎 Resultado Operativo (EBITDA)",
+          "Margen económico de la actividad antes de gastos financieros, amortizaciones e impuestos.",
+          "🟢 Positivo: Tu modelo operativo genera beneficio.\n🔴 Negativo: La empresa pierde dinero operando, con independencia de la financiación."
+        ],
+        [
+          "🎯 Margen Operativo (%)",
+          "Porcentaje: [Resultado Operativo] / [Ventas Netas].",
+          "Compara directamente contra el 'Objetivo de Margen' definido en la hoja 'Ajustes'. 🟢 Verde si lo supera, 🔴 Rojo si queda por debajo."
+        ],
+        [
+          "💧 Flujo de Caja del Mes",
+          "Cobros reales ingresados en banco en el mes en curso menos pagos reales salidos en el mes (Criterio de caja puro).",
+          "A diferencia del beneficio contable, refleja si este mes la cuenta corriente ha engordado o ha adelgazado."
+        ],
+        [
+          "🏛️ Impuestos Pendientes",
+          "Bolsa estimada para liquidaciones tributarias: IVA neto acumulado + Retenciones IRPF nóminas/alquileres + Provisión de Sociedades.",
+          "No es dinero del negocio: mantén siempre esta cantidad separada o reservada en tu previsión de tesorería."
+        ],
+        [
+          "📥 Pendiente de Cobro",
+          "Total de facturas emitidas a clientes que aún no han sido cobradas (vencidas o vigentes).",
+          "Mide el capital circulante en manos de terceros. Un volumen desmedido exige revisar políticas de cobro."
+        ],
+        [
+          "⚠️ Morosidad de Clientes",
+          "Importe total de facturas emitidas cuya fecha de vencimiento ya ha expirado y siguen sin cobrar.",
+          "🟢 0 €: Cartera al día.\n🔴 > 0 €: Deuda vencida. Requiere acción inmediata de reclamación."
+        ],
+        [
+          "🚨 Ratio de Morosidad (%)",
+          "Porcentaje: [Morosidad de Clientes] / [Pendiente de Cobro Total].",
+          "🟢 < 5%: Nivel excelente de cobro.\n🟡 5% - 15%: Nivel de alerta.\n🔴 > 15%: Riesgo grave de fallidos e impagados."
+        ],
+        [
+          "📤 Pendiente de Pago",
+          "Obligaciones totales contraídas con proveedores y acreedores pendientes de liquidar.",
+          "Controla que las fechas de vencimiento de tus pagos estén alineadas con el calendario de cobros de clientes."
+        ]
+      ]
+    },
+    {
+      sectionTitle: "5. GUÍA FISCAL Y TRIBUTARIA (GESTIÓN DE RESERVAS)",
+      sectionIcon: "🏛️",
+      badge: "IMPUESTOS Y OBLIGACIONES",
+      headers: ["Impuesto / Modelo", "¿Cómo opera y cuándo se liquida?", "Regla de Oro y Buenas Prácticas"],
+      rows: [
+        [
+          "🏛️ Provisión Trimestral de Impuestos",
+          "El dinero recaudado por IVA o retenido por IRPF no es beneficio de la empresa, sino fondos en depósito de la Agencia Tributaria.",
+          "El Dashboard descuenta automáticamente este importe en la tarjeta 'Caja Disponible' para asegurar que jamás gastes el dinero de tus tributos."
+        ],
+        [
+          "🧾 IVA Trimestral (Modelo 303)",
+          "Diferencia entre el IVA devengado (repercutido a clientes en facturas de venta) y el IVA soportado (pagado a proveedores deducible).",
+          "Vencimientos: 20 de abril (1T), 20 de julio (2T), 20 de octubre (3T) y 30 de enero (4T). Si facturas a crédito, recuerda que el devengo tributario suele generarse antes del cobro bancario real."
+        ],
+        [
+          "👥 Retenciones IRPF (Modelos 111 y 115)",
+          "Modelo 111: Retenciones a cuenta aplicadas a nóminas de empleados y facturas de profesionales autónomos.\nModelo 115: Retenciones por alquiler de inmuebles de la actividad.",
+          "Se liquidan trimestralmente (mismo calendario que el 303). Estas retenciones reducen tu liquidez disponible exactamente en la misma fecha de pago que el IVA."
+        ],
+        [
+          "🏢 Impuesto sobre Sociedades (Modelos 200 y 202)",
+          "Modelo 200: Declaración anual del gravamen del beneficio (23%-25% sobre base imponible positiva) que se presenta entre el 1 y el 25 de julio.\nModelo 202: Pagos fraccionados a cuenta en abril, octubre y diciembre.",
+          "Reserva mensualmente en una subcuenta bancaria o provisiona en 'Ajustes' el 20-25% del EBITDA positivo para amortiguar el impacto del pago corporativo anual."
+        ],
+        [
+          "📅 Calendario Tributario Crítico",
+          "Los días 20 de enero, abril, julio y octubre (y el 30 de enero para el 4T) son las fechas en las que el banco adeudará los cargos de Hacienda.",
+          "Comprueba 10 días antes del vencimiento la tarjeta 'Impuestos Pendientes' del Dashboard para cotejarla con el borrador de tu asesoría contable."
+        ],
+        [
+          "🛡️ Criterio de Caja vs Devengo",
+          "Salvo que estés expresamente acogido al Régimen Especial de Criterio de Caja (RECC), el IVA y el IRPF se adeudan por la fecha de emisión de la factura, no por la fecha de cobro bancario.",
+          "Una morosidad elevada de clientes te obligará a adelantar el IVA a Hacienda antes de haber cobrado la factura. Vigila el semáforo de morosidad."
+        ]
+      ]
+    },
+    {
+      sectionTitle: "6. PROCESOS Y RUTINAS DE TRABAJO RECOMENDADAS (WORKFLOWS)",
+      sectionIcon: "🔄",
+      badge: "RUTINAS DE GESTIÓN",
+      headers: ["Frecuencia / Rutina", "Paso a Paso Operativo", "Objetivo y Decisión Financiera"],
+      rows: [
+        [
+          "☀️ Rutina Diaria (5 Minutos)",
+          "1. Abre el Dashboard y pulsa 'Sincronizar datos ERP' (si tienes conector) o revisa tus saldos.\n2. Comprueba los semáforos de 'Caja Disponible' y 'Posición Neta'.\n3. Verifica si hay alertas de morosidad en rojo.",
+          "Detectar a primera hora si se requiere reclamar cobros o si el saldo bancario real cubre los pagos programados para el día."
+        ],
+        [
+          "🗓️ Rutina Semanal (15 Minutos)",
+          "1. Actualiza en la hoja 'Bancos' los saldos consolidados de tus cuentas.\n2. Revisa las facturas en 'Ventas' vencidas hace más de 15 días y activa reclamación.\n3. Planifica los pagos a proveedores de la siguiente semana según el saldo tras pendientes.",
+          "Evitar tensiones de liquidez a 7-15 días vista y mantener la morosidad por debajo del umbral del 5%."
+        ],
+        [
+          "🌙 Cierre Mensual (30 Minutos)",
+          "1. Registra en la hoja 'Equipo' los costes de nóminas y Seguridad Social del mes.\n2. Revisa la hoja 'Gastos Fijos' para confirmar si hay nuevas suscripciones o bajas.\n3. Pulsa '🗂️ Clasificar Tipo de Flujo' en el menú.\n4. Analiza la métrica 'Runway' y la 'Matriz_Cashflow'.",
+          "Conocer el EBITDA real del mes, confirmar si la empresa ha generado o quemado caja operativa y anticipar necesidades de póliza o crédito."
+        ],
+        [
+          "📋 Cierre Trimestral Fiscal (1 Hora)",
+          "1. Ejecuta una sincronización completa del trimestre.\n2. Compara el importe de la tarjeta 'Impuestos Pendientes' con el borrador de liquidación de tu gestor (Modelos 303 y 111).\n3. Tras el cargo bancario de Hacienda del día 20, verifica el nuevo saldo de caja libre.",
+          "Cero sobresaltos con Hacienda. Asegurar que tras abonar los impuestos trimestrales el Runway permanezca en zona verde (> 3-6 meses)."
+        ]
+      ]
+    },
+    {
+      sectionTitle: "7. CONSEJOS, TRUCOS Y ATAJOS DE TECLADO",
+      sectionIcon: "💡",
+      badge: "PRODUCTIVIDAD Y TRUCOS",
+      headers: ["Atajo / Consejo", "¿Cómo se utiliza en Google Sheets?", "Ventaja y Prevención de Errores"],
+      rows: [
+        [
+          "⌨️ Ctrl + Shift + V (Cmd + Shift + V en Mac)",
+          "Pega siempre como 'Solo valores' los datos extraídos de bancos o de ficheros Excel externos.",
+          "Evita sobreescribir las tipografías, colores, bordes y formatos condicionales de la plantilla."
+        ],
+        [
+          "⌨️ Ctrl + K (Vincular documentos)",
+          "Selecciona una celda (como el número de factura o un gasto) y pulsa Ctrl + K para añadir el enlace a su archivo PDF en Google Drive o a la web del proveedor.",
+          "Auditoría y control documental instantáneo en 1 clic para ti y tu gestor."
+        ],
+        [
+          "⌨️ Ctrl + Flecha / Ctrl + Inicio",
+          "Ctrl + Flecha Abajo salta al último registro de una tabla sin hacer scroll manual. Ctrl + Inicio vuelve de inmediato a la casilla B2 de la hoja.",
+          "Ahorra minutos de navegación en tablas con cientos de facturas o movimientos bancarios."
+        ],
+        [
+          "💳 Truco: Límite de Póliza en 'Ajustes'",
+          "Introduce en la hoja 'Ajustes' el límite contratado en pólizas de crédito o líneas de descuento bancario.",
+          "El sistema calculará automáticamente tu 'Liquidez Total' sumando la línea no dispuesta sin falsear tu saldo de tesorería real."
+        ],
+        [
+          "💾 Copias de Respaldo Históricas",
+          "Al finalizar cada ejercicio o trimestre, ve a 'Archivo' > 'Descargar' > 'Microsoft Excel (.xlsx)' o 'Crear una copia'.",
+          "Mantén una fotografía fija e inmutable de tus estados financieros cerrados para auditorías o comparativas interanuales."
+        ]
+      ]
+    },
+    {
+      sectionTitle: "8. PREGUNTAS FRECUENTES (FAQS) Y RESOLUCIÓN DE DUDAS",
+      sectionIcon: "❓",
+      badge: "SOPORTE Y FAQS",
+      headers: ["Pregunta Frecuente", "Explicación Detallada", "Solución / Canal de Ayuda"],
+      rows: [
+        [
+          "❓ ¿Qué ocurre si renombro una pestaña de la plantilla?",
+          "El motor del Dashboard localiza internamente las hojas mediante su identificador numérico inmutable (Sheet ID).",
+          "Puedes renombrar pestañas como 'Gastos Fijos' o 'Ajustes' según la denominación de tu empresa sin que las macros ni fórmulas fallen."
+        ],
+        [
+          "❓ ¿Se borran mis datos manuales al sincronizar con el conector ERP?",
+          "En absoluto. Las hojas manuales ('Gastos Fijos', 'Bancos', 'Equipo', 'Ajustes') están totalmente segregadas del proceso de sincronización.",
+          "El conector únicamente actualiza las hojas transaccionales importadas ('Ventas', 'Compras', 'Cobros', 'Pagos')."
+        ],
+        [
+          "❓ ¿Cómo incluyo costes no registrados en el ERP (nóminas, autónomos, préstamos)?",
+          "Utiliza la hoja 'Equipo' para el coste de empleados (bruto + Seguridad Social a cargo de empresa) y la hoja 'Gastos Fijos' para cuotas de autónomos, préstamos y suministros.",
+          "El motor financiero suma ambas fuentes para calcular el gasto total real de tu actividad."
+        ],
+        [
+          "❓ ¿Qué hago si alguien borra una fórmula o desconfigura una hoja?",
+          "Accede al menú superior '📊 Panel financiero' > '⚙️ Superadmin' > '🛠️ Reparar Hojas'.",
+          "El asistente restaurará todas las fórmulas nativas, nombres de rango y validaciones de datos sin tocar ninguno de tus registros."
+        ],
+        [
+          "❓ ¿Cómo comparto el libro con mi equipo o asesor contable?",
+          "Usa el botón estándar 'Compartir' de Google Sheets. Asigna rol de 'Lector' o 'Comentarista' si solo deben consultar.",
+          "Las opciones críticas de modificación estructural están además protegidas mediante la contraseña de Superadmin creada durante la instalación."
+        ],
+        [
+          "❓ ¿Dónde solicito soporte técnico o solicito conectores para mi ERP?",
+          "SERVEIX ofrece soporte oficial y desarrollo de conectores independientes.",
+          "Escríbenos a soporte@serveix.me o visita https://www.serveix.me. ¡Me sirve!"
+        ]
+      ]
+    }
   ]);
 
   function showInfoModal() {
@@ -527,4 +869,16 @@ function uiShowDeveloperInfo() {
 }
 function mostrarInfoDesarrollador() {
   return InfoActions.showDeveloperInfo();
+}
+
+if (typeof globalThis !== "undefined") {
+  globalThis.InfoActions = InfoActions;
+  globalThis.uiShowInfoModal = uiShowInfoModal;
+  globalThis.mostrarModalInformacion = mostrarModalInformacion;
+  globalThis.uiOpenInstructionsSheet = uiOpenInstructionsSheet;
+  globalThis.abrirInstrucciones = abrirInstrucciones;
+  globalThis.abrirOcrearHojaInstrucciones = abrirOcrearHojaInstrucciones;
+  globalThis.regenerarInstrucciones = regenerarInstrucciones;
+  globalThis.uiShowDeveloperInfo = uiShowDeveloperInfo;
+  globalThis.mostrarInfoDesarrollador = mostrarInfoDesarrollador;
 }
