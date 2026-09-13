@@ -44,7 +44,12 @@ const SystemProperties = (function () {
      * ESCRITURA (Plural): Escribe 1 o múltiples propiedades en una sola llamada (Upsert).
      * @param {Object} properties Objeto con los pares { clave: "valor" }.
      */
-    set: (properties) => {
+    set: (properties, maybeValue) => {
+      if (typeof properties === "string") {
+        const obj = {};
+        obj[properties] = maybeValue;
+        properties = obj;
+      }
       if (!properties || typeof properties !== "object") return;
 
       const stringifiedProps = {};

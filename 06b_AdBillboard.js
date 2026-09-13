@@ -228,10 +228,9 @@ const AdBillboard = (function () {
         payload.catalog.length > 0
       ) {
         if (typeof SystemProperties !== "undefined") {
-          SystemProperties.set(
-            "SERVEIX_REMOTE_ADS_CACHE",
-            JSON.stringify(payload.catalog),
-          );
+          SystemProperties.set({
+            SERVEIX_REMOTE_ADS_CACHE: JSON.stringify(payload.catalog),
+          });
         }
         return true;
       }
