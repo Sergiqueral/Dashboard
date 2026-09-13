@@ -198,7 +198,7 @@ const DashboardCore = (function () {
       if (ss && ss.getRangeByName("ULTIMA_SYNC_TEXTO")) {
         return "=ULTIMA_SYNC_TEXTO";
       }
-    } catch (e) {}
+    } catch (e) { }
 
     if (!lastSync) return '="Sin sincronizaciones exitosas registradas"';
     const logName = getSysSheetFn("log").name;

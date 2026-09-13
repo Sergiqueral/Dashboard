@@ -85,7 +85,7 @@ const Storage = (function () {
       try {
         if (typeof Session !== "undefined") {
           activeUser = (Session.getActiveUser && Session.getActiveUser().getEmail()) ||
-                       (Session.getEffectiveUser && Session.getEffectiveUser().getEmail()) || "";
+            (Session.getEffectiveUser && Session.getEffectiveUser().getEmail()) || "";
         }
       } catch (e) {
         // Fallo silencioso intencional
