@@ -35,7 +35,7 @@ const ServerConfig = (function () {
       stelOrderSpreadsheetCopyUrl: "https://docs.google.com/spreadsheets/d/TU_ID_SPREADSHEET_STEL_ORDER/copy",
 
       // Opción A de instalación: Enlace directo al archivo de código del conector (Copiar y Pegar)
-      stelOrderCodeUrl: "https://raw.githubusercontent.com/Sergiqueral/Dashboard/modulo-stel-order/21_StelOrderAdapter.js"
+      stelOrderCodeUrl: "https://raw.githubusercontent.com/Sergiqueral/Dashboard/STELORDER-Dashboard_Sheets/21_StelOrderAdapter.js"
     }),
 
     // Módulos soportados para distribución y control
