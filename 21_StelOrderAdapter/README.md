@@ -31,3 +31,4 @@ Adaptador plug-and-play desacoplado para conectar el software de facturación y 
 ## ⚖️ Aviso Legal y de Responsabilidad
 
 Este conector y la plantilla de Google Sheets han sido desarrollados íntegramente por **SERVEIX** de forma independiente. SERVEIX es Solution Partner de STEL Order. Este producto no es un software oficial de STEL Order, ni está avalado, recomendado ni soportado técnicamente por STEL Order. STEL Order no es responsable del funcionamiento, integridad de datos, soporte o mantenimiento de esta plantilla. El soporte técnico es gestionado exclusivamente por SERVEIX a través de `soporte@serveix.me`.
+
