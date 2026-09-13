@@ -414,16 +414,18 @@ const ProviderGateway = (function () {
   function isProviderUnlocked(providerId) {
     if (!providerId || providerId === "MOCK_ERP") return true;
     const provider = resolveAdapter(providerId);
-    if (!provider) return false;
 
     const propGet =
       typeof SystemProperties !== "undefined"
         ? SystemProperties.get
         : getSysProperty;
-    const licenseProp = provider.licenseProperty || `${providerId}_LICENSE_KEY`;
+    const licenseProp = provider
+      ? provider.licenseProperty || `${providerId}_LICENSE_KEY`
+      : `${providerId}_LICENSE_KEY`;
     const savedKey = propGet(licenseProp);
 
     if (isTestLicenseKey(savedKey)) return true;
+    if (!provider) return false;
 
     const unlockedKey =
       provider.unlockedFlagProperty || `${providerId}_UNLOCKED`;

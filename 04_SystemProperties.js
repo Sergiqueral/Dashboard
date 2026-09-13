@@ -86,3 +86,9 @@ const SystemProperties = (function () {
     }
   });
 })();
+
+if (typeof globalThis !== "undefined") {
+  globalThis.SystemProperties = SystemProperties;
+  globalThis.getSysProperty = SystemProperties.get;
+  globalThis.setSysProperties = SystemProperties.set;
+}

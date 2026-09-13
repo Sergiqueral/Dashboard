@@ -84,3 +84,7 @@ const MockProvider = (function () {
     fetchData: fetchMockData_ // Referencia a nuestra función privada
   });
 })();
+
+if (typeof globalThis !== "undefined") {
+  globalThis.MockProvider = MockProvider;
+}
