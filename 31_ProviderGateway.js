@@ -25,22 +25,40 @@ const ProviderGateway = (function () {
     }
 
     if (typeof provider.id !== "string" || provider.id.trim() === "") {
-      throw new Error("Contrato de Proveedor roto: Falta la propiedad obligatoria 'id'.");
+      throw new Error(
+        "Contrato de Proveedor roto: Falta la propiedad obligatoria 'id'.",
+      );
     }
     if (typeof provider.label !== "string" || provider.label.trim() === "") {
-      throw new Error(`Contrato de Proveedor roto [${provider.id}]: Falta la propiedad obligatoria 'label'.`);
+      throw new Error(
+        `Contrato de Proveedor roto [${provider.id}]: Falta la propiedad obligatoria 'label'.`,
+      );
     }
-    if (typeof provider.apiKeyProperty !== "string" || provider.apiKeyProperty.trim() === "") {
-      throw new Error(`Contrato de Proveedor roto [${provider.label}]: Falta 'apiKeyProperty'.`);
+    if (
+      typeof provider.apiKeyProperty !== "string" ||
+      provider.apiKeyProperty.trim() === ""
+    ) {
+      throw new Error(
+        `Contrato de Proveedor roto [${provider.label}]: Falta 'apiKeyProperty'.`,
+      );
     }
-    if (typeof provider.baseUrlProperty !== "string" || provider.baseUrlProperty.trim() === "") {
-      throw new Error(`Contrato de Proveedor roto [${provider.label}]: Falta 'baseUrlProperty'.`);
+    if (
+      typeof provider.baseUrlProperty !== "string" ||
+      provider.baseUrlProperty.trim() === ""
+    ) {
+      throw new Error(
+        `Contrato de Proveedor roto [${provider.label}]: Falta 'baseUrlProperty'.`,
+      );
     }
     if (typeof provider.testConnection !== "function") {
-      throw new Error(`Contrato de Proveedor roto [${provider.label}]: No implementa 'testConnection()'.`);
+      throw new Error(
+        `Contrato de Proveedor roto [${provider.label}]: No implementa 'testConnection()'.`,
+      );
     }
     if (typeof provider.fetchData !== "function") {
-      throw new Error(`Contrato de Proveedor roto [${provider.label}]: No implementa 'fetchData()'.`);
+      throw new Error(
+        `Contrato de Proveedor roto [${provider.label}]: No implementa 'fetchData()'.`,
+      );
     }
 
     return true;
@@ -75,7 +93,11 @@ const ProviderGateway = (function () {
         if (key.endsWith("Provider") && key !== "MockProvider") {
           try {
             const candidate = globalThis[key];
-            if (candidate && candidate.id && typeof candidate.fetchData === "function") {
+            if (
+              candidate &&
+              candidate.id &&
+              typeof candidate.fetchData === "function"
+            ) {
               if (!_registry[candidate.id]) {
                 _registry[candidate.id] = candidate;
               }
@@ -94,8 +116,14 @@ const ProviderGateway = (function () {
   function loadDynamicModules_() {
     if (_dynamicModulesLoaded) return;
     try {
-      const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
-      if (typeof PropertiesService !== "undefined" && PropertiesService.getScriptProperties) {
+      const propGet =
+        typeof SystemProperties !== "undefined"
+          ? SystemProperties.get
+          : getSysProperty;
+      if (
+        typeof PropertiesService !== "undefined" &&
+        PropertiesService.getScriptProperties
+      ) {
         const props = PropertiesService.getScriptProperties().getProperties();
         for (const key in props) {
           if (key.startsWith("DYNAMIC_MODULE_")) {
@@ -106,7 +134,10 @@ const ProviderGateway = (function () {
                 const loader = new Function(code);
                 loader();
               } catch (err) {
-                console.warn(`Error al instanciar módulo dinámico ${moduleId}:`, err.message);
+                console.warn(
+                  `Error al instanciar módulo dinámico ${moduleId}:`,
+                  err.message,
+                );
               }
             }
           }
@@ -142,12 +173,17 @@ const ProviderGateway = (function () {
 
     const adapter = _registry[moduleId];
     if (!adapter) {
-      throw new Error(`El módulo ${moduleId} no registró un adaptador válido en ProviderGateway.`);
+      throw new Error(
+        `El módulo ${moduleId} no registró un adaptador válido en ProviderGateway.`,
+      );
     }
 
     validateProviderAdapter_(adapter);
 
-    const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
+    const propSet =
+      typeof SystemProperties !== "undefined"
+        ? SystemProperties.set
+        : setSysProperties;
     propSet({ ["DYNAMIC_MODULE_" + moduleId]: code });
     _dynamicModulesLoaded = true;
 
@@ -159,7 +195,8 @@ const ProviderGateway = (function () {
    */
   function removeDynamicModule(moduleId) {
     delete _registry[moduleId];
-    const propDelete = typeof SystemProperties !== "undefined" ? SystemProperties.delete : null;
+    const propDelete =
+      typeof SystemProperties !== "undefined" ? SystemProperties.delete : null;
     if (propDelete) propDelete("DYNAMIC_MODULE_" + moduleId);
     _dynamicModulesLoaded = false;
   }
@@ -180,7 +217,9 @@ const ProviderGateway = (function () {
   function getInstalledProviders() {
     discoverAdapters_();
     loadDynamicModules_();
-    return Object.values(_registry).filter(p => p && p.id && p.id !== "MOCK_ERP");
+    return Object.values(_registry).filter(
+      (p) => p && p.id && p.id !== "MOCK_ERP",
+    );
   }
 
   /**
@@ -190,8 +229,8 @@ const ProviderGateway = (function () {
     discoverAdapters_();
     loadDynamicModules_();
     return Object.values(_registry)
-      .filter(p => p !== null)
-      .map(p => {
+      .filter((p) => p !== null)
+      .map((p) => {
         validateProviderAdapter_(p);
         return p;
       });
@@ -202,17 +241,22 @@ const ProviderGateway = (function () {
    */
   function getInstallationOptions() {
     return getProviders()
-      .map(provider => {
+      .map((provider) => {
         const installation = provider.installation || {};
         return Object.freeze({
           mode: `PROVIDER:${provider.id}`,
           providerId: provider.id,
           label: installation.label || `Sincronizar con ${provider.label}`,
-          description: installation.description || "Conecta tu cuenta y descarga tus datos reales.",
-          seedSampleData: installation.seedSampleData === true
+          description:
+            installation.description ||
+            "Conecta tu cuenta y descarga tus datos reales.",
+          seedSampleData: installation.seedSampleData === true,
         });
       })
-      .sort((left, right) => Number(right.seedSampleData) - Number(left.seedSampleData));
+      .sort(
+        (left, right) =>
+          Number(right.seedSampleData) - Number(left.seedSampleData),
+      );
   }
 
   /**
@@ -225,7 +269,10 @@ const ProviderGateway = (function () {
     discoverAdapters_();
     loadDynamicModules_();
 
-    const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
+    const propGet =
+      typeof SystemProperties !== "undefined"
+        ? SystemProperties.get
+        : getSysProperty;
     const configuredId = propGet(CONFIG.activeProviderProperty);
 
     if (configuredId && _registry[configuredId]) {
@@ -250,14 +297,21 @@ const ProviderGateway = (function () {
   function getProvider() {
     const active = getActiveProvider();
     if (!active) {
-      const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
-      const configuredId = propGet(CONFIG.activeProviderProperty) || DEFAULT_PROVIDER_ID;
+      const propGet =
+        typeof SystemProperties !== "undefined"
+          ? SystemProperties.get
+          : getSysProperty;
+      const configuredId =
+        propGet(CONFIG.activeProviderProperty) || DEFAULT_PROVIDER_ID;
       const prov = resolveAdapter(configuredId);
       if (prov) return prov;
 
-      const errorMsg = typeof UiText !== "undefined"
-        ? UiText.format(UiText.errors.unknownProvider, { provider: configuredId })
-        : `Proveedor no registrado o no disponible: ${configuredId}`;
+      const errorMsg =
+        typeof UiText !== "undefined"
+          ? UiText.format(UiText.errors.unknownProvider, {
+              provider: configuredId,
+            })
+          : `Proveedor no registrado o no disponible: ${configuredId}`;
       throw new Error(errorMsg);
     }
     return active;
@@ -267,10 +321,17 @@ const ProviderGateway = (function () {
    * Obtiene credenciales usando metadatos del adaptador activo.
    */
   function getProviderCredentials(provider, options) {
-    const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
+    const propGet =
+      typeof SystemProperties !== "undefined"
+        ? SystemProperties.get
+        : getSysProperty;
 
-    let apiKey = options && options.forcePrompt ? "" : propGet(provider.apiKeyProperty);
-    let baseUrl = propGet(provider.baseUrlProperty, provider.defaultBaseUrl || "");
+    let apiKey =
+      options && options.forcePrompt ? "" : propGet(provider.apiKeyProperty);
+    let baseUrl = propGet(
+      provider.baseUrlProperty,
+      provider.defaultBaseUrl || "",
+    );
 
     if (!apiKey) {
       let ui = null;
@@ -280,28 +341,39 @@ const ProviderGateway = (function () {
         // Entorno no interactivo
       }
 
-      if (!ui) throw new Error("No hay credenciales configuradas para el proveedor activo y no hay interfaz para pedirlas.");
+      if (!ui)
+        throw new Error(
+          "No hay credenciales configuradas para el proveedor activo y no hay interfaz para pedirlas.",
+        );
 
-      const title = typeof UiText !== "undefined" ? UiText.dialogs.apiKeyTitle : "API KEY";
-      const promptTxt = typeof UiText !== "undefined" ? UiText.dialogs.apiKeyPrompt : "Credenciales";
+      const title =
+        typeof UiText !== "undefined" ? UiText.dialogs.apiKeyTitle : "API KEY";
+      const promptTxt =
+        typeof UiText !== "undefined"
+          ? UiText.dialogs.apiKeyPrompt
+          : "Credenciales";
 
       const response = ui.prompt(
         `${title}: ${provider.label}`,
         promptTxt,
-        ui.ButtonSet.OK_CANCEL
+        ui.ButtonSet.OK_CANCEL,
       );
 
       if (response.getSelectedButton() !== ui.Button.OK) return null;
 
       apiKey = response.getResponseText().trim();
-      const emptyError = typeof UiText !== "undefined" ? UiText.errors.apiKeyEmpty : "La API Key no puede estar vacía.";
+      const emptyError =
+        typeof UiText !== "undefined"
+          ? UiText.errors.apiKeyEmpty
+          : "La API Key no puede estar vacía.";
       if (!apiKey) throw new Error(emptyError);
     }
 
     const credentials = { apiKey, baseUrl: baseUrl.replace(/\/$/, "") };
     provider.testConnection(credentials);
 
-    if (!options || options.persist !== false) persistCredentials(provider, credentials);
+    if (!options || options.persist !== false)
+      persistCredentials(provider, credentials);
 
     return credentials;
   }
@@ -310,18 +382,19 @@ const ProviderGateway = (function () {
    * Persiste de forma segura las credenciales introducidas.
    */
   function persistCredentials(provider, credentials) {
-    const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
+    const propSet =
+      typeof SystemProperties !== "undefined"
+        ? SystemProperties.set
+        : setSysProperties;
     propSet({
       [provider.apiKeyProperty]: credentials.apiKey,
-      [provider.baseUrlProperty]: credentials.baseUrl
+      [provider.baseUrlProperty]: credentials.baseUrl,
     });
     return credentials;
   }
 
   // Claves de licencia de prueba / atajo para desarrollo y testing
-  const TEST_LICENSE_KEYS = Object.freeze([
-    "STEL-0000-0000-0000"
-  ]);
+  const TEST_LICENSE_KEYS = Object.freeze(["STEL-0000-0000-0000"]);
 
   /**
    * Comprueba si una clave dada corresponde a un atajo de licencia de test válido.
@@ -343,13 +416,17 @@ const ProviderGateway = (function () {
     const provider = resolveAdapter(providerId);
     if (!provider) return false;
 
-    const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
+    const propGet =
+      typeof SystemProperties !== "undefined"
+        ? SystemProperties.get
+        : getSysProperty;
     const licenseProp = provider.licenseProperty || `${providerId}_LICENSE_KEY`;
     const savedKey = propGet(licenseProp);
 
     if (isTestLicenseKey(savedKey)) return true;
 
-    const unlockedKey = provider.unlockedFlagProperty || `${providerId}_UNLOCKED`;
+    const unlockedKey =
+      provider.unlockedFlagProperty || `${providerId}_UNLOCKED`;
     return propGet(unlockedKey) === "true";
   }
 
@@ -358,15 +435,22 @@ const ProviderGateway = (function () {
    */
   function unlockProvider(providerId, licenseKey) {
     const provider = resolveAdapter(providerId);
-    const propSet = typeof SystemProperties !== "undefined" ? SystemProperties.set : setSysProperties;
+    const propSet =
+      typeof SystemProperties !== "undefined"
+        ? SystemProperties.set
+        : setSysProperties;
 
-    const licenseProp = provider ? provider.licenseProperty : `${providerId}_LICENSE_KEY`;
-    const unlockedProp = provider ? provider.unlockedFlagProperty : `${providerId}_UNLOCKED`;
+    const licenseProp = provider
+      ? provider.licenseProperty
+      : `${providerId}_LICENSE_KEY`;
+    const unlockedProp = provider
+      ? provider.unlockedFlagProperty
+      : `${providerId}_UNLOCKED`;
 
     propSet({
       [licenseProp]: licenseKey,
       [unlockedProp]: "true",
-      [CONFIG.activeProviderProperty]: providerId
+      [CONFIG.activeProviderProperty]: providerId,
     });
     return true;
   }
@@ -375,7 +459,8 @@ const ProviderGateway = (function () {
    * Enmascara una clave API para visualización segura.
    */
   function maskApiKey(apiKey) {
-    if (!apiKey || typeof apiKey !== "string" || apiKey.trim() === "") return "(No configurada)";
+    if (!apiKey || typeof apiKey !== "string" || apiKey.trim() === "")
+      return "(No configurada)";
     const clean = apiKey.trim();
     if (clean.length <= 4) return "••••";
     return "•".repeat(Math.min(clean.length - 4, 12)) + clean.slice(-4);
@@ -385,14 +470,18 @@ const ProviderGateway = (function () {
    * Consulta el estado de las credenciales de un proveedor.
    */
   function getActiveCredentialsState(provider) {
-    if (!provider) return { configured: false, maskedKey: "(Sin proveedor)", apiKey: "" };
-    const propGet = typeof SystemProperties !== "undefined" ? SystemProperties.get : getSysProperty;
+    if (!provider)
+      return { configured: false, maskedKey: "(Sin proveedor)", apiKey: "" };
+    const propGet =
+      typeof SystemProperties !== "undefined"
+        ? SystemProperties.get
+        : getSysProperty;
     const apiKey = propGet(provider.apiKeyProperty) || "";
     return {
       configured: Boolean(apiKey && apiKey.trim() !== ""),
       apiKey,
       maskedKey: maskApiKey(apiKey),
-      baseUrl: propGet(provider.baseUrlProperty, provider.defaultBaseUrl || "")
+      baseUrl: propGet(provider.baseUrlProperty, provider.defaultBaseUrl || ""),
     };
   }
 
@@ -423,13 +512,18 @@ const ProviderGateway = (function () {
   function getProviderCapabilities(providerId) {
     const adapter = resolveAdapter(providerId);
     if (!adapter) return null;
-    if (typeof adapter.getManifest === "function" && adapter.getManifest().capabilities) {
+    if (
+      typeof adapter.getManifest === "function" &&
+      adapter.getManifest().capabilities
+    ) {
       return adapter.getManifest().capabilities;
     }
-    return adapter.capabilities || {
-      dataTypes: ["ventas", "compras", "cobros", "pagos", "vencimientos"],
-      requiresApiKey: true
-    };
+    return (
+      adapter.capabilities || {
+        dataTypes: ["ventas", "compras", "cobros", "pagos", "vencimientos"],
+        requiresApiKey: true,
+      }
+    );
   }
 
   // Revelamos únicamente el contrato público agnóstico
@@ -459,7 +553,7 @@ const ProviderGateway = (function () {
     loadDynamicModules: loadDynamicModules_,
     getProviderManifest,
     getCommercialInfo,
-    getProviderCapabilities
+    getProviderCapabilities,
   });
 })();
 

@@ -7,7 +7,6 @@
 
 const UiText = (function () {
   const DICTIONARY = Object.freeze({
-
     /** Textos para los menús desplegables superiores de Google Sheets. */
     menu: Object.freeze({
       mainLabel: "📊 Panel financiero",
@@ -34,58 +33,75 @@ const UiText = (function () {
       menuConnectModule: "🚀 Conectores ERP y Ofertas...",
       serveixAdmin: "🔐 SERVEIX Control",
       issueLicense: "🔑 Emitir Clave de Licencia",
-      openLicenses: "📋 Ver Base de Licencias"
+      openLicenses: "📋 Ver Base de Licencias",
     }),
 
     /** Textos para ventanas emergentes, confirmaciones y avisos. */
     dialogs: Object.freeze({
       // Instalación
       installTitle: "🚀 Instalación del Dashboard",
-      installQuestion: "Vas a iniciar la instalación del sistema base.\n\n¿Deseas continuar y crear las hojas necesarias?",
+      installQuestion:
+        "Vas a iniciar la instalación del sistema base.\n\n¿Deseas continuar y crear las hojas necesarias?",
       installDone: "✅ Dashboard instalado",
       installFailed: "❌ Error durante la instalación",
       installSuccessClean: "El Dashboard se ha instalado correctamente.",
 
       // Selección del modo de instalación
       installModeTitle: "🚀 Modo de instalación",
-      installModePrompt: "Elige el modo de instalación escribiendo su número. Las opciones disponibles se detectan automáticamente:",
+      installModePrompt:
+        "Elige el modo de instalación escribiendo su número. Las opciones disponibles se detectan automáticamente:",
       installModeCleanLabel: "Instalación limpia",
-      installModeCleanDesc: "Sin datos ni proveedor. Lo configurarás tú más adelante.",
+      installModeCleanDesc:
+        "Sin datos ni proveedor. Lo configurarás tú más adelante.",
       installModeDemoLabel: "Datos de ejemplo",
       installModeDemoDesc: "Crea una empresa demo para probar el sistema.",
       installModeInvalid: "Opción no válida. Se ha cancelado la instalación.",
       installCleanDoneTitle: "✅ Instalación limpia completada",
-      installCleanDoneMessage: "El Dashboard está instalado y listo para usar.\n\n💡 ¿Utilizas un software de facturación o ERP? Puedes conectar tus facturas y cobros automáticamente consultando los conectores disponibles en el menú «🚀 Conectores ERP y Ofertas» o en https://www.serveix.me.",
+      installCleanDoneMessage:
+        "El Dashboard está instalado y listo para usar.\n\n💡 ¿Utilizas un software de facturación o ERP? Puedes conectar tus facturas y cobros automáticamente consultando los conectores disponibles en el menú «🚀 Conectores ERP y Ofertas» o en https://www.serveix.me.",
 
       // Instalación y entrega de módulos externos (Connectors / Marketplace)
       installModuleTitle: "🔑 Activar Licencia de Conector ERP",
-      installModulePrompt: "Introduce tu clave de licencia comercial de SERVEIX (ej. SERVEIX-XXXX-XXXX) para activar el conector:\n\n👉 Si aún no dispones de una clave, puedes adquirirla en: https://www.serveix.me\n\n💡 Atajo de test: Puedes escribir STEL-0000-0000-0000 para activar el conector en modo pruebas.\n\n⚖️ Aviso: Desarrollo independiente de SERVEIX. No es un software oficial del ERP ni cuenta con su soporte directo.\n\nEscribe tu clave a continuación:",
+      installModulePrompt:
+        "Introduce tu clave de licencia comercial de SERVEIX (ej. SERVEIX-XXXX-XXXX) para activar el conector:\n\n👉 Si aún no dispones de una clave, puedes adquirirla en: https://www.serveix.me\n\n💡 Atajo de test: Puedes escribir STEL-0000-0000-0000 para activar el conector en modo pruebas.\n\n⚖️ Aviso: Desarrollo independiente de SERVEIX. No es un software oficial del ERP ni cuenta con su soporte directo.\n\nEscribe tu clave a continuación:",
       installModuleSuccess: "🎉 ¡Módulo activado con éxito en este Dashboard!",
-      installModuleConfigureApiKeyPrompt: "¿Deseas configurar tu API Key ahora para sincronizar tus transacciones?",
-      installModuleFailed: "No se pudo activar el conector:\n\n{error}\n\n👉 Puedes obtener o revisar tu licencia en: https://www.serveix.me",
-      installModuleConnecting: "Validando licencia con SERVEIX y activando conector...",
+      installModuleConfigureApiKeyPrompt:
+        "¿Deseas configurar tu API Key ahora para sincronizar tus transacciones?",
+      installModuleFailed:
+        "No se pudo activar el conector:\n\n{error}\n\n👉 Puedes obtener o revisar tu licencia en: https://www.serveix.me",
+      installModuleConnecting:
+        "Validando licencia con SERVEIX y activando conector...",
       installModuleHelpTitle: "🚀 Catálogo de Conectores ERP",
-      installModuleHelpMessage: "Conecta tu software de facturación con el Dashboard mediante los conectores desarrollados por SERVEIX.\n\nPuedes consultar los módulos disponibles y adquirir tu licencia comercial en https://www.serveix.me.\n\nUna vez recibas tu clave por correo electrónico, actívala desde el menú «🚀 Conectores ERP y Ofertas».",
+      installModuleHelpMessage:
+        "Conecta tu software de facturación con el Dashboard mediante los conectores desarrollados por SERVEIX.\n\nPuedes consultar los módulos disponibles y adquirir tu licencia comercial en https://www.serveix.me.\n\nUna vez recibas tu clave por correo electrónico, actívala desde el menú «🚀 Conectores ERP y Ofertas».",
 
       // Credenciales y Licenciamiento
       apiKeyTitle: "🔑 API KEY activa",
       apiKeyPrompt: "Introduce las credenciales de acceso de tu proveedor:",
       licenseTitle: "🔑 Licencia de Módulo ERP",
-      licenseRequiredPrompt: "La versión gratuita te permite usar el Dashboard con datos manuales o de prueba.\n\nPara sincronizar con la API de tu software de facturación, adquiere el conector desarrollado por SERVEIX en https://www.serveix.me (pago único de por vida con actualizaciones):\n\nSi ya tienes tu clave de licencia de SERVEIX, escríbela a continuación:\n\n💡 Atajo de test: STEL-0000-0000-0000",
+      licenseRequiredPrompt:
+        "La versión gratuita te permite usar el Dashboard con datos manuales o de prueba.\n\nPara sincronizar con la API de tu software de facturación, adquiere el conector desarrollado por SERVEIX en https://www.serveix.me (pago único de por vida con actualizaciones):\n\nSi ya tienes tu clave de licencia de SERVEIX, escríbela a continuación:\n\n💡 Atajo de test: STEL-0000-0000-0000",
       licenseSuccessTitle: "🎉 ¡Módulo Desbloqueado!",
-      licenseSuccessMessage: "Licencia de conector activada de por vida con derecho a actualizaciones. Ya puedes configurar tu API Key.",
+      licenseSuccessMessage:
+        "Licencia de conector activada de por vida con derecho a actualizaciones. Ya puedes configurar tu API Key.",
       licenseTestSuccessTitle: "🧪 ¡Licencia de Test Activada!",
-      licenseTestSuccessMessage: "Se ha activado el conector en modo pruebas con la clave STEL-0000-0000-0000. El conector queda desbloqueado.",
+      licenseTestSuccessMessage:
+        "Se ha activado el conector en modo pruebas con la clave STEL-0000-0000-0000. El conector queda desbloqueado.",
       licenseInvalidTitle: "⚠️ Clave no válida",
-      licenseInvalidMessage: "La clave introducida no es válida. Puedes conseguir tu clave en https://www.serveix.me.",
+      licenseInvalidMessage:
+        "La clave introducida no es válida. Puedes conseguir tu clave en https://www.serveix.me.",
       licenseStatusTitle: "🔑 Estado de Licencia de Módulo",
-      licenseStatusActiveMessage: "Estado: ✅ ACTIVADA DE POR VIDA\nClave: {key}\nDesarrollador: SERVEIX\nDerecho a actualizaciones: SÍ\n\nSi deseas reemplazar tu clave de licencia por otra, escríbela a continuación:",
-      licenseStatusTestActiveMessage: "Estado: ✅ ACTIVA (MODO TEST / DESARROLLO)\nClave: {key}\nDesarrollador: SERVEIX\nDerecho a actualizaciones: SÍ\n\nSi deseas reemplazar tu clave de test por una clave comercial definitiva, escríbela a continuación:",
+      licenseStatusActiveMessage:
+        "Estado: ✅ ACTIVADA DE POR VIDA\nClave: {key}\nDesarrollador: SERVEIX\nDerecho a actualizaciones: SÍ\n\nSi deseas reemplazar tu clave de licencia por otra, escríbela a continuación:",
+      licenseStatusTestActiveMessage:
+        "Estado: ✅ ACTIVA (MODO TEST / DESARROLLO)\nClave: {key}\nDesarrollador: SERVEIX\nDerecho a actualizaciones: SÍ\n\nSi deseas reemplazar tu clave de test por una clave comercial definitiva, escríbela a continuación:",
 
       // Configuración de API Key
       apiKeyConfigTitle: "🔑 Configuración de API Key",
-      apiKeyConfigPrompt: "Proveedor activo: {provider}\nAPI Key actual: {maskedKey}\n\nIntroduce una nueva API Key para actualizarla (o pulsa Cancelar para no cambiarla):",
-      apiKeyConfigSuccess: "✅ Credenciales actualizadas correctamente para {provider}.",
+      apiKeyConfigPrompt:
+        "Proveedor activo: {provider}\nAPI Key actual: {maskedKey}\n\nIntroduce una nueva API Key para actualizarla (o pulsa Cancelar para no cambiarla):",
+      apiKeyConfigSuccess:
+        "✅ Credenciales actualizadas correctamente para {provider}.",
 
       // Diagnóstico
       diagnosticTitle: "🔍 Diagnóstico de Salud del Sistema",
@@ -94,88 +110,124 @@ const UiText = (function () {
       authorizationTitle: "🔒 CONTRASEÑA",
       authorizationPrompt: "Esta es una acción protegida.\n\n{action}",
       accessDeniedTitle: "❌ Acceso denegado",
-      accessDeniedMessage: "La contraseña introducida es incorrecta. Vuelve a intentarlo.",
+      accessDeniedMessage:
+        "La contraseña introducida es incorrecta. Vuelve a intentarlo.",
       setPasswordTitle: "🔒 Crear contraseña (Opcional)",
-      setPasswordPrompt: "Crea una contraseña maestra para proteger acciones críticas (Opcional: pulsa Cancelar o déjala en blanco para omitir):",
-      setPasswordEmpty: "Se ha omitido la contraseña maestra. Las acciones críticas solicitarán confirmación estándar.",
+      setPasswordPrompt:
+        "Crea una contraseña maestra para proteger acciones críticas (Opcional: pulsa Cancelar o déjala en blanco para omitir):",
+      setPasswordEmpty:
+        "Se ha omitido la contraseña maestra. Las acciones críticas solicitarán confirmación estándar.",
       confirmPasswordTitle: "🔒 Confirmar contraseña",
-      confirmPasswordPrompt: "Vuelve a escribir la misma contraseña para confirmarla:",
-      passwordMismatch: "Las contraseñas no coinciden. Se ha cancelado la instalación.",
+      confirmPasswordPrompt:
+        "Vuelve a escribir la misma contraseña para confirmarla:",
+      passwordMismatch:
+        "Las contraseñas no coinciden. Se ha cancelado la instalación.",
 
       // Sincronización inicial (tras instalar/reparar)
-      initialSyncQuestion: "¿Deseas descargar los datos de {provider} ahora para poblar el Dashboard?",
+      initialSyncQuestion:
+        "¿Deseas descargar los datos de {provider} ahora para poblar el Dashboard?",
       initialSyncDoneTitle: "✅ Sincronización completada",
-      initialSyncDoneMessage: "Se han importado {records} registros desde {provider} y el Dashboard está actualizado.",
+      initialSyncDoneMessage:
+        "Se han importado {records} registros desde {provider} y el Dashboard está actualizado.",
       initialSyncFailedTitle: "⚠️ Sincronización pendiente",
-      initialSyncFailedMessage: "La instalación terminó bien, pero hubo un problema al sincronizar: {error}.\n\nRevisa tus credenciales en Ajustes y vuelve a intentarlo desde el menú «Sincronizar proveedor activo».",
+      initialSyncFailedMessage:
+        "La instalación terminó bien, pero hubo un problema al sincronizar: {error}.\n\nRevisa tus credenciales en Ajustes y vuelve a intentarlo desde el menú «Sincronizar proveedor activo».",
 
       // Restablecimiento visual
       resetFormatsTitle: "🖌️ Restablecer formato",
-      resetFormatsPrompt: "Se restaurará el diseño original de todas las hojas del Dashboard.\n\nNo perderás información: tus datos, fórmulas, semillas y entradas manuales se conservarán intactos.\n\n¿Deseas continuar?",
+      resetFormatsPrompt:
+        "Se restaurará el diseño original de todas las hojas del Dashboard.\n\nNo perderás información: tus datos, fórmulas, semillas y entradas manuales se conservarán intactos.\n\n¿Deseas continuar?",
       resetFormatsDoneTitle: "✅ Formato restablecido",
-      resetFormatsDoneMessage: "El diseño de las hojas ha vuelto a su estado original sin afectar a tus datos.",
+      resetFormatsDoneMessage:
+        "El diseño de las hojas ha vuelto a su estado original sin afectar a tus datos.",
 
       // Limpieza de datos
       resetTitle: "⚠️ BORRAR DATOS",
-      resetPrompt: "Se eliminarán permanentemente todos los datos importados del ERP (las hojas que creaste a mano están a salvo).\n\nPara confirmar, escribe exactamente: BORRAR DATOS",
+      resetPrompt:
+        "Se eliminarán permanentemente todos los datos importados del ERP (las hojas que creaste a mano están a salvo).\n\nPara confirmar, escribe exactamente: BORRAR DATOS",
       resetDoneTitle: "✅ Datos eliminados",
-      resetDoneMessage: "El sistema ha vaciado correctamente todos los datos importados.",
+      resetDoneMessage:
+        "El sistema ha vaciado correctamente todos los datos importados.",
       nothingToResetTitle: "ℹ️ Acción no disponible",
-      nothingToResetMessage: "El Dashboard todavía no está instalado, por lo que no hay datos que borrar.",
+      nothingToResetMessage:
+        "El Dashboard todavía no está instalado, por lo que no hay datos que borrar.",
 
       // Migración entre Dashboards
       migrateTitle: "📦 Migrar datos desde otro Dashboard",
-      migratePrompt: "Pega el enlace (URL) o ID de tu Dashboard anterior para importar automáticamente tus tablas manuales (Gastos Fijos, Bancos, Equipo, Ajustes):",
+      migratePrompt:
+        "Pega el enlace (URL) o ID de tu Dashboard anterior para importar automáticamente tus tablas manuales (Gastos Fijos, Bancos, Equipo, Ajustes):",
       migrateConfirmTitle: "⚠️ Confirmar Importación",
-      migrateConfirmPrompt: "Se van a importar los datos del Dashboard anterior a este documento.\n\nLas filas de tus hojas operativas serán actualizadas con los valores importados.\n\n¿Deseas continuar?",
-      migrateInvalidUrl: "No se pudo acceder al documento indicado. Comprueba que el enlace sea correcto y que tu cuenta de Google tenga permisos de lectura.",
+      migrateConfirmPrompt:
+        "Se van a importar los datos del Dashboard anterior a este documento.\n\nLas filas de tus hojas operativas serán actualizadas con los valores importados.\n\n¿Deseas continuar?",
+      migrateInvalidUrl:
+        "No se pudo acceder al documento indicado. Comprueba que el enlace sea correcto y que tu cuenta de Google tenga permisos de lectura.",
       migrateSuccessTitle: "✅ Migración Completada",
-      migrateSuccessMessage: "Se han transferido con éxito tus datos:\n\n{details}\n\nEl Dashboard ha sido recalculado automáticamente.",
+      migrateSuccessMessage:
+        "Se han transferido con éxito tus datos:\n\n{details}\n\nEl Dashboard ha sido recalculado automáticamente.",
 
       // Desinstalación
       uninstallTitle: "🛑 BORRAR TODO: ACCIÓN IRREVERSIBLE",
-      uninstallPrompt: "Vas a eliminar el Dashboard completo. Esta acción no se puede deshacer.\n\n💥 Qué se destruye: Hojas del sistema, configuraciones, formatos y datos vinculados.\n🛡️ Qué se conserva: Únicamente las hojas y pestañas que hayas creado tú manualmente.\n\nSi entiendes las consecuencias, escribe exactamente: BORRAR TODO",
+      uninstallPrompt:
+        "Vas a eliminar el Dashboard completo. Esta acción no se puede deshacer.\n\n💥 Qué se destruye: Hojas del sistema, configuraciones, formatos y datos vinculados.\n🛡️ Qué se conserva: Únicamente las hojas y pestañas que hayas creado tú manualmente.\n\nSi entiendes las consecuencias, escribe exactamente: BORRAR TODO",
       uninstallKeepLicenseTitle: "🔑 Conservar Licencia Comercial",
-      uninstallKeepLicensePrompt: "Se ha detectado una licencia comercial de conector activa en este documento.\n\n¿Deseas CONSERVAR tu licencia para futuras instalaciones en este archivo?\n\n• Pulsa [SÍ] para conservarla (Recomendado). Si vuelves a instalar el Dashboard, tus conectores seguirán desbloqueados.\n• Pulsa [NO] para borrarla por completo junto con el resto del sistema.",
+      uninstallKeepLicensePrompt:
+        "Se ha detectado una licencia comercial de conector activa en este documento.\n\n¿Deseas CONSERVAR tu licencia para futuras instalaciones en este archivo?\n\n• Pulsa [SÍ] para conservarla (Recomendado). Si vuelves a instalar el Dashboard, tus conectores seguirán desbloqueados.\n• Pulsa [NO] para borrarla por completo junto con el resto del sistema.",
       uninstallDoneTitle: "✅ Dashboard desinstalado",
-      uninstallDoneMessage: "El Dashboard y sus configuraciones se han eliminado correctamente. Tus hojas manuales se conservan intactas.",
+      uninstallDoneMessage:
+        "El Dashboard y sus configuraciones se han eliminado correctamente. Tus hojas manuales se conservan intactas.",
       alreadyUninstalledTitle: "ℹ️ Acción no disponible",
-      alreadyUninstalledMessage: "El Dashboard no se encuentra en este documento, ya está desinstalado.",
+      alreadyUninstalledMessage:
+        "El Dashboard no se encuentra en este documento, ya está desinstalado.",
 
       // Confirmaciones de operaciones diarias
       refreshDashboardTitle: "📈 Actualizar Dashboard",
-      refreshDashboardPrompt: "Se recalculará visualmente todo el panel (KPIs y tesorería) usando los datos que tienes ahora mismo en las hojas.\n\nEsta operación no modifica tus datos, pero puede tardar unos segundos.\n\n¿Deseas continuar?",
+      refreshDashboardPrompt:
+        "Se recalculará visualmente todo el panel (KPIs y tesorería) usando los datos que tienes ahora mismo en las hojas.\n\nEsta operación no modifica tus datos, pero puede tardar unos segundos.\n\n¿Deseas continuar?",
       syncConfirmTitle: "🔁 Sincronizar datos",
-      syncConfirmPrompt: "Se descargarán los datos más recientes de {provider} para actualizar el Dashboard.\n\nEsto reemplazará el contenido actual de Ventas, Compras, Abonos y Gastos (se creará una copia de seguridad automática por precaución).\n\n¿Deseas continuar?",
+      syncConfirmPrompt:
+        "Se descargarán los datos más recientes de {provider} para actualizar el Dashboard.\n\nEsto reemplazará el contenido actual de Ventas, Compras, Abonos y Gastos (se creará una copia de seguridad automática por precaución).\n\n¿Deseas continuar?",
 
       // Prevención de errores
       alreadyInstalledTitle: "ℹ️ El Dashboard ya está activo",
-      alreadyInstalledMessage: "El sistema ya está funcionando. Ve al menú y utiliza «Actualizar Dashboard», «Reparar estructura» o «Cambiar proveedor» según lo que necesites.",
+      alreadyInstalledMessage:
+        "El sistema ya está funcionando. Ve al menú y utiliza «Actualizar Dashboard», «Reparar estructura» o «Cambiar proveedor» según lo que necesites.",
 
       // Estado sin proveedor conectado (instalación limpia)
       noProviderTitle: "🔌 Sin proveedor conectado",
-      noProviderMessage: "Actualmente no tienes ningún origen de datos vinculado. Ve al menú y selecciona «Conectar proveedor» para configurarlo.",
+      noProviderMessage:
+        "Actualmente no tienes ningún origen de datos vinculado. Ve al menú y selecciona «Conectar proveedor» para configurarlo.",
       repairNoProviderDoneTitle: "✅ Operación completada",
-      repairNoProviderDoneMessage: "Las hojas del Dashboard se han reconstruido con éxito.\n\nComo no hay proveedor conectado, recuerda usar «Conectar proveedor» cuando quieras bajar datos reales.",
+      repairNoProviderDoneMessage:
+        "Las hojas del Dashboard se han reconstruido con éxito.\n\nComo no hay proveedor conectado, recuerda usar «Conectar proveedor» cuando quieras bajar datos reales.",
       repairDoneTitle: "✅ Reparación completada",
-      repairDoneMessage: "Las hojas del Dashboard se han reconstruido con éxito.\n\nPara actualizar los datos con tu ERP, ve al menú y haz clic en «Sincronizar datos».",
+      repairDoneMessage:
+        "Las hojas del Dashboard se han reconstruido con éxito.\n\nPara actualizar los datos con tu ERP, ve al menú y haz clic en «Sincronizar datos».",
       reconfigureDoneTitle: "✅ Proveedor actualizado",
-      reconfigureDoneMessage: "Te has conectado correctamente a {provider}.\n\nSe han limpiado los datos anteriores. Para descargar la nueva información, ejecuta «Sincronizar datos».",
+      reconfigureDoneMessage:
+        "Te has conectado correctamente a {provider}.\n\nSe han limpiado los datos anteriores. Para descargar la nueva información, ejecuta «Sincronizar datos».",
 
       // Clasificación de Tipo de Flujo
       classifyFlowTypesTitle: "🗂️ Clasificación de Flujo de Caja",
-      classifyFlowTypesPrompt: "El sistema buscará palabras clave en el Concepto de tus Gastos Fijos e Ingresos Recurrentes para asignarles automáticamente un «Tipo de Flujo» si la celda está vacía.\n\nLas filas que ya clasificaste no se tocarán.\n\n¿Deseas continuar?",
-      classifyFlowTypesNothingToDo: "ℹ️ No hay nada que clasificar. Todas tus partidas ya tienen un Tipo de Flujo asignado. Puedes cambiarlas a mano usando los desplegables de las celdas.",
-      classifyFlowTypesDone: "✅ Se han clasificado {count} partidas automáticamente:\n\n{details}\n\nPor favor, revisa la columna «Tipo de Flujo» y usa los desplegables si necesitas corregir alguna."
+      classifyFlowTypesPrompt:
+        "El sistema buscará palabras clave en el Concepto de tus Gastos Fijos e Ingresos Recurrentes para asignarles automáticamente un «Tipo de Flujo» si la celda está vacía.\n\nLas filas que ya clasificaste no se tocarán.\n\n¿Deseas continuar?",
+      classifyFlowTypesNothingToDo:
+        "ℹ️ No hay nada que clasificar. Todas tus partidas ya tienen un Tipo de Flujo asignado. Puedes cambiarlas a mano usando los desplegables de las celdas.",
+      classifyFlowTypesDone:
+        "✅ Se han clasificado {count} partidas automáticamente:\n\n{details}\n\nPor favor, revisa la columna «Tipo de Flujo» y usa los desplegables si necesitas corregir alguna.",
     }),
 
     /** Mensajes de excepciones para capturar errores de ejecución. */
     errors: Object.freeze({
-      syncInProgress: "⏳ Ya hay una sincronización en curso. Espera unos segundos y vuelve a intentarlo.",
-      apiKeyEmpty: "❌ La API Key no puede estar vacía. Revisa la pestaña de Ajustes o consulta la guía del usuario.",
-      unknownProvider: "❌ El proveedor indicado no está registrado ({provider}). Verifica la configuración en la pestaña de Ajustes.",
-      unknownInstallMode: "❌ Modo de instalación no reconocido ({mode}). Por favor, elige una de las opciones del menú.",
-      unknownProtectedAction: "❌ Acción protegida no reconocida ({action}). Si el problema persiste, contacta con soporte."
+      syncInProgress:
+        "⏳ Ya hay una sincronización en curso. Espera unos segundos y vuelve a intentarlo.",
+      apiKeyEmpty:
+        "❌ La API Key no puede estar vacía. Revisa la pestaña de Ajustes o consulta la guía del usuario.",
+      unknownProvider:
+        "❌ El proveedor indicado no está registrado ({provider}). Verifica la configuración en la pestaña de Ajustes.",
+      unknownInstallMode:
+        "❌ Modo de instalación no reconocido ({mode}). Por favor, elige una de las opciones del menú.",
+      unknownProtectedAction:
+        "❌ Acción protegida no reconocida ({action}). Si el problema persiste, contacta con soporte.",
     }),
 
     /** Notificaciones efímeras que aparecen en la esquina inferior de la pantalla. */
@@ -187,8 +239,8 @@ const UiText = (function () {
       syncDownloadingTitle: "📥 Descargando...",
       syncDownloading: "Descargando transacciones y actualizando panel...",
       dashboardTitle: "📈 Dashboard actualizado",
-      dashboardRefreshed: "El panel ya muestra los datos más recientes."
-    })
+      dashboardRefreshed: "El panel ya muestra los datos más recientes.",
+    }),
   });
 
   /**
@@ -220,7 +272,7 @@ const UiText = (function () {
     dialogs: DICTIONARY.dialogs,
     errors: DICTIONARY.errors,
     toasts: DICTIONARY.toasts,
-    format: formatText
+    format: formatText,
   });
 })();
 

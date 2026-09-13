@@ -9,8 +9,7 @@
  * ============================================================================
  */
 
-const DevTests = (function() {
-
+const DevTests = (function () {
   // ==========================================================================
   // MOTOR DE ASERCIONES (Helpers)
   // ==========================================================================
@@ -28,7 +27,10 @@ const DevTests = (function() {
   }
 
   function assertEqual(actual, expected, message) {
-    assert(actual === expected, `${message} | Esperado: [${expected}] -> Obtenido: [${actual}]`);
+    assert(
+      actual === expected,
+      `${message} | Esperado: [${expected}] -> Obtenido: [${actual}]`,
+    );
   }
 
   // ==========================================================================
@@ -43,13 +45,33 @@ const DevTests = (function() {
     }
 
     // Normalización de números
-    assertEqual(Converters.normalizeNumber("12.50", 0), 12.5, "normalizeNumber procesa strings decimales.");
-    assertEqual(Converters.normalizeNumber(null, 5), 5, "normalizeNumber aplica fallback ante nulos.");
-    assertEqual(Converters.normalizeNumber("abc", 10), 10, "normalizeNumber aplica fallback ante NaN.");
+    assertEqual(
+      Converters.normalizeNumber("12.50", 0),
+      12.5,
+      "normalizeNumber procesa strings decimales.",
+    );
+    assertEqual(
+      Converters.normalizeNumber(null, 5),
+      5,
+      "normalizeNumber aplica fallback ante nulos.",
+    );
+    assertEqual(
+      Converters.normalizeNumber("abc", 10),
+      10,
+      "normalizeNumber aplica fallback ante NaN.",
+    );
 
     // Normalización de booleanos
-    assertEqual(Converters.normalizeBoolean(true), "SÍ", "normalizeBoolean traduce true a 'SÍ'.");
-    assertEqual(Converters.normalizeBoolean(0), "NO", "normalizeBoolean traduce falsy a 'NO'.");
+    assertEqual(
+      Converters.normalizeBoolean(true),
+      "SÍ",
+      "normalizeBoolean traduce true a 'SÍ'.",
+    );
+    assertEqual(
+      Converters.normalizeBoolean(0),
+      "NO",
+      "normalizeBoolean traduce falsy a 'NO'.",
+    );
   }
 
   // ==========================================================================
@@ -76,7 +98,11 @@ const DevTests = (function() {
     assertEqual(refund.base, -100, "[Abono] Base corregida a negativo.");
 
     // 3. Gastos (No desgranan IVA por defecto en este modelo)
-    const expense = Calculators.calculateCanonicalFinancials(50, 10, "expenses");
+    const expense = Calculators.calculateCanonicalFinancials(
+      50,
+      10,
+      "expenses",
+    );
     assertEqual(expense.total, 50, "[Gasto] Total mantenido.");
     assertEqual(expense.tax, 0, "[Gasto] IVA ignorado/puesto a cero.");
     assertEqual(expense.base, 50, "[Gasto] Base igual al total.");
@@ -92,7 +118,10 @@ const DevTests = (function() {
     if (typeof SystemDefinitions !== "undefined") {
       try {
         SystemDefinitions.validate();
-        assert(true, "SystemDefinitions superó la validación estricta de estructura.");
+        assert(
+          true,
+          "SystemDefinitions superó la validación estricta de estructura.",
+        );
       } catch (e) {
         assert(false, `SystemDefinitions falló la validación: ${e.message}`);
       }
@@ -100,201 +129,353 @@ const DevTests = (function() {
 
     // Validar que no hay IDs duplicados en SettingsLayout
     if (typeof SettingsLayout !== "undefined") {
-      const ids = SettingsLayout.filter(s => s.type !== "header").map(s => s.id);
+      const ids = SettingsLayout.filter((s) => s.type !== "header").map(
+        (s) => s.id,
+      );
       const uniqueIds = new Set(ids);
-      assertEqual(ids.length, uniqueIds.size, "SettingsLayout no tiene IDs de parámetros duplicados.");
+      assertEqual(
+        ids.length,
+        uniqueIds.size,
+        "SettingsLayout no tiene IDs de parámetros duplicados.",
+      );
     }
 
     // El modo de restablecimiento visual nunca puede generar escrituras de datos.
-    if (typeof VisualCompiler !== "undefined" && typeof SystemDefinitions !== "undefined") {
-      SystemDefinitions.getSystemSheetDefinitions().forEach((definition, index) => {
-        const requests = VisualCompiler.buildConfiguredSheet(null, definition, {
-          created: false,
-          formatOnly: true,
-          metadata: {
-            sheetId: index + 1,
-            index,
-            maxRows: definition.rows,
-            maxColumns: definition.columns,
-            hidden: !definition.visible,
-            hasFilter: false,
-            hasSystemProtection: true
-          }
-        });
+    if (
+      typeof VisualCompiler !== "undefined" &&
+      typeof SystemDefinitions !== "undefined"
+    ) {
+      SystemDefinitions.getSystemSheetDefinitions().forEach(
+        (definition, index) => {
+          const requests = VisualCompiler.buildConfiguredSheet(
+            null,
+            definition,
+            {
+              created: false,
+              formatOnly: true,
+              metadata: {
+                sheetId: index + 1,
+                index,
+                maxRows: definition.rows,
+                maxColumns: definition.columns,
+                hidden: !definition.visible,
+                hasFilter: false,
+                hasSystemProtection: true,
+              },
+            },
+          );
 
-        const writesValues = requests.some(request =>
-          Boolean(request.updateCells) ||
-          Boolean(request.repeatCell && String(request.repeatCell.fields || "").split(",").includes("userEnteredValue"))
-        );
-        assert(!writesValues, `[${definition.name}] El restablecimiento de formato no escribe valores.`);
-      });
-
-      const fixedExpenses = SystemDefinitions.getSystemSheetByKey("fixed_expenses");
-      const categoryColumnIndex = fixedExpenses.headers.indexOf("Categoría");
-      const repairRequests = VisualCompiler.buildConfiguredSheet(null, fixedExpenses, {
-        created: false,
-        forceReconcile: true,
-        seedSampleData: false,
-        metadata: {
-          sheetId: 999,
-          index: fixedExpenses.order - 1,
-          maxRows: fixedExpenses.rows,
-          maxColumns: fixedExpenses.columns,
-          hidden: !fixedExpenses.visible,
-          hasFilter: true,
-          hasSystemProtection: true
-        }
-      });
-      const categoryValidation = repairRequests.find(request =>
-        request.repeatCell &&
-        request.repeatCell.fields === "dataValidation" &&
-        request.repeatCell.range.startColumnIndex === categoryColumnIndex
+          const writesValues = requests.some(
+            (request) =>
+              Boolean(request.updateCells) ||
+              Boolean(
+                request.repeatCell &&
+                String(request.repeatCell.fields || "")
+                  .split(",")
+                  .includes("userEnteredValue"),
+              ),
+          );
+          assert(
+            !writesValues,
+            `[${definition.name}] El restablecimiento de formato no escribe valores.`,
+          );
+        },
       );
-      assert(Boolean(categoryValidation), "La reparación actualiza el desplegable de categorías.");
+
+      const fixedExpenses =
+        SystemDefinitions.getSystemSheetByKey("fixed_expenses");
+      const categoryColumnIndex = fixedExpenses.headers.indexOf("Categoría");
+      const repairRequests = VisualCompiler.buildConfiguredSheet(
+        null,
+        fixedExpenses,
+        {
+          created: false,
+          forceReconcile: true,
+          seedSampleData: false,
+          metadata: {
+            sheetId: 999,
+            index: fixedExpenses.order - 1,
+            maxRows: fixedExpenses.rows,
+            maxColumns: fixedExpenses.columns,
+            hidden: !fixedExpenses.visible,
+            hasFilter: true,
+            hasSystemProtection: true,
+          },
+        },
+      );
+      const categoryValidation = repairRequests.find(
+        (request) =>
+          request.repeatCell &&
+          request.repeatCell.fields === "dataValidation" &&
+          request.repeatCell.range.startColumnIndex === categoryColumnIndex,
+      );
       assert(
-        !repairRequests.some(request => request.addBanding || request.addConditionalFormatRule),
-        "La reparación no duplica bandas ni reglas condicionales existentes."
+        Boolean(categoryValidation),
+        "La reparación actualiza el desplegable de categorías.",
+      );
+      assert(
+        !repairRequests.some(
+          (request) => request.addBanding || request.addConditionalFormatRule,
+        ),
+        "La reparación no duplica bandas ni reglas condicionales existentes.",
       );
 
       const totalColumnIndex = fixedExpenses.headers.indexOf("Importe Total");
-      const repairedTotalFormula = repairRequests.find(request =>
-        request.repeatCell &&
-        request.repeatCell.fields === "userEnteredValue" &&
-        request.repeatCell.range.startColumnIndex === totalColumnIndex
+      const repairedTotalFormula = repairRequests.find(
+        (request) =>
+          request.repeatCell &&
+          request.repeatCell.fields === "userEnteredValue" &&
+          request.repeatCell.range.startColumnIndex === totalColumnIndex,
       );
-      assert(Boolean(repairedTotalFormula), "La reparación repone las fórmulas de Importe Total.");
+      assert(
+        Boolean(repairedTotalFormula),
+        "La reparación repone las fórmulas de Importe Total.",
+      );
       assertEqual(
-        repairedTotalFormula && repairedTotalFormula.repeatCell.cell.userEnteredValue.formulaValue,
+        repairedTotalFormula &&
+          repairedTotalFormula.repeatCell.cell.userEnteredValue.formulaValue,
         '=SI(CONTARA(A2:K2)=0;"";I2*(1+J2-K2))',
-        "La fórmula de Importe Total usa funciones y separadores en español."
+        "La fórmula de Importe Total usa funciones y separadores en español.",
       );
 
       const team = SystemDefinitions.getSystemSheetByKey("team");
-      assertEqual(team.headers.length, 26, "Equipo incorpora diez campos de costes variables sin desplazar las columnas existentes.");
-      assertEqual(team.headers.indexOf("Coste Mensual"), 11, "Coste Mensual conserva su posición para mantener compatibilidad.");
-      assertEqual(team.headers.indexOf("Provisión Despido"), 14, "Provisión Despido conserva su posición para mantener compatibilidad.");
-      assert(
-        MasterSeeds.team.every(seed => seed.length === team.headers.length),
-        "Todos los ejemplos de Equipo tienen el nuevo esquema completo."
+      assertEqual(
+        team.headers.length,
+        26,
+        "Equipo incorpora diez campos de costes variables sin desplazar las columnas existentes.",
       );
-      const teamRepairRequests = VisualCompiler.buildConfiguredSheet(null, team, {
-        created: false,
-        forceReconcile: true,
-        seedSampleData: false,
-        metadata: {
-          sheetId: 997,
-          index: team.order - 1,
-          maxRows: team.rows,
-          maxColumns: team.columns,
-          hidden: !team.visible,
-          hasFilter: true,
-          hasSystemProtection: true
-        }
-      });
-      const teamFormula = header => {
+      assertEqual(
+        team.headers.indexOf("Coste Mensual"),
+        11,
+        "Coste Mensual conserva su posición para mantener compatibilidad.",
+      );
+      assertEqual(
+        team.headers.indexOf("Provisión Despido"),
+        14,
+        "Provisión Despido conserva su posición para mantener compatibilidad.",
+      );
+      assert(
+        MasterSeeds.team.every((seed) => seed.length === team.headers.length),
+        "Todos los ejemplos de Equipo tienen el nuevo esquema completo.",
+      );
+      const teamRepairRequests = VisualCompiler.buildConfiguredSheet(
+        null,
+        team,
+        {
+          created: false,
+          forceReconcile: true,
+          seedSampleData: false,
+          metadata: {
+            sheetId: 997,
+            index: team.order - 1,
+            maxRows: team.rows,
+            maxColumns: team.columns,
+            hidden: !team.visible,
+            hasFilter: true,
+            hasSystemProtection: true,
+          },
+        },
+      );
+      const teamFormula = (header) => {
         const columnIndex = team.headers.indexOf(header);
-        const request = teamRepairRequests.find(candidate =>
-          candidate.repeatCell &&
-          candidate.repeatCell.fields === "userEnteredValue" &&
-          candidate.repeatCell.range.startColumnIndex === columnIndex
+        const request = teamRepairRequests.find(
+          (candidate) =>
+            candidate.repeatCell &&
+            candidate.repeatCell.fields === "userEnteredValue" &&
+            candidate.repeatCell.range.startColumnIndex === columnIndex,
         );
         return request && request.repeatCell.cell.userEnteredValue.formulaValue;
       };
       assertEqual(
         teamFormula("Coste Mensual"),
         '=SI(CONTARA(A2:K2;Q2:X2)=0;"";I2*(1+J2)+Y2+Z2+X2)',
-        "Coste Mensual suma salario, SS, pagas extra, horas extra y otros costes."
+        "Coste Mensual suma salario, SS, pagas extra, horas extra y otros costes.",
       );
       assertEqual(
         teamFormula("Provisión Mensual Pagas Extra"),
         '=SI(CONTARA(A2:K2;Q2:X2)=0;"";Q2*R2*(1+J2)/12)',
-        "La provisión mensual distribuye el coste empresarial anual de pagas extra."
+        "La provisión mensual distribuye el coste empresarial anual de pagas extra.",
       );
       assertEqual(
         teamFormula("Coste Horas Extra/Mes"),
         '=SI(CONTARA(A2:K2;Q2:X2)=0;"";V2*W2*(1+J2))',
-        "Las horas extra incorporan la Seguridad Social empresarial."
+        "Las horas extra incorporan la Seguridad Social empresarial.",
       );
-      ["Pagas Prorrateadas", "Mes Paga Extra 1", "Mes Paga Extra 2"].forEach(header => {
-        const columnIndex = team.headers.indexOf(header);
-        assert(
-          teamRepairRequests.some(request =>
-            request.repeatCell &&
-            request.repeatCell.fields === "dataValidation" &&
-            request.repeatCell.range.startColumnIndex === columnIndex
-          ),
-          `Equipo instala el desplegable de ${header}.`
-        );
-      });
+      ["Pagas Prorrateadas", "Mes Paga Extra 1", "Mes Paga Extra 2"].forEach(
+        (header) => {
+          const columnIndex = team.headers.indexOf(header);
+          assert(
+            teamRepairRequests.some(
+              (request) =>
+                request.repeatCell &&
+                request.repeatCell.fields === "dataValidation" &&
+                request.repeatCell.range.startColumnIndex === columnIndex,
+            ),
+            `Equipo instala el desplegable de ${header}.`,
+          );
+        },
+      );
       const extraPaymentsColumn = team.headers.indexOf("Pagas Extra/Año");
       assert(
-        !teamRepairRequests.some(request =>
-          request.repeatCell &&
-          request.repeatCell.fields === "dataValidation" &&
-          request.repeatCell.range.startColumnIndex === extraPaymentsColumn
+        !teamRepairRequests.some(
+          (request) =>
+            request.repeatCell &&
+            request.repeatCell.fields === "dataValidation" &&
+            request.repeatCell.range.startColumnIndex === extraPaymentsColumn,
         ),
-        "El desplegable de Pagas Extra/Año se instala después del lote para normalizar valores numéricos existentes."
+        "El desplegable de Pagas Extra/Año se instala después del lote para normalizar valores numéricos existentes.",
       );
 
-      const periodicityColumnIndex = fixedExpenses.headers.indexOf("Periodicidad");
-      const periodicityValidationRequest = repairRequests.find(request =>
-        request.repeatCell &&
-        request.repeatCell.fields === "dataValidation" &&
-        request.repeatCell.range.startColumnIndex === periodicityColumnIndex
+      const periodicityColumnIndex =
+        fixedExpenses.headers.indexOf("Periodicidad");
+      const periodicityValidationRequest = repairRequests.find(
+        (request) =>
+          request.repeatCell &&
+          request.repeatCell.fields === "dataValidation" &&
+          request.repeatCell.range.startColumnIndex === periodicityColumnIndex,
       );
       const periodicityOptions = periodicityValidationRequest
-        ? periodicityValidationRequest.repeatCell.cell.dataValidation.condition.values.map(value => value.userEnteredValue)
+        ? periodicityValidationRequest.repeatCell.cell.dataValidation.condition.values.map(
+            (value) => value.userEnteredValue,
+          )
         : [];
       assertEqual(
         JSON.stringify(periodicityOptions),
         JSON.stringify(SystemDefinitions.valueCatalogs.periodicities),
-        "El desplegable de periodicidad reutiliza el catálogo común e incluye Bimestral."
+        "El desplegable de periodicidad reutiliza el catálogo común e incluye Bimestral.",
       );
 
       if (typeof CashflowMatrix !== "undefined") {
-        assert(CashflowMatrix.isChargeMonth("Bimestral", "Enero", new Date(2026, 2, 1)), "Una periodicidad bimestral iniciada en enero se aplica en marzo.");
-        assert(!CashflowMatrix.isChargeMonth("Bimestral", "Enero", new Date(2026, 1, 1)), "Una periodicidad bimestral iniciada en enero no se aplica en febrero.");
+        assert(
+          CashflowMatrix.isChargeMonth(
+            "Bimestral",
+            "Enero",
+            new Date(2026, 2, 1),
+          ),
+          "Una periodicidad bimestral iniciada en enero se aplica en marzo.",
+        );
+        assert(
+          !CashflowMatrix.isChargeMonth(
+            "Bimestral",
+            "Enero",
+            new Date(2026, 1, 1),
+          ),
+          "Una periodicidad bimestral iniciada en enero no se aplica en febrero.",
+        );
 
-        const timeline = CashflowMatrix.buildTimeline(new Date(2026, 8, 11), new Date(2020, 0, 1), 24, 90);
-        assertEqual(timeline.months.length, 36, "La matriz contiene 24 meses históricos y 12 meses futuros.");
-        assertEqual(timeline.currentMonthIndex, 23, "El mes actual queda después de los 23 meses anteriores.");
-        assertEqual(timeline.months[0].getFullYear(), 2024, "Una fecha de actividad antigua se limita por el histórico configurado.");
-        assertEqual(timeline.months[0].getMonth(), 9, "El histórico de 24 meses comienza en octubre de 2024 para septiembre de 2026.");
+        const timeline = CashflowMatrix.buildTimeline(
+          new Date(2026, 8, 11),
+          new Date(2020, 0, 1),
+          24,
+          90,
+        );
+        assertEqual(
+          timeline.months.length,
+          36,
+          "La matriz contiene 24 meses históricos y 12 meses futuros.",
+        );
+        assertEqual(
+          timeline.currentMonthIndex,
+          23,
+          "El mes actual queda después de los 23 meses anteriores.",
+        );
+        assertEqual(
+          timeline.months[0].getFullYear(),
+          2024,
+          "Una fecha de actividad antigua se limita por el histórico configurado.",
+        );
+        assertEqual(
+          timeline.months[0].getMonth(),
+          9,
+          "El histórico de 24 meses comienza en octubre de 2024 para septiembre de 2026.",
+        );
 
-        const recentTimeline = CashflowMatrix.buildTimeline(new Date(2026, 8, 11), new Date(2026, 5, 1), 24, 90);
-        assertEqual(recentTimeline.months.length, 36, "Una empresa reciente conserva el mínimo visual de 24 meses históricos.");
+        const recentTimeline = CashflowMatrix.buildTimeline(
+          new Date(2026, 8, 11),
+          new Date(2026, 5, 1),
+          24,
+          90,
+        );
+        assertEqual(
+          recentTimeline.months.length,
+          36,
+          "Una empresa reciente conserva el mínimo visual de 24 meses históricos.",
+        );
 
-        const extendedTimeline = CashflowMatrix.buildTimeline(new Date(2026, 8, 11), new Date(2020, 0, 1), 36, 730);
-        assertEqual(extendedTimeline.months.length, 60, "La matriz respeta históricos y horizontes de previsión superiores al mínimo.");
+        const extendedTimeline = CashflowMatrix.buildTimeline(
+          new Date(2026, 8, 11),
+          new Date(2020, 0, 1),
+          36,
+          730,
+        );
+        assertEqual(
+          extendedTimeline.months.length,
+          60,
+          "La matriz respeta históricos y horizontes de previsión superiores al mínimo.",
+        );
 
         const receipts = new Array(36).fill(100);
         const payments = new Array(36).fill(-40);
-        const balances = CashflowMatrix.buildBalanceSeries(receipts, payments, timeline.currentMonthIndex, 1000);
+        const balances = CashflowMatrix.buildBalanceSeries(
+          receipts,
+          payments,
+          timeline.currentMonthIndex,
+          1000,
+        );
         assertEqual(
           balances.openingBalance[timeline.currentMonthIndex + 1],
           1000,
-          "La previsión parte del saldo bancario de cierre del mes actual."
+          "La previsión parte del saldo bancario de cierre del mes actual.",
         );
         assertEqual(
           balances.closingBalance[timeline.currentMonthIndex + 1],
           1060,
-          "El saldo previsto suma cobros y pagos con su signo."
+          "El saldo previsto suma cobros y pagos con su signo.",
         );
 
         const anchoredBalances = CashflowMatrix.buildAnchoredBalanceSeries(
           [100, 100, 100, 100],
           [-40, -40, -40, -40],
           1,
-          500
+          500,
         );
-        assertEqual(anchoredBalances.openingBalance[0], null, "No se inventan saldos anteriores a la fecha de apertura.");
-        assertEqual(anchoredBalances.openingBalance[1], 500, "El saldo declarado se aplica al inicio del mes de apertura.");
-        assertEqual(anchoredBalances.closingBalance[1], 560, "El cierre se calcula desde el saldo inicial y los movimientos del mes.");
-        assertEqual(anchoredBalances.openingBalance[2], 560, "Cada periodo posterior comienza con el cierre del mes anterior.");
+        assertEqual(
+          anchoredBalances.openingBalance[0],
+          null,
+          "No se inventan saldos anteriores a la fecha de apertura.",
+        );
+        assertEqual(
+          anchoredBalances.openingBalance[1],
+          500,
+          "El saldo declarado se aplica al inicio del mes de apertura.",
+        );
+        assertEqual(
+          anchoredBalances.closingBalance[1],
+          560,
+          "El cierre se calcula desde el saldo inicial y los movimientos del mes.",
+        );
+        assertEqual(
+          anchoredBalances.openingBalance[2],
+          560,
+          "Cada periodo posterior comienza con el cierre del mes anterior.",
+        );
 
-        const unavailableBalances = CashflowMatrix.buildAnchoredBalanceSeries([100, 100], [-40, -40], -1, 0);
-        assertEqual(unavailableBalances.openingBalance[0], null, "Sin fecha y saldos iniciales válidos no se inventa una apertura.");
-        assertEqual(unavailableBalances.closingBalance[1], null, "Sin ancla válida no se proyectan saldos teóricos.");
+        const unavailableBalances = CashflowMatrix.buildAnchoredBalanceSeries(
+          [100, 100],
+          [-40, -40],
+          -1,
+          0,
+        );
+        assertEqual(
+          unavailableBalances.openingBalance[0],
+          null,
+          "Sin fecha y saldos iniciales válidos no se inventa una apertura.",
+        );
+        assertEqual(
+          unavailableBalances.closingBalance[1],
+          null,
+          "Sin ancla válida no se proyectan saldos teóricos.",
+        );
 
         const payrollRow = new Array(26).fill("");
         payrollRow[0] = "SÍ";
@@ -309,76 +490,125 @@ const DevTests = (function() {
         payrollRow[21] = 10;
         payrollRow[22] = 20;
         payrollRow[23] = 100;
-        const payrollMonths = [new Date(2026, 5, 1), new Date(2026, 6, 1), new Date(2026, 11, 1)];
-        const scheduledPayroll = CashflowMatrix.buildTeamCostSeries([payrollRow], payrollMonths);
-        assertEqual(scheduledPayroll.total[0], 2960, "La paga extra no prorrateada se paga completa en junio.");
-        assertEqual(scheduledPayroll.total[1], 1660, "Un mes ordinario incluye salario, SS, horas extra y otros costes.");
-        assertEqual(scheduledPayroll.total[2], 2960, "La segunda paga extra no prorrateada se paga completa en diciembre.");
-        assertEqual(scheduledPayroll.socialSecurity[0], 660, "La SS mensual incluye salario, paga extra y horas extra.");
+        const payrollMonths = [
+          new Date(2026, 5, 1),
+          new Date(2026, 6, 1),
+          new Date(2026, 11, 1),
+        ];
+        const scheduledPayroll = CashflowMatrix.buildTeamCostSeries(
+          [payrollRow],
+          payrollMonths,
+        );
+        assertEqual(
+          scheduledPayroll.total[0],
+          2960,
+          "La paga extra no prorrateada se paga completa en junio.",
+        );
+        assertEqual(
+          scheduledPayroll.total[1],
+          1660,
+          "Un mes ordinario incluye salario, SS, horas extra y otros costes.",
+        );
+        assertEqual(
+          scheduledPayroll.total[2],
+          2960,
+          "La segunda paga extra no prorrateada se paga completa en diciembre.",
+        );
+        assertEqual(
+          scheduledPayroll.socialSecurity[0],
+          660,
+          "La SS mensual incluye salario, paga extra y horas extra.",
+        );
 
         const proratedPayrollRow = payrollRow.slice();
         proratedPayrollRow[18] = "SÍ";
-        const proratedPayroll = CashflowMatrix.buildTeamCostSeries([proratedPayrollRow], [new Date(2026, 6, 1)]);
+        const proratedPayroll = CashflowMatrix.buildTeamCostSeries(
+          [proratedPayrollRow],
+          [new Date(2026, 6, 1)],
+        );
         assert(
           Math.abs(proratedPayroll.total[0] - 1876.6666666667) < 0.0001,
-          "Las pagas extra prorrateadas se distribuyen entre los doce meses."
+          "Las pagas extra prorrateadas se distribuyen entre los doce meses.",
         );
       }
 
-      const recurringIncome = SystemDefinitions.getSystemSheetByKey("recurring_income");
-      const recurringCategoryColumnIndex = recurringIncome.headers.indexOf("Categoría");
-      const recurringRepairRequests = VisualCompiler.buildConfiguredSheet(null, recurringIncome, {
-        created: false,
-        forceReconcile: true,
-        seedSampleData: false,
-        metadata: {
-          sheetId: 998,
-          index: recurringIncome.order - 1,
-          maxRows: recurringIncome.rows,
-          maxColumns: recurringIncome.columns,
-          hidden: !recurringIncome.visible,
-          hasFilter: true,
-          hasSystemProtection: true
-        }
-      });
-      const recurringCategoryValidation = recurringRepairRequests.find(request =>
-        request.repeatCell &&
-        request.repeatCell.fields === "dataValidation" &&
-        request.repeatCell.range.startColumnIndex === recurringCategoryColumnIndex
+      const recurringIncome =
+        SystemDefinitions.getSystemSheetByKey("recurring_income");
+      const recurringCategoryColumnIndex =
+        recurringIncome.headers.indexOf("Categoría");
+      const recurringRepairRequests = VisualCompiler.buildConfiguredSheet(
+        null,
+        recurringIncome,
+        {
+          created: false,
+          forceReconcile: true,
+          seedSampleData: false,
+          metadata: {
+            sheetId: 998,
+            index: recurringIncome.order - 1,
+            maxRows: recurringIncome.rows,
+            maxColumns: recurringIncome.columns,
+            hidden: !recurringIncome.visible,
+            hasFilter: true,
+            hasSystemProtection: true,
+          },
+        },
       );
-      const fixedCategoryOptions = categoryValidation.repeatCell.cell.dataValidation.condition.values
-        .map(value => value.userEnteredValue);
-      const recurringCategoryOptions = recurringCategoryValidation.repeatCell.cell.dataValidation.condition.values
-        .map(value => value.userEnteredValue);
-      assert(recurringCategoryOptions.includes("Suscripciones"), "Ingresos recurrentes incluye su categoría Suscripciones.");
-      assert(recurringCategoryOptions.includes("Contratos de Mantenimiento"), "Ingresos recurrentes incluye Contratos de Mantenimiento.");
+      const recurringCategoryValidation = recurringRepairRequests.find(
+        (request) =>
+          request.repeatCell &&
+          request.repeatCell.fields === "dataValidation" &&
+          request.repeatCell.range.startColumnIndex ===
+            recurringCategoryColumnIndex,
+      );
+      const fixedCategoryOptions =
+        categoryValidation.repeatCell.cell.dataValidation.condition.values.map(
+          (value) => value.userEnteredValue,
+        );
+      const recurringCategoryOptions =
+        recurringCategoryValidation.repeatCell.cell.dataValidation.condition.values.map(
+          (value) => value.userEnteredValue,
+        );
       assert(
-        JSON.stringify(fixedCategoryOptions) !== JSON.stringify(recurringCategoryOptions),
-        "Gastos fijos e ingresos recurrentes usan catálogos de categorías distintos."
+        recurringCategoryOptions.includes("Suscripciones"),
+        "Ingresos recurrentes incluye su categoría Suscripciones.",
+      );
+      assert(
+        recurringCategoryOptions.includes("Contratos de Mantenimiento"),
+        "Ingresos recurrentes incluye Contratos de Mantenimiento.",
+      );
+      assert(
+        JSON.stringify(fixedCategoryOptions) !==
+          JSON.stringify(recurringCategoryOptions),
+        "Gastos fijos e ingresos recurrentes usan catálogos de categorías distintos.",
       );
 
       const logDefinition = SystemDefinitions.getSystemSheetByKey("log");
-      const alreadyCreatedLogRequests = VisualCompiler.buildConfiguredSheet(null, logDefinition, {
-        created: true,
-        sheetAlreadyCreated: true,
-        metadata: {
-          sheetId: 996,
-          index: logDefinition.order - 1,
-          maxRows: logDefinition.rows,
-          maxColumns: logDefinition.columns,
-          hidden: !logDefinition.visible,
-          hasFilter: false,
-          hasSystemProtection: false
-        }
-      });
+      const alreadyCreatedLogRequests = VisualCompiler.buildConfiguredSheet(
+        null,
+        logDefinition,
+        {
+          created: true,
+          sheetAlreadyCreated: true,
+          metadata: {
+            sheetId: 996,
+            index: logDefinition.order - 1,
+            maxRows: logDefinition.rows,
+            maxColumns: logDefinition.columns,
+            hidden: !logDefinition.visible,
+            hasFilter: false,
+            hasSystemProtection: false,
+          },
+        },
+      );
       assert(
-        !alreadyCreatedLogRequests.some(request => request.addSheet),
-        "Una hoja creada fuera del lote no genera una segunda petición addSheet."
+        !alreadyCreatedLogRequests.some((request) => request.addSheet),
+        "Una hoja creada fuera del lote no genera una segunda petición addSheet.",
       );
 
       [
         { key: "fixed_expenses", header: "Forma de Pago" },
-        { key: "recurring_income", header: "Forma de Cobro" }
+        { key: "recurring_income", header: "Forma de Cobro" },
       ].forEach(({ key, header }) => {
         const definition = SystemDefinitions.getSystemSheetByKey(key);
         const methodColumnIndex = definition.headers.indexOf(header);
@@ -393,97 +623,145 @@ const DevTests = (function() {
             maxColumns: definition.columns,
             hidden: !definition.visible,
             hasFilter: true,
-            hasSystemProtection: true
-          }
+            hasSystemProtection: true,
+          },
         });
-        const methodValidation = requests.find(request =>
-          request.repeatCell &&
-          request.repeatCell.fields === "dataValidation" &&
-          request.repeatCell.range.startColumnIndex === methodColumnIndex
+        const methodValidation = requests.find(
+          (request) =>
+            request.repeatCell &&
+            request.repeatCell.fields === "dataValidation" &&
+            request.repeatCell.range.startColumnIndex === methodColumnIndex,
         );
-        const validation = methodValidation && methodValidation.repeatCell.cell.dataValidation;
+        const validation =
+          methodValidation && methodValidation.repeatCell.cell.dataValidation;
         const actualOptions = validation
-          ? validation.condition.values.map(value => value.userEnteredValue)
+          ? validation.condition.values.map((value) => value.userEnteredValue)
           : [];
 
-        assert(Boolean(validation && validation.strict), `[${definition.name}] ${header} usa una lista cerrada.`);
+        assert(
+          Boolean(validation && validation.strict),
+          `[${definition.name}] ${header} usa una lista cerrada.`,
+        );
         assertEqual(
           JSON.stringify(actualOptions),
           JSON.stringify(SystemDefinitions.valueCatalogs.paymentMethods),
-          `[${definition.name}] ${header} reutiliza el catálogo común.`
+          `[${definition.name}] ${header} reutiliza el catálogo común.`,
         );
         assert(
-          MasterSeeds[key].every(seed => SystemDefinitions.valueCatalogs.paymentMethods.includes(seed[methodColumnIndex])),
-          `[${definition.name}] Las formas de pago/cobro demo pertenecen al catálogo común.`
+          MasterSeeds[key].every((seed) =>
+            SystemDefinitions.valueCatalogs.paymentMethods.includes(
+              seed[methodColumnIndex],
+            ),
+          ),
+          `[${definition.name}] Las formas de pago/cobro demo pertenecen al catálogo común.`,
         );
 
-        const bankAccountColumnIndex = definition.headers.indexOf("Cuenta Bancaria");
-        const bankAccountValidationRequest = requests.find(request =>
-          request.repeatCell &&
-          request.repeatCell.fields === "dataValidation" &&
-          request.repeatCell.range.startColumnIndex === bankAccountColumnIndex &&
-          request.repeatCell.cell.dataValidation.condition.type === "ONE_OF_RANGE"
+        const bankAccountColumnIndex =
+          definition.headers.indexOf("Cuenta Bancaria");
+        const bankAccountValidationRequest = requests.find(
+          (request) =>
+            request.repeatCell &&
+            request.repeatCell.fields === "dataValidation" &&
+            request.repeatCell.range.startColumnIndex ===
+              bankAccountColumnIndex &&
+            request.repeatCell.cell.dataValidation.condition.type ===
+              "ONE_OF_RANGE",
         );
-        const bankNames = MasterSeeds.banks.map(seed => seed[1]);
+        const bankNames = MasterSeeds.banks.map((seed) => seed[1]);
 
-        assertEqual(definition.headers.indexOf("Descripción"), -1, `[${definition.name}] Ya no contiene la columna Descripción.`);
+        assertEqual(
+          definition.headers.indexOf("Descripción"),
+          -1,
+          `[${definition.name}] Ya no contiene la columna Descripción.`,
+        );
         assert(
           !bankAccountValidationRequest,
-          `[${definition.name}] La validación bancaria se difiere hasta que Bancos exista.`
+          `[${definition.name}] La validación bancaria se difiere hasta que Bancos exista.`,
         );
         assert(
-          MasterSeeds[key].every(seed => bankNames.includes(seed[bankAccountColumnIndex])),
-          `[${definition.name}] Las cuentas bancarias demo existen en la hoja Bancos.`
+          MasterSeeds[key].every((seed) =>
+            bankNames.includes(seed[bankAccountColumnIndex]),
+          ),
+          `[${definition.name}] Las cuentas bancarias demo existen en la hoja Bancos.`,
         );
       });
       assert(
         typeof VisualCompiler.applyRelationalValidations === "function",
-        "El compilador expone la instalación diferida de validaciones entre hojas."
+        "El compilador expone la instalación diferida de validaciones entre hojas.",
       );
 
       const banks = SystemDefinitions.getSystemSheetByKey("banks");
-      assertEqual(banks.headers.indexOf("Saldo Inicial"), 4, "Bancos conserva una columna separada para el saldo inicial.");
-      assertEqual(banks.headers.indexOf("Saldo Actual"), 5, "Bancos incorpora el saldo actual manual para conciliación.");
-      assert(
-        MasterSeeds.banks.every(seed => seed.length === banks.headers.length),
-        "Las cuentas demo respetan el nuevo esquema de saldos bancarios."
+      assertEqual(
+        banks.headers.indexOf("Saldo Inicial"),
+        4,
+        "Bancos conserva una columna separada para el saldo inicial.",
       );
-      assert(Boolean(SettingsLayout.getById("cash_opening_date")), "Ajustes declara la fecha común del saldo inicial.");
-      assert(Boolean(SettingsLayout.getById("cash_current_balance_date")), "Ajustes declara la fecha común del saldo actual.");
+      assertEqual(
+        banks.headers.indexOf("Saldo Actual"),
+        5,
+        "Bancos incorpora el saldo actual manual para conciliación.",
+      );
+      assert(
+        MasterSeeds.banks.every((seed) => seed.length === banks.headers.length),
+        "Las cuentas demo respetan el nuevo esquema de saldos bancarios.",
+      );
+      assert(
+        Boolean(SettingsLayout.getById("cash_opening_date")),
+        "Ajustes declara la fecha común del saldo inicial.",
+      );
+      assert(
+        Boolean(SettingsLayout.getById("cash_current_balance_date")),
+        "Ajustes declara la fecha común del saldo actual.",
+      );
       assert(
         Engine.getById("SALDO_BANCARIO").formula.includes("Bancos!F2:F"),
-        "El saldo bancario actual del dashboard utiliza la nueva columna de conciliación."
+        "El saldo bancario actual del dashboard utiliza la nueva columna de conciliación.",
       );
     }
 
-    if (typeof Engine !== "undefined" && typeof DashboardLayout !== "undefined") {
-      const metricIds = Engine.metrics.map(metric => metric.id);
-      assertEqual(metricIds.length, new Set(metricIds).size, "El motor no contiene IDs de métricas duplicados.");
+    if (
+      typeof Engine !== "undefined" &&
+      typeof DashboardLayout !== "undefined"
+    ) {
+      const metricIds = Engine.metrics.map((metric) => metric.id);
+      assertEqual(
+        metricIds.length,
+        new Set(metricIds).size,
+        "El motor no contiene IDs de métricas duplicados.",
+      );
 
       const unknownWidgetMetrics = [];
-      DashboardLayout.widgets.forEach(widget => {
+      DashboardLayout.widgets.forEach((widget) => {
         [widget.metricId]
-          .concat((widget.components || []).map(component => component.metricId))
-          .concat((widget.rows || []).map(row => row.metricId))
+          .concat(
+            (widget.components || []).map((component) => component.metricId),
+          )
+          .concat((widget.rows || []).map((row) => row.metricId))
           .filter(Boolean)
-          .forEach(metricId => {
+          .forEach((metricId) => {
             if (!Engine.getById(metricId)) unknownWidgetMetrics.push(metricId);
           });
       });
       assertEqual(
         JSON.stringify(unknownWidgetMetrics),
         JSON.stringify([]),
-        "Todos los widgets referencian métricas declaradas en el motor."
+        "Todos los widgets referencian métricas declaradas en el motor.",
       );
 
       [
         "GASTOS_FIJOS_MES_OPERATIVO",
         "INGRESOS_FIJOS_MES_OPERATIVO",
-        "RETENCIONES_IRPF_MES"
-      ].forEach(metricId => {
+        "RETENCIONES_IRPF_MES",
+      ].forEach((metricId) => {
         const formula = Engine.getById(metricId).formula;
-        assert(formula.includes('"Bimestral"'), `[${metricId}] contempla periodicidad bimestral.`);
-        assert(formula.includes('"Bienal"'), `[${metricId}] contempla periodicidad bienal.`);
+        assert(
+          formula.includes('"Bimestral"'),
+          `[${metricId}] contempla periodicidad bimestral.`,
+        );
+        assert(
+          formula.includes('"Bienal"'),
+          `[${metricId}] contempla periodicidad bienal.`,
+        );
       });
 
       [
@@ -491,22 +769,39 @@ const DevTests = (function() {
         "AJUSTE_EXISTENCIAS_EJERCICIO",
         "LIQUIDEZ_TOTAL",
         "COBERTURA_ESTRUCTURA",
-        "COBERTURA_DEUDAS"
-      ].forEach(metricId => {
-        assert(Boolean(Engine.getById(metricId)), `La métrica ampliada ${metricId} está declarada.`);
+        "COBERTURA_DEUDAS",
+      ].forEach((metricId) => {
+        assert(
+          Boolean(Engine.getById(metricId)),
+          `La métrica ampliada ${metricId} está declarada.`,
+        );
       });
 
-      const matrixWidget = DashboardLayout.widgets.find(widget => widget.type === DashboardLayout.types.MATRIX_GRID);
-      assertEqual(matrixWidget.timeAxis.months, 12, "El widget anual consume doce meses de la matriz ampliada.");
-      assertEqual(matrixWidget.rows.length, 4, "El widget anual mantiene sus cuatro líneas de tesorería.");
-      assert(
-        matrixWidget.rows.every(row => CashflowMatrix.dashboardMetricIds.includes(row.sourceId)),
-        "Todas las filas del widget anual existen en el contrato público de Matriz_Cashflow."
+      const matrixWidget = DashboardLayout.widgets.find(
+        (widget) => widget.type === DashboardLayout.types.MATRIX_GRID,
       );
       assertEqual(
-        matrixWidget.labelWidth + matrixWidget.totalWidth + matrixWidget.timeAxis.months * 2,
+        matrixWidget.timeAxis.months,
+        12,
+        "El widget anual consume doce meses de la matriz ampliada.",
+      );
+      assertEqual(
+        matrixWidget.rows.length,
+        4,
+        "El widget anual mantiene sus cuatro líneas de tesorería.",
+      );
+      assert(
+        matrixWidget.rows.every((row) =>
+          CashflowMatrix.dashboardMetricIds.includes(row.sourceId),
+        ),
+        "Todas las filas del widget anual existen en el contrato público de Matriz_Cashflow.",
+      );
+      assertEqual(
+        matrixWidget.labelWidth +
+          matrixWidget.totalWidth +
+          matrixWidget.timeAxis.months * 2,
         30,
-        "El widget anual ocupa las 30 columnas útiles del dashboard predeterminado."
+        "El widget anual ocupa las 30 columnas útiles del dashboard predeterminado.",
       );
     }
   }
@@ -523,23 +818,42 @@ const DevTests = (function() {
     }
 
     const adapters = ProviderGateway.getProviders();
-    assert(adapters.length > 0, "Hay al menos un adaptador registrado en el Gateway.");
+    assert(
+      adapters.length > 0,
+      "Hay al menos un adaptador registrado en el Gateway.",
+    );
     const installationOptions = ProviderGateway.getInstallationOptions();
-    assertEqual(installationOptions.length, adapters.length, "Todos los proveedores registrados aparecen en el instalador.");
     assertEqual(
-      new Set(installationOptions.map(option => option.mode)).size,
       installationOptions.length,
-      "Los modos de instalación no contienen identificadores duplicados."
+      adapters.length,
+      "Todos los proveedores registrados aparecen en el instalador.",
+    );
+    assertEqual(
+      new Set(installationOptions.map((option) => option.mode)).size,
+      installationOptions.length,
+      "Los modos de instalación no contienen identificadores duplicados.",
     );
 
-    adapters.forEach(provider => {
-      assert(typeof provider.id === "string", `[${provider.id}] Tiene la propiedad 'id'.`);
-      assert(typeof provider.label === "string", `[${provider.id}] Tiene la propiedad 'label'.`);
-      assert(typeof provider.fetchData === "function", `[${provider.id}] Implementa 'fetchData()'.`);
-      assert(typeof provider.testConnection === "function", `[${provider.id}] Implementa 'testConnection()'.`);
+    adapters.forEach((provider) => {
       assert(
-        installationOptions.some(option => option.providerId === provider.id),
-        `[${provider.id}] Tiene una opción de instalación generada automáticamente.`
+        typeof provider.id === "string",
+        `[${provider.id}] Tiene la propiedad 'id'.`,
+      );
+      assert(
+        typeof provider.label === "string",
+        `[${provider.id}] Tiene la propiedad 'label'.`,
+      );
+      assert(
+        typeof provider.fetchData === "function",
+        `[${provider.id}] Implementa 'fetchData()'.`,
+      );
+      assert(
+        typeof provider.testConnection === "function",
+        `[${provider.id}] Implementa 'testConnection()'.`,
+      );
+      assert(
+        installationOptions.some((option) => option.providerId === provider.id),
+        `[${provider.id}] Tiene una opción de instalación generada automáticamente.`,
       );
     });
   }
@@ -558,43 +872,43 @@ const DevTests = (function() {
     // 1. Verificación de constante y helper de claves de test
     assert(
       Array.isArray(ProviderGateway.TEST_LICENSE_KEYS),
-      "ProviderGateway.TEST_LICENSE_KEYS es un Array."
+      "ProviderGateway.TEST_LICENSE_KEYS es un Array.",
     );
     assert(
       ProviderGateway.TEST_LICENSE_KEYS.indexOf("STEL-0000-0000-0000") !== -1,
-      "STEL-0000-0000-0000 está registrado en TEST_LICENSE_KEYS."
+      "STEL-0000-0000-0000 está registrado en TEST_LICENSE_KEYS.",
     );
     assertEqual(
       ProviderGateway.isTestLicenseKey("STEL-0000-0000-0000"),
       true,
-      "isTestLicenseKey reconoce 'STEL-0000-0000-0000'."
+      "isTestLicenseKey reconoce 'STEL-0000-0000-0000'.",
     );
     assertEqual(
       ProviderGateway.isTestLicenseKey("stel-0000-0000-0000"),
       true,
-      "isTestLicenseKey es insensible a mayúsculas/minúsculas."
+      "isTestLicenseKey es insensible a mayúsculas/minúsculas.",
     );
     assertEqual(
       ProviderGateway.isTestLicenseKey("STEL-1234-5678-9999"),
       false,
-      "isTestLicenseKey no valida claves arbitrarias no autorizadas."
+      "isTestLicenseKey no valida claves arbitrarias no autorizadas.",
     );
     assertEqual(
       ProviderGateway.isTestLicenseKey(""),
       false,
-      "isTestLicenseKey rechaza strings vacíos."
+      "isTestLicenseKey rechaza strings vacíos.",
     );
 
     // 2. Verificación de DynamicModulesFallback
     if (typeof DynamicModulesFallback !== "undefined") {
       assert(
         DynamicModulesFallback.hasModule("STEL_ORDER"),
-        "DynamicModulesFallback tiene disponible el conector STEL_ORDER."
+        "DynamicModulesFallback tiene disponible el conector STEL_ORDER.",
       );
       const code = DynamicModulesFallback.getModuleCode("STEL_ORDER");
       assert(
         typeof code === "string" && code.length > 500,
-        "DynamicModulesFallback entrega el código fuente de STEL_ORDER."
+        "DynamicModulesFallback entrega el código fuente de STEL_ORDER.",
       );
     }
 
@@ -604,17 +918,20 @@ const DevTests = (function() {
     assertEqual(
       ProviderGateway.isProviderUnlocked(testId),
       true,
-      "isProviderUnlocked reconoce proveedor desbloqueado con clave STEL-0000-0000-0000."
+      "isProviderUnlocked reconoce proveedor desbloqueado con clave STEL-0000-0000-0000.",
     );
 
     // 4. Verificación de AdBillboard con clave de test
-    if (typeof AdBillboard !== "undefined" && typeof AdBillboard.getAd === "function") {
+    if (
+      typeof AdBillboard !== "undefined" &&
+      typeof AdBillboard.getAd === "function"
+    ) {
       const stelAd = AdBillboard.getAd("STEL_ORDER");
       if (stelAd) {
         assertEqual(
           stelAd.isLicensed(),
           true,
-          "AdBillboard.getAd('STEL_ORDER') reconoce el conector como licenciado con la clave de test."
+          "AdBillboard.getAd('STEL_ORDER') reconoce el conector como licenciado con la clave de test.",
         );
       }
     }
@@ -653,7 +970,7 @@ const DevTests = (function() {
   }
 
   return Object.freeze({
-    runAll
+    runAll,
   });
 })();
 
@@ -687,10 +1004,15 @@ function runFormulaDiagnostic() {
   sheet.clear();
 
   const tests = [
-    ["MÉTODO USADO", "IDIOMA CÓDIGO", "TEXTO INYECTADO", "RESULTADO (Debería dar 3)"],
+    [
+      "MÉTODO USADO",
+      "IDIOMA CÓDIGO",
+      "TEXTO INYECTADO",
+      "RESULTADO (Debería dar 3)",
+    ],
     ["setFormula", "Inglés (;)", "=SUM(1; 2)", ""],
     ["setFormula", "Inglés (,)", "=SUM(1, 2)", ""],
-    ["setFormula", "Complejo localizado", "=MAX(0; SUM(1; 2))", ""]
+    ["setFormula", "Complejo localizado", "=MAX(0; SUM(1; 2))", ""],
   ];
 
   // Pintamos la tabla visual
@@ -705,5 +1027,9 @@ function runFormulaDiagnostic() {
   sheet.getRange("A1:D1").setFontWeight("bold");
   sheet.autoResizeColumns(1, 4);
 
-  SpreadsheetApp.getUi().alert("Diagnóstico completado", "Revisa la pestaña 'LAB_TEST'.", SpreadsheetApp.getUi().ButtonSet.OK);
+  SpreadsheetApp.getUi().alert(
+    "Diagnóstico completado",
+    "Revisa la pestaña 'LAB_TEST'.",
+    SpreadsheetApp.getUi().ButtonSet.OK,
+  );
 }

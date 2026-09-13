@@ -26,7 +26,8 @@ const AdBillboard = (function () {
    */
   function buildAdFromProvider_(provider) {
     if (!provider || !provider.id) return null;
-    const manifest = (typeof provider.getManifest === "function") ? provider.getManifest() : {};
+    const manifest =
+      typeof provider.getManifest === "function" ? provider.getManifest() : {};
     const partner = provider.partner || manifest.partner || {};
     const commercial = provider.commercial || manifest.commercial || {};
 
@@ -38,49 +39,70 @@ const AdBillboard = (function () {
       name: name,
       symbol: partner.symbol || provider.symbol || "🔌",
       brandColor: partner.brandColor || provider.brandColor || "#007da5",
-      secondaryColor: partner.secondaryColor || provider.secondaryColor || "#1e293b",
+      secondaryColor:
+        partner.secondaryColor || provider.secondaryColor || "#1e293b",
       badge: partner.badge || commercial.partnerBadge || "Conector ERP",
       claim: partner.claim || commercial.claim || "",
       rating: partner.rating || commercial.rating || "",
-      pitch: commercial.description || `Sincroniza en tiempo real transacciones contables con tu cuenta de ${name}.`,
-      developer: commercial.developer || "SERVEIX (Solution Partner independiente)",
+      pitch:
+        commercial.description ||
+        `Sincroniza en tiempo real transacciones contables con tu cuenta de ${name}.`,
+      developer:
+        commercial.developer || "SERVEIX (Solution Partner independiente)",
       price: commercial.price || "10 €",
-      priceType: commercial.licenseType || "Licencia de por vida con actualizaciones",
-      buyUrl: commercial.checkoutUrl || commercial.buyUrl || "https://www.serveix.me",
+      priceType:
+        commercial.licenseType || "Licencia de por vida con actualizaciones",
+      buyUrl:
+        commercial.checkoutUrl || commercial.buyUrl || "https://www.serveix.me",
       licenseKeyProperty: provider.licenseProperty || `${id}_LICENSE_KEY`,
       unlockedFlagProperty: provider.unlockedFlagProperty || `${id}_UNLOCKED`,
       disclaimerProperty: `DISCLAIMER_ACCEPTED_${id}`,
 
       isInstalled: function () {
-        return typeof ProviderGateway !== "undefined" && ProviderGateway.hasProvider(id);
+        return (
+          typeof ProviderGateway !== "undefined" &&
+          ProviderGateway.hasProvider(id)
+        );
       },
 
       isLicensed: function () {
         try {
-          if (typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked) {
+          if (
+            typeof ProviderGateway !== "undefined" &&
+            ProviderGateway.isProviderUnlocked
+          ) {
             return ProviderGateway.isProviderUnlocked(id);
           }
           if (typeof SystemProperties !== "undefined") {
             const key = SystemProperties.get(`${id}_LICENSE_KEY`);
-            if (key === "STEL-0000-0000-0000" || (typeof ProviderGateway !== "undefined" && ProviderGateway.isTestLicenseKey && ProviderGateway.isTestLicenseKey(key))) {
+            if (
+              key === "STEL-0000-0000-0000" ||
+              (typeof ProviderGateway !== "undefined" &&
+                ProviderGateway.isTestLicenseKey &&
+                ProviderGateway.isTestLicenseKey(key))
+            ) {
               return true;
             }
-            return SystemProperties.get(`${id}_UNLOCKED`) === "true" || Boolean(key);
+            return (
+              SystemProperties.get(`${id}_UNLOCKED`) === "true" || Boolean(key)
+            );
           }
-        } catch (e) { }
+        } catch (e) {}
         return false;
       },
 
       legalDisclaimer: Object.freeze({
         title: "🛑 AVISO LEGAL Y CONDICIONES DE CONEXIÓN API",
-        summary: commercial.legalNotice || `Desarrollo independiente de SERVEIX. No oficial de ${name}.`,
+        summary:
+          commercial.legalNotice ||
+          `Desarrollo independiente de SERVEIX. No oficial de ${name}.`,
         clauses: Object.freeze([
           `1. Autoría y Propiedad: Esta plantilla y su conector han sido desarrollados íntegramente por SERVEIX de forma independiente. SERVEIX es Solution Partner independiente. No es un software oficial de ${name}.`,
           `2. Deslinde de Responsabilidad: El fabricante de ${name} no ha intervenido en este desarrollo, no ofrece soporte técnico sobre esta plantilla y se desmarca de cualquier responsabilidad sobre la integridad de datos, latencias o incidencias derivadas del uso de su API.`,
-          `3. Soporte y Mantenimiento: Cualquier consulta o incidencia técnica es gestionada exclusivamente por SERVEIX (info@serveix.me).`
+          `3. Soporte y Mantenimiento: Cualquier consulta o incidencia técnica es gestionada exclusivamente por SERVEIX (info@serveix.me).`,
         ]),
-        propertyKey: `DISCLAIMER_ACCEPTED_${id}`
-      })
+        propertyKey: `DISCLAIMER_ACCEPTED_${id}`,
+      }),
     });
   }
 
@@ -113,35 +135,60 @@ const AdBillboard = (function () {
       disclaimerProperty: `DISCLAIMER_ACCEPTED_${id}`,
 
       isInstalled: function () {
-        return typeof ProviderGateway !== "undefined" && ProviderGateway.hasProvider(id);
+        return (
+          typeof ProviderGateway !== "undefined" &&
+          ProviderGateway.hasProvider(id)
+        );
       },
 
       isLicensed: function () {
         try {
-          if (typeof ProviderGateway !== "undefined" && ProviderGateway.isProviderUnlocked) {
+          if (
+            typeof ProviderGateway !== "undefined" &&
+            ProviderGateway.isProviderUnlocked
+          ) {
             return ProviderGateway.isProviderUnlocked(id);
           }
           if (typeof SystemProperties !== "undefined") {
-            const key = SystemProperties.get(provider.licenseProperty || `${id}_LICENSE_KEY`);
-            if (key === "STEL-0000-0000-0000" || (typeof ProviderGateway !== "undefined" && ProviderGateway.isTestLicenseKey && ProviderGateway.isTestLicenseKey(key))) {
+            const key = SystemProperties.get(
+              provider.licenseProperty || `${id}_LICENSE_KEY`,
+            );
+            if (
+              key === "STEL-0000-0000-0000" ||
+              (typeof ProviderGateway !== "undefined" &&
+                ProviderGateway.isTestLicenseKey &&
+                ProviderGateway.isTestLicenseKey(key))
+            ) {
               return true;
             }
-            return SystemProperties.get(provider.unlockedFlagProperty || `${id}_UNLOCKED`) === "true" || Boolean(key);
+            return (
+              SystemProperties.get(
+                provider.unlockedFlagProperty || `${id}_UNLOCKED`,
+              ) === "true" || Boolean(key)
+            );
           }
-        } catch (e) { }
+        } catch (e) {}
         return false;
       },
 
       legalDisclaimer: Object.freeze({
-        title: remote.legalDisclaimerTitle || "🛑 AVISO LEGAL Y CONDICIONES DE CONEXIÓN API",
-        summary: remote.legalDisclaimerSummary || `Desarrollo independiente de SERVEIX. No oficial de ${name}.`,
-        clauses: Object.freeze(Array.isArray(remote.legalClauses) ? remote.legalClauses : [
-          `1. Autoría y Propiedad: Esta plantilla y conector han sido desarrollados íntegramente por SERVEIX de forma independiente.`,
-          `2. Deslinde de Responsabilidad: El fabricante de ${name} no ofrece soporte técnico sobre esta plantilla ni asume responsabilidad por el uso de su API.`,
-          `3. Soporte y Mantenimiento: Gestionado exclusivamente por SERVEIX (info@serveix.me).`
-        ]),
-        propertyKey: `DISCLAIMER_ACCEPTED_${id}`
-      })
+        title:
+          remote.legalDisclaimerTitle ||
+          "🛑 AVISO LEGAL Y CONDICIONES DE CONEXIÓN API",
+        summary:
+          remote.legalDisclaimerSummary ||
+          `Desarrollo independiente de SERVEIX. No oficial de ${name}.`,
+        clauses: Object.freeze(
+          Array.isArray(remote.legalClauses)
+            ? remote.legalClauses
+            : [
+                `1. Autoría y Propiedad: Esta plantilla y conector han sido desarrollados íntegramente por SERVEIX de forma independiente.`,
+                `2. Deslinde de Responsabilidad: El fabricante de ${name} no ofrece soporte técnico sobre esta plantilla ni asume responsabilidad por el uso de su API.`,
+                `3. Soporte y Mantenimiento: Gestionado exclusivamente por SERVEIX (info@serveix.me).`,
+              ],
+        ),
+        propertyKey: `DISCLAIMER_ACCEPTED_${id}`,
+      }),
     });
   }
 
@@ -158,24 +205,41 @@ const AdBillboard = (function () {
       if (!url && typeof SystemProperties !== "undefined") {
         url = SystemProperties.get("SERVEIX_LICENSE_SERVER_URL");
       }
-      if (!url && typeof CONFIG !== "undefined" && CONFIG.developer && CONFIG.developer.licenseServerUrl) {
+      if (
+        !url &&
+        typeof CONFIG !== "undefined" &&
+        CONFIG.developer &&
+        CONFIG.developer.licenseServerUrl
+      ) {
         url = CONFIG.developer.licenseServerUrl;
       }
       if (!url || typeof UrlFetchApp === "undefined") return false;
 
-      const fullUrl = url + (url.indexOf("?") === -1 ? "?" : "&") + "action=getBillboard";
+      const fullUrl =
+        url + (url.indexOf("?") === -1 ? "?" : "&") + "action=getBillboard";
       const response = UrlFetchApp.fetch(fullUrl, { muteHttpExceptions: true });
       if (response.getResponseCode() !== 200) return false;
 
       const payload = JSON.parse(response.getContentText());
-      if (payload && payload.success && Array.isArray(payload.catalog) && payload.catalog.length > 0) {
+      if (
+        payload &&
+        payload.success &&
+        Array.isArray(payload.catalog) &&
+        payload.catalog.length > 0
+      ) {
         if (typeof SystemProperties !== "undefined") {
-          SystemProperties.set("SERVEIX_REMOTE_ADS_CACHE", JSON.stringify(payload.catalog));
+          SystemProperties.set(
+            "SERVEIX_REMOTE_ADS_CACHE",
+            JSON.stringify(payload.catalog),
+          );
         }
         return true;
       }
     } catch (e) {
-      console.warn("No se pudo sincronizar la valla de anuncios remota:", e.message);
+      console.warn(
+        "No se pudo sincronizar la valla de anuncios remota:",
+        e.message,
+      );
     }
     return false;
   }
@@ -190,9 +254,12 @@ const AdBillboard = (function () {
     const adsMap = {};
 
     // 1. Anuncios de conectores físicamente instalados en el proyecto
-    if (typeof ProviderGateway !== "undefined" && typeof ProviderGateway.getInstalledProviders === "function") {
+    if (
+      typeof ProviderGateway !== "undefined" &&
+      typeof ProviderGateway.getInstalledProviders === "function"
+    ) {
       const installed = ProviderGateway.getInstalledProviders();
-      installed.forEach(p => {
+      installed.forEach((p) => {
         const ad = buildAdFromProvider_(p);
         if (ad) adsMap[ad.id] = ad;
       });
@@ -207,10 +274,10 @@ const AdBillboard = (function () {
           remoteCatalog = JSON.parse(cached);
         }
       }
-    } catch (_) { }
+    } catch (_) {}
 
     if (Array.isArray(remoteCatalog)) {
-      remoteCatalog.forEach(r => {
+      remoteCatalog.forEach((r) => {
         const ad = buildAdFromRemote_(r);
         if (ad) {
           // Si ya existe localmente instalado, fusionamos manteniendo los datos locales
@@ -230,7 +297,7 @@ const AdBillboard = (function () {
   function getAd(id) {
     if (!id) return null;
     const normalized = String(id).toUpperCase();
-    return getAllAds().find(ad => ad.id === normalized) || null;
+    return getAllAds().find((ad) => ad.id === normalized) || null;
   }
 
   /**
@@ -238,7 +305,7 @@ const AdBillboard = (function () {
    * @return {Array<Object>}
    */
   function getAvailableOffers() {
-    return getAllAds().filter(ad => !ad.isLicensed());
+    return getAllAds().filter((ad) => !ad.isLicensed());
   }
 
   /**
@@ -253,7 +320,7 @@ const AdBillboard = (function () {
       if (typeof SystemProperties !== "undefined") {
         return SystemProperties.get(ad.disclaimerProperty) === "true";
       }
-    } catch (e) { }
+    } catch (e) {}
     return false;
   }
 
@@ -268,7 +335,10 @@ const AdBillboard = (function () {
     try {
       if (typeof SystemProperties !== "undefined") {
         SystemProperties.set(ad.disclaimerProperty, "true");
-        SystemProperties.set(ad.disclaimerProperty + "_DATE", new Date().toISOString());
+        SystemProperties.set(
+          ad.disclaimerProperty + "_DATE",
+          new Date().toISOString(),
+        );
       }
       if (typeof Storage !== "undefined" && typeof Storage.log === "function") {
         Storage.log(
@@ -276,7 +346,7 @@ const AdBillboard = (function () {
           `Aceptación legal API (${ad.name})`,
           0,
           0,
-          `Usuario aceptó condiciones legales y deslinde de responsabilidad de ${ad.name}.`
+          `Usuario aceptó condiciones legales y deslinde de responsabilidad de ${ad.name}.`,
         );
       }
       return true;
@@ -293,29 +363,31 @@ const AdBillboard = (function () {
   function buildMarketplaceHtml() {
     const ads = getAllAds();
 
-    const cardsHtml = ads.length > 0
-      ? ads.map(ad => {
-        const isInstalled = ad.isInstalled();
-        const isLicensed = ad.isLicensed();
+    const cardsHtml =
+      ads.length > 0
+        ? ads
+            .map((ad) => {
+              const isInstalled = ad.isInstalled();
+              const isLicensed = ad.isLicensed();
 
-        let statusBadge = "";
-        let actionButton = "";
+              let statusBadge = "";
+              let actionButton = "";
 
-        if (isLicensed) {
-          statusBadge = `<span class="badge-status badge-active">✅ Licencia Comercial Activa</span>`;
-          actionButton = `<button class="btn-secondary" onclick="google.script.run.uiConfigureApiKey(); google.script.host.close();">⚙️ Configurar API Key</button>`;
-        } else if (isInstalled) {
-          statusBadge = `<span class="badge-status badge-pending">⚡ Módulo Instalado (Licencia Pendiente)</span>`;
-          actionButton = `<a class="btn-primary" href="${ad.buyUrl}" target="_blank">🛒 Adquirir Licencia (${ad.price})</a>
+              if (isLicensed) {
+                statusBadge = `<span class="badge-status badge-active">✅ Licencia Comercial Activa</span>`;
+                actionButton = `<button class="btn-secondary" onclick="google.script.run.uiConfigureApiKey(); google.script.host.close();">⚙️ Configurar API Key</button>`;
+              } else if (isInstalled) {
+                statusBadge = `<span class="badge-status badge-pending">⚡ Módulo Instalado (Licencia Pendiente)</span>`;
+                actionButton = `<a class="btn-primary" href="${ad.buyUrl}" target="_blank">🛒 Adquirir Licencia (${ad.price})</a>
                           <button class="btn-secondary" onclick="google.script.run.uiInstallExternalModule(); google.script.host.close();">🔑 Introducir Clave</button>`;
-        } else {
-          statusBadge = `<span class="badge-status badge-available">✨ Conector Disponible</span>`;
-          actionButton = `<a class="btn-primary" href="${ad.buyUrl}" target="_blank">🛒 Comprar Conector (${ad.price})</a>
+              } else {
+                statusBadge = `<span class="badge-status badge-available">✨ Conector Disponible</span>`;
+                actionButton = `<a class="btn-primary" href="${ad.buyUrl}" target="_blank">🛒 Comprar Conector (${ad.price})</a>
                           <button class="btn-secondary" onclick="google.script.run.uiInstallExternalModule(); google.script.host.close();">🔑 Ya tengo mi clave</button>`;
-        }
+              }
 
-        return `
-          <div class="ad-card" style="border-left: 4px solid ${ad.brandColor || '#007da5'};">
+              return `
+          <div class="ad-card" style="border-left: 4px solid ${ad.brandColor || "#007da5"};">
             <div class="ad-header">
               <span class="ad-symbol">${ad.symbol || "🔌"}</span>
               <div class="ad-titles">
@@ -337,8 +409,9 @@ const AdBillboard = (function () {
             </div>
           </div>
         `;
-      }).join("")
-      : `
+            })
+            .join("")
+        : `
         <div style="text-align: center; padding: 40px 20px; background: #ffffff; border-radius: 12px; border: 1px dashed #cbd5e1;">
           <div style="font-size: 2.2rem; margin-bottom: 12px;">🔌</div>
           <h3 style="font-size: 1.1rem; color: #1e293b; margin-bottom: 6px;">Catálogo de Conectores ERP</h3>
@@ -403,7 +476,7 @@ const AdBillboard = (function () {
     getAvailableOffers,
     isDisclaimerAccepted,
     recordDisclaimerAcceptance,
-    buildMarketplaceHtml
+    buildMarketplaceHtml,
   });
 })();
 
