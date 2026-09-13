@@ -20,6 +20,10 @@ const ServerConfig = (function () {
     website: "https://www.serveix.me",
     version: "2.3.0",
 
+    // Google Sheet Maestro de Sergio (Base de datos central de Licencias y Anuncios)
+    masterSpreadsheetId: "1S49DVSuqQLbruX3ayjJ4KaF1XmE_1-gGHvZOsq5jsGU",
+    masterLicensesGid: 1617590018,
+
     // Nombres de las hojas maestras en el Google Sheet de Sergio (Fila 1 única fija + UUID v4)
     sheets: Object.freeze({
       licenses: "Licencias",
@@ -56,6 +60,8 @@ const ServerConfig = (function () {
 
   return Object.freeze({
     get: () => CONFIG,
+    masterSpreadsheetId: CONFIG.masterSpreadsheetId,
+    masterLicensesGid: CONFIG.masterLicensesGid,
     sheets: CONFIG.sheets,
     templates: CONFIG.templates,
     supportedModules: CONFIG.supportedModules,

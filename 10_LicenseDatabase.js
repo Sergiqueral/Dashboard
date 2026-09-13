@@ -125,6 +125,7 @@ const LicenseDatabase = (function () {
    * @return {GoogleAppsScript.Spreadsheet.Sheet|null}
    */
   function resolveSheetByIdOrName_(targetSs, propertyKey, defaultName) {
+    if (!targetSs) return null;
     let savedId = null;
     try {
       if (typeof PropertiesService !== "undefined" && PropertiesService.getScriptProperties) {
@@ -145,7 +146,16 @@ const LicenseDatabase = (function () {
       }
     }
 
-    // 2. Si no hay ID registrado o la hoja se borró, buscar por nombre por defecto
+    // 2. Intentar resolver por el GID maestro configurado en ServerConfig
+    if (typeof ServerConfig !== "undefined" && ServerConfig.masterLicensesGid) {
+      const foundByGid = allSheets.find(s => s.getSheetId() === Number(ServerConfig.masterLicensesGid));
+      if (foundByGid) {
+        persistSheetId_(propertyKey, foundByGid.getSheetId());
+        return foundByGid;
+      }
+    }
+
+    // 3. Si no hay ID registrado o la hoja se borró, buscar por nombre por defecto
     const foundByName = targetSs.getSheetByName(defaultName);
     if (foundByName) {
       persistSheetId_(propertyKey, foundByName.getSheetId());
@@ -169,6 +179,33 @@ const LicenseDatabase = (function () {
   }
 
   /**
+   * Resuelve el libro de cálculo destino: el pasado por argumento, el activo si existe,
+   * o el libro maestro de Sergio mediante su ID permanente configurado en ServerConfig.
+   */
+  function resolveTargetSpreadsheet_(ss) {
+    if (ss) return ss;
+    try {
+      if (typeof SpreadsheetApp !== "undefined" && SpreadsheetApp.getActiveSpreadsheet) {
+        const active = SpreadsheetApp.getActiveSpreadsheet();
+        if (active) return active;
+      }
+    } catch (_) { }
+
+    const id = (typeof ServerConfig !== "undefined" && ServerConfig.masterSpreadsheetId)
+      ? ServerConfig.masterSpreadsheetId
+      : "1S49DVSuqQLbruX3ayjJ4KaF1XmE_1-gGHvZOsq5jsGU";
+
+    try {
+      if (typeof SpreadsheetApp !== "undefined" && SpreadsheetApp.openById) {
+        return SpreadsheetApp.openById(id);
+      }
+    } catch (err) {
+      console.error("Error al abrir Spreadsheet maestro por ID:", err);
+    }
+    return null;
+  }
+
+  /**
    * Obtiene o crea la hoja de Licencias asegurando resolución por ID numérico inmutable
    * y cabecera única en Fila 1 congelada.
    *
@@ -176,7 +213,10 @@ const LicenseDatabase = (function () {
    * @return {GoogleAppsScript.Spreadsheet.Sheet}
    */
   function getOrCreateSheet(ss) {
-    const targetSs = ss || SpreadsheetApp.getActiveSpreadsheet();
+    const targetSs = resolveTargetSpreadsheet_(ss);
+    if (!targetSs) {
+      throw new Error("No se pudo conectar con la Hoja de Cálculo Maestra de Licencias.");
+    }
     let sheet = resolveSheetByIdOrName_(targetSs, PROPERTY_SHEET_ID, SHEET_NAME);
 
     if (!sheet) {
