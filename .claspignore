@@ -6,5 +6,6 @@ scratch/**
 clasp-*.cmd
 README.md
 *.md
+**/*.md
 .gitignore
 

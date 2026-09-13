@@ -302,6 +302,23 @@ const ModuleRepository = (function () {
     licenseProperty: "STEL_ORDER_LICENSE_KEY",
     unlockedFlagProperty: "STEL_ORDER_UNLOCKED",
 
+<<<<<<<< HEAD:30_ModuleRepository.js
+========
+    // Bloque oficial del Partner / ERP (Colores, enlaces, badges)
+    partner: Object.freeze({
+      name: "STEL Order",
+      symbol: "🦍",
+      brandColor: "#FD6C00",          // Color corporativo principal (Naranja 100%)
+      secondaryColor: "#282848",      // Color secundario oficial (Azul oscuro)
+      website: "https://www.stelorder.com/",
+      partnerResourcesUrl: "https://www.stelorder.com/recursos-partner/",
+      claim: "Haz tu negocio y tu vida más fáciles",
+      rating: "4,9/5 (+3.000 reseñas reales)",
+      badge: "Solution Partner de STEL Order"
+    }),
+
+    // Metadatos comerciales y de licenciamiento aislados en su propio conector
+>>>>>>>> STELORDER-Dashboard_Sheets:21_StelOrderAdapter/21_StelOrderAdapter.js
     commercial: Object.freeze({
       checkoutUrl: "https://www.serveix.me",
       price: "10 €",
@@ -312,6 +329,14 @@ const ModuleRepository = (function () {
       description: "Soluciones de control financiero, automatización y sincronización de tesorería desarrolladas por SERVEIX para STEL Order.",
       supportContact: "soporte@serveix.me",
       legalNotice: "Aviso legal y de responsabilidad: Esta plantilla de Google Sheets y su conector han sido desarrollados íntegramente por SERVEIX de forma independiente. SERVEIX es Solution Partner de STEL Order. Este producto no es un software oficial de STEL Order, ni está avalado, recomendado ni soportado técnicamente por STEL Order. STEL Order no es responsable del funcionamiento, integridad de datos, soporte o mantenimiento de esta plantilla. El soporte técnico es gestionado exclusivamente por SERVEIX."
+    }),
+
+    // Capacidades técnicas: qué datos importa y sincroniza
+    capabilities: Object.freeze({
+      dataTypes: ["ventas", "compras", "cobros", "pagos", "vencimientos", "gastos"],
+      historicalMonths: 24,
+      supportsPagination: true,
+      requiresApiKey: true
     }),
 
     installation: Object.freeze({
@@ -325,12 +350,17 @@ const ModuleRepository = (function () {
   return Object.freeze({
     id: MANIFEST.id,
     label: MANIFEST.label,
+    symbol: MANIFEST.partner.symbol,
+    brandColor: MANIFEST.partner.brandColor,
+    secondaryColor: MANIFEST.partner.secondaryColor,
+    partner: MANIFEST.partner,
     defaultBaseUrl: MANIFEST.defaultBaseUrl,
     apiKeyProperty: MANIFEST.apiKeyProperty,
     baseUrlProperty: MANIFEST.baseUrlProperty,
     licenseProperty: MANIFEST.licenseProperty,
     unlockedFlagProperty: MANIFEST.unlockedFlagProperty,
     commercial: MANIFEST.commercial,
+    capabilities: MANIFEST.capabilities,
     installation: MANIFEST.installation,
     getCommercialInfo: function () { return MANIFEST.commercial; },
     getManifest: function () { return MANIFEST; },
@@ -342,6 +372,7 @@ const ModuleRepository = (function () {
 if (typeof globalThis !== "undefined") {
   globalThis.StelOrderProvider = StelOrderProvider;
 }
+<<<<<<<< HEAD:30_ModuleRepository.js
 if (typeof ProviderGateway !== "undefined" && typeof ProviderGateway.registerProvider === "function") {
   ProviderGateway.registerProvider(StelOrderProvider);
 }`;
@@ -359,3 +390,10 @@ if (typeof globalThis !== "undefined") {
   globalThis.ModuleRepository = ModuleRepository;
 }
 
+========
+
+// Auto-registro en el Gateway desacoplado del Dashboard
+if (typeof ProviderGateway !== "undefined" && typeof ProviderGateway.registerProvider === "function") {
+  ProviderGateway.registerProvider(StelOrderProvider);
+}
+>>>>>>>> STELORDER-Dashboard_Sheets:21_StelOrderAdapter/21_StelOrderAdapter.js
