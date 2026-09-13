@@ -91,9 +91,9 @@ const MenuBuilder = (function () {
     }),
     Object.freeze({
       type: "item",
-      textKey: "menuConnectStelOrder",
-      handler: "uiInstallExternalModule",
-      condition: () => isInstalled() && (typeof ProviderGateway === "undefined" || !ProviderGateway.hasProvider("STEL_ORDER"))
+      textKey: "menuMarketplace",
+      handler: "uiShowMarketplace",
+      condition: () => isInstalled() && (typeof AdBillboard !== "undefined" ? AdBillboard.getAvailableOffers().length > 0 : !hasProvider())
     }),
     Object.freeze({
       type: "item",

@@ -180,11 +180,13 @@ const UiActions = (function () {
 
     let promptMessage = `${UiText.dialogs.installModePrompt}\n\n${menuText}`;
 
-    // Si el conector de STEL Order aún no está integrado, guiamos al usuario hacia el embudo de venta
-    if (!hasStel) {
+    // Si existen ofertas de conectores en la Valla Publicitaria, ofrecemos descubrirlas
+    const availableOffers = typeof AdBillboard !== "undefined" ? AdBillboard.getAvailableOffers() : [];
+    if (availableOffers.length > 0) {
       const optionNum = modes.length + 1;
-      const stelOption = `${optionNum}. ${UiText.dialogs.installModeStelLabel || "🦍 Conectar STEL Order (Módulo SERVEIX)"}: ${UiText.dialogs.installModeStelDesc || "Sincroniza tus facturas y cobros en tiempo real. «Haz tu negocio y tu vida más fácil» (Requiere licencia en https://www.serveix.me)"}`;
-      promptMessage += `\n\n${stelOption}\n\n──────────────────────────────────────\n${UiText.dialogs.installModeStelBanner || "🦍 ¿Utilizas STEL Order en tu empresa?\nEl software de gestión líder (4,9/5 con más de 3.000 reseñas).\n«Haz tu negocio y tu vida más fácil» con el conector desarrollado por SERVEIX (Solution Partner de STEL Order).\n👉 Adquiere tu licencia en: https://www.serveix.me\n(Escribe 3 para activar tu clave ahora o adquiérela en la web).\n\n⚖️ Aviso legal: Creación propia e independiente de SERVEIX. No es un producto oficial de STEL Order ni cuenta con su soporte directo."}`;
+      const offerNames = availableOffers.map(o => o.name).join(", ");
+      const marketplaceOption = `${optionNum}. 🚀 Descubrir Conectores ERP (${offerNames}): Sincroniza tus datos automáticamente con tu software de facturación (SERVEIX).`;
+      promptMessage += `\n\n${marketplaceOption}`;
     }
 
     const response = askText(
@@ -195,12 +197,9 @@ const UiActions = (function () {
 
     const rawInput = response.getResponseText().trim();
 
-    // Atajo para conectar STEL Order directamente
-    if (!hasStel && (rawInput === String(modes.length + 1) || rawInput.toUpperCase() === "STEL" || rawInput.toUpperCase() === "STEL ORDER")) {
-      const installed = installExternalModule();
-      if (installed) {
-        return "PROVIDER:STEL_ORDER";
-      }
+    // Atajo para abrir la valla publicitaria / catálogo durante la instalación
+    if (availableOffers.length > 0 && (rawInput === String(modes.length + 1) || rawInput.toUpperCase() === "OFERTAS" || rawInput.toUpperCase() === "CONECTORES")) {
+      showMarketplace();
       return selectInstallMode();
     }
 
@@ -331,6 +330,11 @@ const UiActions = (function () {
 
     try {
       const provider = ProviderGateway.getProvider();
+
+      // Guardián Legal: Consentimiento explícito de deslinde de responsabilidad antes de sincronizar vía API
+      if (!ensureApiDisclaimerAccepted(provider)) {
+        return false;
+      }
 
       // Confirmación explícita antes de tocar los datos importados
       if (!confirm(UiText.dialogs.syncConfirmTitle, UiText.format(UiText.dialogs.syncConfirmPrompt, { provider: provider.label }))) return false;
@@ -611,7 +615,7 @@ const UiActions = (function () {
       recommendations.push("• Añade tus cuentas bancarias y saldos en la hoja «Bancos».");
     }
     if (health.provider.id === "CLEAN" && health.dataVolume && (health.dataVolume.sales === 0 && health.dataVolume.purchases === 0)) {
-      recommendations.push("• Comienza registrando facturas en «Ventas» o conecta STEL Order para sincronizar.");
+      recommendations.push("• Comienza registrando facturas en «Ventas» o conecta tu software de facturación desde «🚀 Conectores ERP».");
     }
     if (recommendations.length === 0) {
       recommendations.push("✨ Todo en orden. El sistema está calibrado y funcionando a pleno rendimiento.");
@@ -795,6 +799,76 @@ const UiActions = (function () {
     }
   }
 
+  /**
+   * Guardián Legal: Exige aceptación formal y explícita del deslinde de responsabilidad
+   * antes de realizar la primera sincronización API con un conector externo.
+   * @param {Object} provider
+   * @return {boolean} true si se puede proceder, false si el usuario canceló
+   */
+  function ensureApiDisclaimerAccepted(provider) {
+    if (!provider || provider.id === "MOCK" || provider.id === "CLEAN") {
+      return true;
+    }
+
+    const ad = (typeof AdBillboard !== "undefined" && AdBillboard.getAd(provider.id)) || null;
+    const disclaimer = (ad && ad.legalDisclaimer) || provider.legalDisclaimer;
+    if (!disclaimer) return true;
+
+    // Verificar si ya fue aceptado previamente
+    if (typeof AdBillboard !== "undefined" && AdBillboard.isDisclaimerAccepted(provider.id)) {
+      return true;
+    }
+
+    const ui = getSafeUi();
+    if (!ui) return true;
+
+    const clauses = (disclaimer.clauses && disclaimer.clauses.length > 0)
+      ? disclaimer.clauses.join("\n\n")
+      : disclaimer.summary;
+
+    const promptMessage = `${clauses}\n\n──────────────────────────────────────\n¿Aceptas estos términos legales y de deslinde de responsabilidad para continuar con la conexión API?`;
+
+    const response = ui.alert(
+      disclaimer.title || "🛑 AVISO LEGAL Y CONDICIONES DE CONEXIÓN API",
+      promptMessage,
+      ui.ButtonSet.YES_NO
+    );
+
+    if (response !== ui.Button.YES) {
+      showToast("Sincronización cancelada. Debes aceptar las condiciones legales para conectar mediante API.", "Aviso Legal", 5);
+      return false;
+    }
+
+    if (typeof AdBillboard !== "undefined") {
+      AdBillboard.recordDisclaimerAcceptance(provider.id);
+    } else if (typeof SystemProperties !== "undefined") {
+      SystemProperties.set("DISCLAIMER_ACCEPTED_" + provider.id, "true");
+    }
+
+    return true;
+  }
+
+  /**
+   * Abre la ventana modal interactiva de la Valla Publicitaria / Catálogo de Conectores ERP.
+   */
+  function showMarketplace() {
+    const ui = getSafeUi();
+    if (!ui) return false;
+
+    if (typeof AdBillboard === "undefined") {
+      showInfo("Catálogo de Conectores", "Consulta los módulos disponibles en https://www.serveix.me.");
+      return false;
+    }
+
+    const htmlOutput = HtmlService.createHtmlOutput(AdBillboard.buildMarketplaceHtml())
+      .setWidth(560)
+      .setHeight(540)
+      .setTitle("🚀 Conectores ERP y Extensiones · SERVEIX");
+
+    ui.showModalDialog(htmlOutput, "🚀 Conectores ERP y Extensiones");
+    return true;
+  }
+
   function activateLicense() {
     return installExternalModule();
   }
@@ -819,6 +893,7 @@ const UiActions = (function () {
     configureApiKey,
     manageLicense,
     installExternalModule,
+    showMarketplace,
     confirm,
     showInfo,
     selectProvider,
@@ -855,6 +930,7 @@ function uiDiagnoseSystem() { return UiActions.diagnoseSystem(); }
 function uiConfigureApiKey() { return UiActions.configureApiKey(); }
 function uiMigrateData() { return UiActions.migrateData(); }
 function uiInstallExternalModule() { return UiActions.installExternalModule(); }
+function uiShowMarketplace() { return UiActions.showMarketplace(); }
 
 // Delegados para uso cruzado en 53_Installation.js (Compatibilidad)
 function uiConfirm(title, prompt) { return UiActions.confirm(title, prompt); }
