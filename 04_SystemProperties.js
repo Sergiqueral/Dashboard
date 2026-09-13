@@ -15,7 +15,8 @@ const SystemProperties = (function () {
    */
   function getAllSysProperties_() {
     if (!_sysPropertiesCache) {
-      _sysPropertiesCache = PropertiesService.getScriptProperties().getProperties();
+      _sysPropertiesCache =
+        PropertiesService.getScriptProperties().getProperties();
     }
     return _sysPropertiesCache;
   }
@@ -30,7 +31,9 @@ const SystemProperties = (function () {
      */
     get: (key, defaultValue = null) => {
       const props = getAllSysProperties_();
-      return Object.prototype.hasOwnProperty.call(props, key) ? props[key] : defaultValue;
+      return Object.prototype.hasOwnProperty.call(props, key)
+        ? props[key]
+        : defaultValue;
     },
 
     /**
@@ -55,7 +58,7 @@ const SystemProperties = (function () {
       const stringifiedProps = {};
       const cache = getAllSysProperties_();
 
-      Object.keys(properties).forEach(key => {
+      Object.keys(properties).forEach((key) => {
         const value = properties[key];
         if (value != null) {
           const stringValue = String(value);
@@ -79,11 +82,11 @@ const SystemProperties = (function () {
       const cache = getAllSysProperties_();
       const scriptProps = PropertiesService.getScriptProperties();
 
-      keys.forEach(key => {
+      keys.forEach((key) => {
         scriptProps.deleteProperty(key); // Borrado físico
-        delete cache[key];               // Borrado de la caché
+        delete cache[key]; // Borrado de la caché
       });
-    }
+    },
   });
 })();
 
