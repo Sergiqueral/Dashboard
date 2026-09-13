@@ -1,0 +1,10 @@
+# Ignorar directorios locales y archivos que no deben subirse a Apps Script
+scratch/**
+**/*.test.js
+.git/**
+.vscode/**
+clasp-*.cmd
+README.md
+*.md
+**/*.md
+.gitignore
