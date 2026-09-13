@@ -105,3 +105,4 @@ const Mailer = (function () {
 if (typeof globalThis !== "undefined") {
   globalThis.Mailer = Mailer;
 }
+

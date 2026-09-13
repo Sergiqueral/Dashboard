@@ -56,3 +56,4 @@ const ServerConfig = (function () {
 if (typeof globalThis !== "undefined") {
   globalThis.ServerConfig = ServerConfig;
 }
+

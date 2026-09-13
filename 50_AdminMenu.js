@@ -89,11 +89,12 @@ const AdminMenu = (function () {
     const mensaje =
       "🎉 ¡LICENCIA GENERADA CON ÉXITO!\n" +
       "--------------------------------------------------\n" +
+      "• ID Registro: " + (license.id || "N/A") + "\n" +
       "• Clave: " + license.key + "\n" +
       "• Módulo: " + license.module + "\n" +
       "• Cliente: " + license.email + " " + (license.company ? "(" + license.company + ")" : "") + "\n" +
       "• Email enviado: " + (emailSent ? "✅ SÍ (Automático a su bandeja)" : "⚠️ No enviado") + "\n" +
-      "• Fecha de emisión: " + license.emissionDate + "\n\n" +
+      "• Fecha de emisión: " + (license.createdAt || license.emissionDate) + "\n\n" +
       (emailSent
         ? "El cliente ya ha recibido el email corporativo con los 4 pasos de activación."
         : "Copia la clave anterior y facilítasela al cliente para que la active en su Dashboard.");

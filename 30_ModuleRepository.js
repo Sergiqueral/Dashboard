@@ -358,3 +358,4 @@ if (typeof ProviderGateway !== "undefined" && typeof ProviderGateway.registerPro
 if (typeof globalThis !== "undefined") {
   globalThis.ModuleRepository = ModuleRepository;
 }
+

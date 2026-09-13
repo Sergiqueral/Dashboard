@@ -132,6 +132,7 @@ const ApiRouter = (function () {
         return jsonResponse_({
           success: true,
           message: "Licencia emitida y enviada por correo automáticamente.",
+          id: license.id,
           key: license.key,
           module: targetModule,
           email: license.email,
