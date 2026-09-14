@@ -213,6 +213,52 @@ const Styles = (function () {
         titleText: PALETTE.neutral.mutedText,
         valueText: PALETTE.brand.primary, // #007da5 Corporativo SERVEIX
       }),
+      kpiCompare: Object.freeze({
+        background: PALETTE.neutral.surface,
+        border: PALETTE.neutral.border,
+        headerBg: PALETTE.brand.primaryLight,
+        headerText: PALETTE.brand.primaryDark,
+        headerBorder: PALETTE.neutral.divider,
+      }),
+      // Identidad cromática por sección del Dashboard (sobria, ejecutiva, no invasiva)
+      sections: Object.freeze({
+        default: Object.freeze({
+          accent: PALETTE.brand.primary, // #007da5
+          text: PALETTE.brand.primaryDark, // #005d7b
+          bg: PALETTE.brand.primaryLight, // #e6f2f6
+          border: PALETTE.neutral.border, // #e2e8f0
+        }),
+        LIQUIDEZ: Object.freeze({
+          accent: "#007da5", // Azul SERVEIX
+          text: "#005d7b",
+          bg: "#eaf4f8", // Azul hielo sutil
+          border: "#cbe3ed",
+        }),
+        PULSO: Object.freeze({
+          accent: "#0f766e", // Verde azulado / Teal negocio
+          text: "#115e59",
+          bg: "#f0fdf9", // Menta suave
+          border: "#bbf7d0",
+        }),
+        FISCAL: Object.freeze({
+          accent: "#4338ca", // Índigo institucional
+          text: "#3730a3",
+          bg: "#eef2ff", // Índigo muy suave
+          border: "#c7d2fe",
+        }),
+        SALIDAS: Object.freeze({
+          accent: "#c2410c", // Naranja teja / Óxido costes
+          text: "#9a3412",
+          bg: "#fff7ed", // Melocotón suave
+          border: "#fed7aa",
+        }),
+        PROYECCION: Object.freeze({
+          accent: "#1e40af", // Azul marino proyección
+          text: "#1e3a8a",
+          bg: "#eff6ff", // Azul pálido
+          border: "#bfdbfe",
+        }),
+      }),
       matrixGrid: Object.freeze({
         headerBg: PALETTE.brand.primary,
         headerText: PALETTE.neutral.white,
@@ -222,8 +268,58 @@ const Styles = (function () {
         highlightBorder: PALETTE.brand.primary,
         rowDivider: PALETTE.neutral.border,
       }),
+      getSectionStyle: (key) => getSectionStyle(key),
     }),
   });
+
+  /**
+   * Resuelve los estilos visuales temáticos correspondientes a una sección del Dashboard.
+   * @param {string} sectionKey - Clave, identificador o título de la sección.
+   * @return {Object} Configuración cromática de la sección (accent, text, bg, border).
+   */
+  const getSectionStyle = (sectionKey) => {
+    const sections = TOKENS.dashboard ? TOKENS.dashboard.sections : null;
+    const defaultStyle = sections ? sections.default : PALETTE.brand;
+    if (!sectionKey || !sections) return defaultStyle;
+    const key = String(sectionKey).toUpperCase();
+    if (
+      key.includes("LIQUID") ||
+      key.includes("SOLVENC") ||
+      key.includes("SUPERVIV")
+    ) {
+      return sections.LIQUIDEZ || defaultStyle;
+    }
+    if (
+      key.includes("PULSO") ||
+      key.includes("DEVENGO") ||
+      key.includes("RENTABIL")
+    ) {
+      return sections.PULSO || defaultStyle;
+    }
+    if (
+      key.includes("FISCAL") ||
+      key.includes("ACCI") ||
+      key.includes("AEAT")
+    ) {
+      return sections.FISCAL || defaultStyle;
+    }
+    if (
+      key.includes("SALIDA") ||
+      key.includes("PAGO") ||
+      key.includes("COSTE") ||
+      key.includes("ACTIVIDAD")
+    ) {
+      return sections.SALIDAS || defaultStyle;
+    }
+    if (
+      key.includes("PROYEC") ||
+      key.includes("CASHFLOW") ||
+      key.includes("MATRIC")
+    ) {
+      return sections.PROYECCION || defaultStyle;
+    }
+    return defaultStyle;
+  };
 
   /**
    * Aplica el estilo visual a un rango de celdas basándose en la configuración de Styles.
@@ -265,6 +361,7 @@ const Styles = (function () {
 
     // Funciones utilitarias
     applyHeaderStyle: applyHeaderStyle,
+    getSectionStyle: getSectionStyle,
   });
 })();
 

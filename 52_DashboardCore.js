@@ -401,6 +401,16 @@ const DashboardCore = (function () {
     const r1 = r0 + widget.height;
     const c1 = c0 + widget.width;
 
+    const sectionStyle =
+      typeof Styles.dashboard.getSectionStyle === "function"
+        ? Styles.dashboard.getSectionStyle(widget.sectionId || widget.title)
+        : (Styles.dashboard.sections && Styles.dashboard.sections.default) || {
+            bg: Styles.palette.brand.primaryLight,
+            text: Styles.palette.brand.primaryDark,
+            accent: Styles.palette.brand.primary,
+            border: Styles.palette.neutral.border,
+          };
+
     requests.push({
       mergeCells: {
         range: {
@@ -422,19 +432,22 @@ const DashboardCore = (function () {
               {
                 userEnteredValue: { stringValue: widget.title },
                 userEnteredFormat: {
+                  backgroundColor: hexColor(sectionStyle.bg),
                   textFormat: {
                     bold: true,
-                    foregroundColor: hexColor(Styles.palette.neutral.darkText),
+                    foregroundColor: hexColor(sectionStyle.text),
                     fontSize: Styles.fonts.sizes.section,
                   },
-                  verticalAlignment: "BOTTOM",
+                  horizontalAlignment: "LEFT",
+                  verticalAlignment: "MIDDLE",
+                  padding: { left: 10 },
                 },
               },
             ],
           },
         ],
         fields:
-          "userEnteredValue,userEnteredFormat(textFormat,verticalAlignment)",
+          "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment,padding)",
       },
     });
     requests.push({
@@ -446,10 +459,15 @@ const DashboardCore = (function () {
           startColumnIndex: c0,
           endColumnIndex: c1,
         },
-        bottom: {
+        top: {
           style: "SOLID",
           width: 1,
-          color: hexColor(Styles.palette.neutral.divider),
+          color: hexColor(sectionStyle.border || Styles.palette.neutral.border),
+        },
+        bottom: {
+          style: "SOLID_MEDIUM",
+          width: 2,
+          color: hexColor(sectionStyle.accent),
         },
       },
     });
@@ -747,7 +765,16 @@ const DashboardCore = (function () {
       },
     });
 
-    // Título (usa el label del Engine del resultado, salvo override en el catálogo)
+    const sectionStyle =
+      typeof Styles.dashboard.getSectionStyle === "function"
+        ? Styles.dashboard.getSectionStyle(widget.section)
+        : (Styles.dashboard.sections && Styles.dashboard.sections.default) || {
+            bg: Styles.palette.brand.primaryLight,
+            text: Styles.palette.brand.primaryDark,
+            border: Styles.palette.neutral.border,
+          };
+
+    // Título (usa el label del Engine del resultado, salvo override en el catálogo) con cabecera integrada de tarjeta
     const title = widget.title || (resultMetric ? resultMetric.label : "");
     requests.push({
       mergeCells: {
@@ -771,9 +798,10 @@ const DashboardCore = (function () {
                 userEnteredValue: { stringValue: title },
                 note: widget.note || "",
                 userEnteredFormat: {
+                  backgroundColor: hexColor(sectionStyle.bg),
                   textFormat: {
                     bold: true,
-                    foregroundColor: hexColor(card.titleText),
+                    foregroundColor: hexColor(sectionStyle.text),
                     fontSize: Styles.fonts.sizes.small,
                   },
                   horizontalAlignment: "CENTER",
@@ -784,7 +812,23 @@ const DashboardCore = (function () {
           },
         ],
         fields:
-          "userEnteredValue,userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment),note",
+          "userEnteredValue,userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment),note",
+      },
+    });
+    requests.push({
+      updateBorders: {
+        range: {
+          sheetId,
+          startRowIndex: r0,
+          endRowIndex: r0 + 1,
+          startColumnIndex: c0,
+          endColumnIndex: c1,
+        },
+        bottom: {
+          style: "SOLID",
+          width: 1,
+          color: hexColor(sectionStyle.border || Styles.palette.neutral.border),
+        },
       },
     });
 
