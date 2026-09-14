@@ -9,15 +9,14 @@
  */
 
 const ModuleRepository = (function () {
-
   const MODULES = Object.freeze({
     STEL_ORDER: Object.freeze({
       id: "STEL_ORDER",
       name: "STEL Order",
       version: "2.3.0",
       description: "Conector oficial desarrollado por SERVEIX para STEL Order.",
-      getCode: getStelOrderModuleCode_
-    })
+      getCode: getStelOrderModuleCode_,
+    }),
   });
 
   /**
@@ -44,7 +43,7 @@ const ModuleRepository = (function () {
       id: mod.id,
       name: mod.name,
       version: mod.version,
-      description: mod.description
+      description: mod.description,
     };
   }
 
@@ -381,19 +380,18 @@ if (typeof ProviderGateway !== "undefined" && typeof ProviderGateway.registerPro
   return Object.freeze({
     hasModule,
     getModuleMetadata,
-    getModuleCode
+    getModuleCode,
   });
-
 })();
 
 if (typeof globalThis !== "undefined") {
   globalThis.ModuleRepository = ModuleRepository;
 }
 
-========
-
 // Auto-registro en el Gateway desacoplado del Dashboard
-if (typeof ProviderGateway !== "undefined" && typeof ProviderGateway.registerProvider === "function") {
+if (
+  typeof ProviderGateway !== "undefined" &&
+  typeof ProviderGateway.registerProvider === "function"
+) {
   ProviderGateway.registerProvider(StelOrderProvider);
 }
->>>>>>>> STELORDER-Dashboard_Sheets:21_StelOrderAdapter/21_StelOrderAdapter.js
