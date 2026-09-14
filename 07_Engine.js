@@ -811,7 +811,7 @@ const Engine = (function () {
     Object.freeze({
       id: "SALDO_TRAS_PENDIENTES",
       label: "Saldo bancario proyectado (Tras pendientes)",
-      formula: "=SALDO_BANCARIO + POSICION_NETA",
+      formula: "=FLUJO_CAJA + POSICION_NETA",
       format: "currency",
       notas:
         "Simulación de liquidez. Suma el SALDO_BANCARIO (Bloque 1) y la POSICION_NETA (Bloque 3, cobros pendientes menos pagos pendientes).",
