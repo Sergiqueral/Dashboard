@@ -39,7 +39,7 @@ const DashboardLayout = (function () {
     // ==========================================================================
     Object.freeze({
       type: WIDGET_TYPES.SECTION_TITLE,
-      sectionId: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)",
+      sectionId: "LIQUIDEZ",
       title: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)",
       height: 1,
     }),
@@ -47,7 +47,7 @@ const DashboardLayout = (function () {
     Object.freeze({
       type: WIDGET_TYPES.KPI_CARD,
       id: "widget_kpi_saldo_bancario",
-      section: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)",
+      section: "LIQUIDEZ",
       metricId: "SALDO_BANCARIO",
       width: 4,
       height: 3,
@@ -56,7 +56,7 @@ const DashboardLayout = (function () {
     Object.freeze({
       type: WIDGET_TYPES.KPI_CARD,
       id: "widget_kpi_caja_disponible",
-      section: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)",
+      section: "LIQUIDEZ",
       metricId: "CAJA_DISPONIBLE",
       width: 4,
       height: 3,
@@ -67,7 +67,7 @@ const DashboardLayout = (function () {
     Object.freeze({
       type: WIDGET_TYPES.KPI_CARD,
       id: "widget_kpi_runway_meses",
-      section: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)",
+      section: "LIQUIDEZ",
       metricId: "RUNWAY_MESES",
       width: 4,
       height: 3,
@@ -78,7 +78,7 @@ const DashboardLayout = (function () {
     Object.freeze({
       type: WIDGET_TYPES.KPI_CARD,
       id: "widget_kpi_cobertura_deudas",
-      section: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)",
+      section: "LIQUIDEZ",
       metricId: "COBERTURA_DEUDAS",
       width: 4,
       height: 3,
@@ -89,7 +89,7 @@ const DashboardLayout = (function () {
     Object.freeze({
       type: WIDGET_TYPES.KPI_CARD,
       id: "widget_kpi_impuestos_pendientes",
-      section: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)",
+      section: "LIQUIDEZ",
       metricId: "IMPUESTOS_PENDIENTES",
       width: 4,
       height: 3,
@@ -102,7 +102,7 @@ const DashboardLayout = (function () {
     Object.freeze({
       type: WIDGET_TYPES.KPI_COMPARE,
       id: "widget_compare_proyeccion_tesoreria",
-      section: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)",
+      section: "LIQUIDEZ",
       metricId: "POSICION_NETA",
       width: 8,
       height: 5,
@@ -117,7 +117,7 @@ const DashboardLayout = (function () {
     Object.freeze({
       type: WIDGET_TYPES.KPI_COMPARE,
       id: "widget_compare_posicion_comercial",
-      section: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)",
+      section: "LIQUIDEZ",
       metricId: "POSICION_NETA",
       width: 8,
       height: 5,
