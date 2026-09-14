@@ -448,7 +448,10 @@ const Core = (function () {
     ensureSheets: function (options) {
       const settings = options || {};
       const forceReconcile = settings.forceReconcile === true;
-      const seedSampleData = settings.seedSampleData !== false; // Instalación limpia pasa "false" para no crear datos de muestra
+      // En reconciliaciones forzadas (reparaciones), jamás se siembran datos de muestra por defecto
+      const seedSampleData = forceReconcile
+        ? settings.seedSampleData === true
+        : settings.seedSampleData !== false;
       let ss = SpreadsheetApp.getActiveSpreadsheet();
 
       if (_sheetsEnsuredThisRun && !forceReconcile)

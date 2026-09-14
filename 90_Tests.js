@@ -790,6 +790,53 @@ const DevTests = (function () {
         Engine.getById("SALDO_BANCARIO").formula.includes("Bancos!F2:F"),
         "El saldo bancario actual del dashboard utiliza la nueva columna de conciliación.",
       );
+
+      // Preservación de datos de usuario en Bancos y tablas manuales al reparar
+      const banksRepairRequests = VisualCompiler.buildConfiguredSheet(
+        null,
+        banks,
+        {
+          created: false,
+          forceReconcile: true,
+          seedSampleData: true, // Incluso si viniera activado por error, no debe sembrar sobre hoja existente
+          metadata: {
+            sheetId: 996,
+            index: banks.order - 1,
+            maxRows: 100, // Hoja existente con más de 50 filas introducidas por el usuario
+            maxColumns: banks.columns,
+            hidden: !banks.visible,
+            hasFilter: false,
+            hasSystemProtection: true,
+          },
+        },
+      );
+
+      const writesBankDataRows = banksRepairRequests.some(
+        (request) =>
+          Boolean(request.updateCells && request.updateCells.start && request.updateCells.start.rowIndex > 0),
+      );
+      assert(
+        !writesBankDataRows,
+        "La reparación de Bancos sobre una hoja existente jamás sobreescribe datos de usuario con semillas demo.",
+      );
+
+      const writesBankHeader = banksRepairRequests.some(
+        (request) =>
+          Boolean(request.updateCells && request.updateCells.start && request.updateCells.start.rowIndex === 0),
+      );
+      assert(
+        writesBankHeader,
+        "La reparación de Bancos asegura los títulos canónicos de la cabecera (fila 1).",
+      );
+
+      const trimsBankRows = banksRepairRequests.some(
+        (request) =>
+          Boolean(request.deleteDimension && request.deleteDimension.range && request.deleteDimension.range.dimension === "ROWS"),
+      );
+      assert(
+        !trimsBankRows,
+        "La reparación de Bancos no recorta filas si el usuario supera la capacidad inicial de 50 filas.",
+      );
     }
 
     if (

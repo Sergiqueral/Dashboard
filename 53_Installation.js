@@ -118,19 +118,16 @@ const Installation = (function () {
     const showInfo = typeof uiShowInfo !== "undefined" ? uiShowInfo : () => {};
 
     if (intent === "REPAIR") {
-      // La reparación jamás debe sembrar datos de ejemplo salvo que la instalación original fuera la demo.
-      seedSampleData = installModeUsesSampleData_(
-        SystemProperties.get(CONFIG.installationModeProperty),
-      );
+      // La reparación jamás debe sembrar datos de ejemplo: debe preservar intactos los datos del usuario.
+      seedSampleData = false;
 
       // Reparar es una operación local: no debe pedir API Key ni depender de que el ERP esté disponible.
       if (SystemProperties.has(CONFIG.activeProviderProperty)) {
         provider = getActiveProviderOrNull_();
       }
     } else if (intent === "RECONFIGURE") {
-      seedSampleData = installModeUsesSampleData_(
-        SystemProperties.get(CONFIG.installationModeProperty),
-      );
+      // La reconfiguración jamás debe sembrar datos de ejemplo.
+      seedSampleData = false;
 
       const oldProvider = getActiveProviderOrNull_();
       if (oldProvider)

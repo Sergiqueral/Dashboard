@@ -355,11 +355,18 @@ const VisualCompiler = (function () {
     } else if (maxColumns < targetColumns) {
       requests.push({ appendDimension: { sheetId, dimension: "COLUMNS", length: targetColumns - maxColumns } });
     }
-    if ((definition.formats || []).length === 0) {
+    // En tablas manuales (seededTable), JAMÁS se eliminan filas hacia abajo para no truncar datos reales
+    // del usuario que superen la capacidad inicial de 50 filas. Solo se añaden si la hoja tiene menos de 50.
+    if (definition.bodyTemplate !== "seededTable" && (definition.formats || []).length === 0) {
       const targetRows = Math.max(definition.rows, 1);
       if (maxRows > targetRows) {
         requests.push({ deleteDimension: { range: { sheetId, dimension: "ROWS", startIndex: targetRows, endIndex: maxRows } } });
       } else if (maxRows < targetRows) {
+        requests.push({ appendDimension: { sheetId, dimension: "ROWS", length: targetRows - maxRows } });
+      }
+    } else if (definition.bodyTemplate === "seededTable") {
+      const targetRows = Math.max(definition.rows, 1);
+      if (maxRows < targetRows) {
         requests.push({ appendDimension: { sheetId, dimension: "ROWS", length: targetRows - maxRows } });
       }
     }
@@ -539,10 +546,10 @@ const VisualCompiler = (function () {
     const dataStartRowIndex = 1;
     const dataEndRowIndex = maxRows;
 
-    // Los VALORES de muestra solo se escriben si la instalación los pidió (modo demo).
-    // Los formatos, bandas de color y desplegables se aplican SIEMPRE a las 50 filas,
-    // aunque la hoja se cree vacía (instalación limpia).
-    if (!options.formatOnly && options.seedSampleData !== false && seeds.length > 0) {
+    // Los VALORES de muestra solo se escriben si la hoja es de NUEVA creación (created === true)
+    // y la instalación lo solicitó expresamente (modo demo).
+    // Jamás se sobreescriben datos en hojas ya existentes durante reparaciones o reconciliaciones.
+    if (created && !options.formatOnly && options.seedSampleData !== false && seeds.length > 0) {
       requests.push({
         updateCells: {
           rows: seeds.map((seed, rowIdx) => ({
