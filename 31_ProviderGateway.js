@@ -528,6 +528,58 @@ const ProviderGateway = (function () {
     );
   }
 
+  /**
+   * Devuelve todas las opciones de proveedor disponibles para cambio/conexión:
+   * - Proveedores ya registrados en el gateway (incluido MOCK_ERP)
+   * - Módulos empaquetados en DynamicModulesFallback aún no inyectados
+   * Cada opción incluye metadatos enriquecidos para el selector de UI.
+   *
+   * @return {Array<Object>}
+   */
+  function getAllAvailableOptions() {
+    discoverAdapters_();
+    loadDynamicModules_();
+
+    const options = [];
+
+    // 1. Proveedores ya registrados (incluido MOCK_ERP)
+    Object.values(_registry).forEach(function (p) {
+      if (!p || !p.id) return;
+      const inst = p.installation || {};
+      options.push({
+        id: p.id,
+        label: inst.label || p.label,
+        description: inst.description || "",
+        source: "registry",
+        requiresLicense: p.id !== "MOCK_ERP" && !isProviderUnlocked(p.id),
+        seedSampleData: inst.seedSampleData === true,
+        provider: p,
+      });
+    });
+
+    // 2. Módulos empaquetados en DynamicModulesFallback aún no registrados
+    if (typeof DynamicModulesFallback !== "undefined" && DynamicModulesFallback.hasModule) {
+      var KNOWN_FALLBACK_MODULES = [
+        { id: "STEL_ORDER", label: "STEL Order", description: "Conecta tu cuenta y descarga tus datos reales (requiere licencia)." },
+      ];
+      KNOWN_FALLBACK_MODULES.forEach(function (mod) {
+        if (_registry[mod.id]) return; // Ya registrado, se incluyó arriba
+        if (!DynamicModulesFallback.hasModule(mod.id)) return;
+        options.push({
+          id: mod.id,
+          label: mod.label,
+          description: mod.description,
+          source: "fallback",
+          requiresLicense: true,
+          seedSampleData: false,
+          provider: null,
+        });
+      });
+    }
+
+    return options;
+  }
+
   // Revelamos únicamente el contrato público agnóstico
   return Object.freeze({
     get adapters() {
@@ -556,6 +608,7 @@ const ProviderGateway = (function () {
     getProviderManifest,
     getCommercialInfo,
     getProviderCapabilities,
+    getAllAvailableOptions,
   });
 })();
 

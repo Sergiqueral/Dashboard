@@ -156,38 +156,72 @@ const UiActions = (function () {
     return true;
   }
 
-  /** Muestra los proveedores disponibles y pide al usuario que elija uno. */
+  /**
+   * Muestra todas las opciones de proveedor disponibles (incluido "Sistema vacío")
+   * y pide al usuario que elija una. Detecta proveedores registrados y módulos
+   * empaquetados en DynamicModulesFallback aún no inyectados.
+   *
+   * @return {Object|null} Objeto con { id, label, source, requiresLicense, provider, ... } o null si cancela.
+   */
   function selectProvider() {
-    const providers = ProviderGateway.getProviders();
-    if (providers.length === 1) return providers[0].id; // Autoselección si solo hay uno
-
     const ui = getSafeUi();
     if (!ui) return null;
 
-    const menuText = providers
-      .map((provider, index) => `${index + 1}. ${provider.label}`)
-      .join("\n");
-    const response = askText(
-      "Proveedor de Datos",
-      `Selecciona el proveedor de datos introduciendo su número:\n\n${menuText}`,
-    );
-    if (!response || response.getSelectedButton() !== ui.Button.OK) return null;
+    // 1. Opción fija: Sistema vacío (desconectar proveedor)
+    const cleanOption = {
+      id: "CLEAN",
+      label: "Sistema vacío",
+      description:
+        "Desconecta el proveedor y vacía los datos importados. Lo configurarás tú más adelante.",
+      source: "builtin",
+      requiresLicense: false,
+      seedSampleData: false,
+      provider: null,
+    };
 
-    const selectedProvider =
-      providers[parseInt(response.getResponseText().trim(), 10) - 1];
-    if (!selectedProvider) {
+    // 2. Proveedores detectados (registrados + empaquetados no inyectados)
+    const providerOptions = ProviderGateway.getAllAvailableOptions();
+
+    // Reordenar: datos de ejemplo primero, luego ERP reales
+    const sorted = providerOptions
+      .filter(function (o) {
+        return o.seedSampleData;
+      })
+      .concat(
+        providerOptions.filter(function (o) {
+          return !o.seedSampleData;
+        }),
+      );
+
+    const allOptions = [cleanOption].concat(sorted);
+
+    // 3. Construir menú textual
+    const menuText = allOptions
+      .map(function (opt, i) {
+        const lock = opt.requiresLicense ? " 🔒" : "";
+        const desc = opt.description ? " — " + opt.description : "";
+        return i + 1 + ". " + opt.label + lock + desc;
+      })
+      .join("\n\n");
+
+    const response = askText(
+      "Cambiar o conectar proveedor",
+      "Selecciona el origen de datos para tu Dashboard:\n\n" + menuText,
+    );
+    if (!response || response.getSelectedButton() !== ui.Button.OK)
+      return null;
+
+    const idx = parseInt(response.getResponseText().trim(), 10) - 1;
+    const chosen = allOptions[idx];
+    if (!chosen) {
       showInfo(
         "Selección inválida",
-        "El número introducido no corresponde a ningún proveedor.",
+        "El número introducido no corresponde a ninguna opción.",
       );
       return null;
     }
 
-    if (!ensureProviderLicense_(selectedProvider)) {
-      return null;
-    }
-
-    return selectedProvider.id;
+    return chosen;
   }
 
   /** Genera los modos disponibles desde el registro de proveedores y pide uno al usuario. */
