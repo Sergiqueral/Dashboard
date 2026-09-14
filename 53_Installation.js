@@ -243,7 +243,9 @@ const Installation = (function () {
       try {
         const freshSs = SpreadsheetApp.getActiveSpreadsheet();
         if (freshSs) {
-          const dashboardSheet = freshSs.getSheetByName(CONFIG.sheets.dashboard);
+          const dashboardSheet = freshSs.getSheetByName(
+            CONFIG.sheets.dashboard,
+          );
           if (dashboardSheet) {
             freshSs.setActiveSheet(dashboardSheet);
           }
