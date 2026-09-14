@@ -55,10 +55,10 @@ const DashboardLayout = (function () {
       thresholdValue: 0,
       title: "DESCUADRE DE TESORERÍA",
       components: [
-        { metricId: "FLUJO_CAJA", label: "Saldo total calculado" },
         { metricId: "SALDO_BANCARIO", label: "Saldo total bancos" },
+        { metricId: "FLUJO_CAJA", label: "Saldo total calculado" },
       ],
-      note: "Diferencia entre el saldo real en bancos y la tesorería histórica calculada por cobros y pagos.",
+      note: "Diferencia entre el saldo real en bancos (SALDO_BANCARIO) y el saldo teórico acumulado (FLUJO_CAJA: cobros totales menos compras, gastos y abonos pagados).",
     }),
 
     // Fila A: Tira de 5 KPIs estándar (4x3 cada uno, separados por 1 celda -> 24 columnas útiles)

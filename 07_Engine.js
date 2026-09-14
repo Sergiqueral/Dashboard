@@ -78,7 +78,7 @@ const Engine = (function () {
     Object.freeze({
       id: "DESCUADRE_BANCARIO",
       label: "Descuadre de tesorería (Bancos vs Calculado)",
-      formula: "=FLUJO_CAJA - SALDO_BANCARIO",
+      formula: "=SALDO_BANCARIO - FLUJO_CAJA",
       format: "currency",
       notas:
         "Diferencia entre el saldo real en bancos (SALDO_BANCARIO) y el saldo teórico acumulado (FLUJO_CAJA: cobros totales menos compras, gastos y abonos pagados).",
