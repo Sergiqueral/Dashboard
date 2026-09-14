@@ -6,7 +6,6 @@
  */
 
 const SyncGateway = (function () {
-
   /**
    * PRIVADA: Ejecuta una sincronización preparada con commit compensatorio.
    * La descarga ocurre antes del snapshot y no modifica el libro.
@@ -18,22 +17,32 @@ const SyncGateway = (function () {
    */
   function executeSyncTransaction_(provider, credentials) {
     // Resolución segura de dependencias
-    const getSettingFn = typeof SettingsReader !== "undefined" ? SettingsReader.get : getSetting;
-    const replaceDataFn = typeof Storage !== "undefined" ? Storage.replaceData : replaceData;
+    const getSettingFn =
+      typeof SettingsReader !== "undefined" ? SettingsReader.get : getSetting;
+    const replaceDataFn =
+      typeof Storage !== "undefined" ? Storage.replaceData : replaceData;
     // Fallback hacia DashboardCore (52_DashboardCore.js)
-    const refreshDashboardFn = typeof DashboardCore !== "undefined" ? DashboardCore.refreshDashboard : (typeof refreshDashboard !== "undefined" ? refreshDashboard : () => { });
+    const refreshDashboardFn =
+      typeof DashboardCore !== "undefined"
+        ? DashboardCore.refreshDashboard
+        : typeof refreshDashboard !== "undefined"
+          ? refreshDashboard
+          : () => {};
 
     // 1. Leer parámetros de negocio desde la configuración
     const syncOptions = {
-      syncHistoryMonths: getSettingFn("sync_history_months", 24)
+      syncHistoryMonths: getSettingFn("sync_history_months", 24),
     };
 
     // 1.5. Barrera de licencia: verificar que el proveedor está activo y desbloqueado
-    if (typeof ProviderGateway !== "undefined" && typeof ProviderGateway.isProviderUnlocked === "function") {
+    if (
+      typeof ProviderGateway !== "undefined" &&
+      typeof ProviderGateway.isProviderUnlocked === "function"
+    ) {
       if (!ProviderGateway.isProviderUnlocked(provider.id)) {
         throw new SystemError(
           `Se requiere una licencia activa para sincronizar con ${provider.label || provider.id}. Adquiere tu licencia en https://www.serveix.me`,
-          ErrorCodes.LICENSE_REQUIRED
+          ErrorCodes.LICENSE_REQUIRED,
         );
       }
     }
@@ -49,14 +58,30 @@ const SyncGateway = (function () {
 
     try {
       replaceDataFn(prepared);
+      if (
+        typeof CashflowMatrix !== "undefined" &&
+        typeof CashflowMatrix.build === "function"
+      ) {
+        CashflowMatrix.build(spreadsheet);
+      }
       refreshDashboardFn();
       return prepared;
     } catch (error) {
       try {
         restoreDataSnapshot_(spreadsheet, snapshot);
+        if (
+          typeof CashflowMatrix !== "undefined" &&
+          typeof CashflowMatrix.build === "function"
+        ) {
+          CashflowMatrix.build(spreadsheet);
+        }
         refreshDashboardFn();
       } catch (rollbackError) {
-        const critical = new SystemError(`Rollback incompleto: ${rollbackError.message}`, ErrorCodes.ROLLBACK_FAILED, { originalError: error.message });
+        const critical = new SystemError(
+          `Rollback incompleto: ${rollbackError.message}`,
+          ErrorCodes.ROLLBACK_FAILED,
+          { originalError: error.message },
+        );
         throw critical;
       }
       throw error;
@@ -71,11 +96,20 @@ const SyncGateway = (function () {
    */
   function captureDataSnapshot_(spreadsheet) {
     const snapshot = {};
-    const getSysSheetDef = typeof SystemDefinitions !== "undefined" ? SystemDefinitions.getSystemSheetByKey : getSystemSheetByKey;
-    const getTpl = typeof SheetUtils !== "undefined" ? SheetUtils.getHeaderTemplate : getHeaderTemplate;
-    const getHeaders = typeof SystemDefinitions !== "undefined" ? SystemDefinitions.getSystemDataHeaders : getSystemDataHeaders;
+    const getSysSheetDef =
+      typeof SystemDefinitions !== "undefined"
+        ? SystemDefinitions.getSystemSheetByKey
+        : getSystemSheetByKey;
+    const getTpl =
+      typeof SheetUtils !== "undefined"
+        ? SheetUtils.getHeaderTemplate
+        : getHeaderTemplate;
+    const getHeaders =
+      typeof SystemDefinitions !== "undefined"
+        ? SystemDefinitions.getSystemDataHeaders
+        : getSystemDataHeaders;
 
-    ["sales", "purchases", "refunds", "expenses"].forEach(kind => {
+    ["sales", "purchases", "refunds", "expenses"].forEach((kind) => {
       const sheetName = CONFIG.sheets[kind];
       const sheet = spreadsheet.getSheetByName(sheetName);
       if (!sheet) return;
@@ -93,7 +127,9 @@ const SyncGateway = (function () {
       backupSheet.hideSheet();
 
       if (rowCount > 0) {
-        sheet.getRange(dataStartRow, 1, rowCount, columnCount).copyTo(backupSheet.getRange(1, 1, rowCount, columnCount));
+        sheet
+          .getRange(dataStartRow, 1, rowCount, columnCount)
+          .copyTo(backupSheet.getRange(1, 1, rowCount, columnCount));
       }
 
       snapshot[kind] = { backupName, dataStartRow, columnCount, rowCount };
@@ -104,24 +140,28 @@ const SyncGateway = (function () {
 
   /** PRIVADA: Restaura las filas capturadas copiando de vuelta desde las hojas de respaldo. */
   function restoreDataSnapshot_(spreadsheet, snapshot) {
-    Object.keys(snapshot).forEach(kind => {
-      const { backupName, dataStartRow, columnCount, rowCount } = snapshot[kind];
+    Object.keys(snapshot).forEach((kind) => {
+      const { backupName, dataStartRow, columnCount, rowCount } =
+        snapshot[kind];
       const sheet = spreadsheet.getSheetByName(CONFIG.sheets[kind]);
       const backupSheet = spreadsheet.getSheetByName(backupName);
       if (!sheet) return;
 
       const oldRows = Math.max(sheet.getLastRow() - dataStartRow + 1, 0);
-      if (oldRows > 0) sheet.getRange(dataStartRow, 1, oldRows, columnCount).clearContent();
+      if (oldRows > 0)
+        sheet.getRange(dataStartRow, 1, oldRows, columnCount).clearContent();
 
       if (rowCount > 0 && backupSheet) {
-        backupSheet.getRange(1, 1, rowCount, columnCount).copyTo(sheet.getRange(dataStartRow, 1, rowCount, columnCount));
+        backupSheet
+          .getRange(1, 1, rowCount, columnCount)
+          .copyTo(sheet.getRange(dataStartRow, 1, rowCount, columnCount));
       }
     });
   }
 
   /** PRIVADA: Elimina las hojas de respaldo temporales tras la transacción. */
   function discardDataSnapshot_(spreadsheet, snapshot) {
-    Object.keys(snapshot).forEach(kind => {
+    Object.keys(snapshot).forEach((kind) => {
       const backupSheet = spreadsheet.getSheetByName(snapshot[kind].backupName);
       if (backupSheet) spreadsheet.deleteSheet(backupSheet);
     });
@@ -130,15 +170,19 @@ const SyncGateway = (function () {
   /** PRIVADA: Valida que el proveedor entregue las colecciones exigidas por el contrato. */
   function validateProviderData_(data) {
     const kinds = ["sales", "purchases", "refunds", "expenses"];
-    if (!data || kinds.some(kind => !Array.isArray(data[kind]))) {
-      throw new Error("El proveedor no devolvió las cuatro colecciones financieras requeridas.");
+    if (!data || kinds.some((kind) => !Array.isArray(data[kind]))) {
+      throw new Error(
+        "El proveedor no devolvió las cuatro colecciones financieras requeridas.",
+      );
     }
   }
 
   /** PRIVADA: Cuenta los registros procesados. */
   function countProviderRecords_(data) {
-    return [data.sales, data.purchases, data.refunds, data.expenses]
-      .reduce((total, records) => total + records.length, 0);
+    return [data.sales, data.purchases, data.refunds, data.expenses].reduce(
+      (total, records) => total + records.length,
+      0,
+    );
   }
 
   // Revelamos únicamente la API pública del Gateway
@@ -153,13 +197,31 @@ const SyncGateway = (function () {
      */
     runSynchronizedSync: function (provider, credentials) {
       // Resolución de dependencias seguras
-      const withLock = typeof DocumentLock !== "undefined" ? DocumentLock.withLock : withDocumentLock;
+      const withLock =
+        typeof DocumentLock !== "undefined"
+          ? DocumentLock.withLock
+          : withDocumentLock;
       const logger = typeof Storage !== "undefined" ? Storage.log : log;
 
       // Funciones de core que aún no están refactorizadas
-      const removeProts = typeof Installation !== "undefined" && Installation.removeProtections ? Installation.removeProtections : (typeof removeProtections !== "undefined" ? removeProtections : () => { });
-      const ensureShts = typeof Core !== "undefined" && Core.ensureSheets ? Core.ensureSheets : (typeof ensureSheets !== "undefined" ? ensureSheets : () => { });
-      const applyPolicy = typeof Installation !== "undefined" && Installation.applySheetPolicy ? Installation.applySheetPolicy : (typeof applySheetPolicy !== "undefined" ? applySheetPolicy : () => { });
+      const removeProts =
+        typeof Installation !== "undefined" && Installation.removeProtections
+          ? Installation.removeProtections
+          : typeof removeProtections !== "undefined"
+            ? removeProtections
+            : () => {};
+      const ensureShts =
+        typeof Core !== "undefined" && Core.ensureSheets
+          ? Core.ensureSheets
+          : typeof ensureSheets !== "undefined"
+            ? ensureSheets
+            : () => {};
+      const applyPolicy =
+        typeof Installation !== "undefined" && Installation.applySheetPolicy
+          ? Installation.applySheetPolicy
+          : typeof applySheetPolicy !== "undefined"
+            ? applySheetPolicy
+            : () => {};
 
       // Envolvemos todo en nuestro soldado de concurrencia
       return withLock(1000, () => {
@@ -169,9 +231,11 @@ const SyncGateway = (function () {
         try {
           if (ss && ss.toast && typeof UiText !== "undefined") {
             ss.toast(
-              UiText.format(UiText.toasts.syncConnecting, { provider: provider.label }),
+              UiText.format(UiText.toasts.syncConnecting, {
+                provider: provider.label,
+              }),
               UiText.toasts.syncConnectingTitle,
-              5
+              5,
             );
           }
 
@@ -183,7 +247,7 @@ const SyncGateway = (function () {
             ss.toast(
               UiText.toasts.syncDownloading,
               UiText.toasts.syncDownloadingTitle,
-              15
+              15,
             );
           }
 
@@ -191,18 +255,29 @@ const SyncGateway = (function () {
           const prepared = executeSyncTransaction_(provider, credentials);
 
           // 3. Auditar éxito
-          logger("OK", `Sincronización ${provider.label}`, prepared.totalRecords, Date.now() - startedAt, "");
+          logger(
+            "OK",
+            `Sincronización ${provider.label}`,
+            prepared.totalRecords,
+            Date.now() - startedAt,
+            "",
+          );
           return prepared;
-
         } catch (error) {
           // Auditar fallo
-          logger("ERROR", `Sincronización ${provider.label}`, 0, Date.now() - startedAt, error.message);
+          logger(
+            "ERROR",
+            `Sincronización ${provider.label}`,
+            0,
+            Date.now() - startedAt,
+            error.message,
+          );
           throw error; // Repropagar para que la UI muestre la alerta
         } finally {
           // 4. Asegurar el estado del sistema (candados de seguridad)
           applyPolicy();
         }
       });
-    }
+    },
   });
 })();

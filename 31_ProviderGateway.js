@@ -333,6 +333,18 @@ const ProviderGateway = (function () {
       provider.defaultBaseUrl || "",
     );
 
+    if (!apiKey && !(options && options.forcePrompt)) {
+      if (provider.installation && provider.installation.credentials) {
+        apiKey = provider.installation.credentials.apiKey || "";
+        if (!baseUrl) {
+          baseUrl =
+            provider.installation.credentials.baseUrl ||
+            provider.defaultBaseUrl ||
+            "";
+        }
+      }
+    }
+
     if (!apiKey) {
       let ui = null;
       try {
@@ -545,6 +557,16 @@ const ProviderGateway = (function () {
     // 1. Proveedores ya registrados (incluido MOCK_ERP)
     Object.values(_registry).forEach(function (p) {
       if (!p || !p.id) return;
+      try {
+        validateProviderAdapter_(p);
+      } catch (err) {
+        console.warn(
+          "Adaptador de proveedor no compatible ignorado:",
+          p.id,
+          err && err.message,
+        );
+        return;
+      }
       const inst = p.installation || {};
       options.push({
         id: p.id,
@@ -558,9 +580,17 @@ const ProviderGateway = (function () {
     });
 
     // 2. Módulos empaquetados en DynamicModulesFallback aún no registrados
-    if (typeof DynamicModulesFallback !== "undefined" && DynamicModulesFallback.hasModule) {
+    if (
+      typeof DynamicModulesFallback !== "undefined" &&
+      DynamicModulesFallback.hasModule
+    ) {
       var KNOWN_FALLBACK_MODULES = [
-        { id: "STEL_ORDER", label: "STEL Order", description: "Conecta tu cuenta y descarga tus datos reales (requiere licencia)." },
+        {
+          id: "STEL_ORDER",
+          label: "STEL Order",
+          description:
+            "Conecta tu cuenta y descarga tus datos reales (requiere licencia).",
+        },
       ];
       KNOWN_FALLBACK_MODULES.forEach(function (mod) {
         if (_registry[mod.id]) return; // Ya registrado, se incluyó arriba

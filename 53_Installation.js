@@ -141,7 +141,10 @@ const Installation = (function () {
         ]);
       else SystemProperties.remove([CONFIG.activeProviderProperty]);
 
-      const chosenProviderId = selectProvider();
+      const chosenRaw = selectProvider();
+      if (!chosenRaw) return false;
+      const chosenProviderId =
+        typeof chosenRaw === "object" ? chosenRaw.id : chosenRaw;
       if (!chosenProviderId) return false;
 
       provider = ProviderGateway.adapters[chosenProviderId];
@@ -220,6 +223,12 @@ const Installation = (function () {
       });
       ss = preparedSpreadsheet || ss;
       Core.cleanupBlankExternalSheets(ss);
+      if (
+        typeof CashflowMatrix !== "undefined" &&
+        typeof CashflowMatrix.build === "function"
+      ) {
+        CashflowMatrix.build(ss);
+      }
       const t2 = Date.now();
 
       DashboardCore.refreshDashboard();
@@ -529,68 +538,291 @@ const Installation = (function () {
     const confirm = typeof uiConfirm !== "undefined" ? uiConfirm : () => true;
     const showInfo = typeof uiShowInfo !== "undefined" ? uiShowInfo : () => {};
 
-    const chosenProviderId = selectProvider();
-    if (!chosenProviderId) return false;
+    // ------------------------------------------------------------------------
+    // COMPUERTA 0: Selección del usuario y normalización
+    // ------------------------------------------------------------------------
+    const chosenRaw = selectProvider();
+    if (!chosenRaw) return false;
 
-    const provider = ProviderGateway.adapters[chosenProviderId];
-    if (!provider)
-      throw new Error(
-        UiText.format(UiText.errors.unknownProvider, {
-          provider: chosenProviderId,
-        }),
-      );
+    const option =
+      typeof chosenRaw === "string"
+        ? { id: chosenRaw, label: chosenRaw, source: "registry" }
+        : chosenRaw;
 
-    const credentials = ProviderGateway.getCredentials(provider, {
-      persist: false,
-    });
-    if (!credentials) return false;
+    if (!option || !option.id) return false;
 
     const previousProvider = getActiveProviderOrNull_();
+
+    // ------------------------------------------------------------------------
+    // COMPUERTA 1: Idempotencia (Proveedor ya activo)
+    // ------------------------------------------------------------------------
+    if (previousProvider && previousProvider.id === option.id) {
+      let ui = null;
+      try {
+        ui = SpreadsheetApp.getUi();
+      } catch (e) {}
+
+      if (ui) {
+        const resp = ui.alert(
+          "Proveedor ya activo",
+          `«${option.label || previousProvider.label}» ya es el proveedor de datos configurado actualmente en este Dashboard.\n\n` +
+            `• Para descargar los datos más recientes ahora, pulsa SÍ.\n` +
+            `• Para modificar tu API Key o credenciales, pulsa NO.\n` +
+            `• Para salir sin cambios, pulsa CANCELAR.`,
+          ui.ButtonSet.YES_NO_CANCEL,
+        );
+        if (resp === ui.Button.YES) {
+          return typeof UiActions !== "undefined" &&
+            typeof UiActions.syncProvider === "function"
+            ? UiActions.syncProvider()
+            : typeof uiSyncProvider !== "undefined"
+              ? uiSyncProvider()
+              : false;
+        } else if (resp === ui.Button.NO) {
+          return typeof UiActions !== "undefined" &&
+            typeof UiActions.configureApiKey === "function"
+            ? UiActions.configureApiKey()
+            : typeof uiConfigureApiKey !== "undefined"
+              ? uiConfigureApiKey()
+              : false;
+        }
+      }
+      return false;
+    }
+
+    // ------------------------------------------------------------------------
+    // COMPUERTA 2: Ruta limpia / "Sistema Vacío" (Operación 100% offline)
+    // ------------------------------------------------------------------------
+    if (option.id === "CLEAN") {
+      const cleanTitle = "Desconectar proveedor";
+      const cleanMsg =
+        "Se desconectará el proveedor actual" +
+        (previousProvider ? ` (${previousProvider.label})` : "") +
+        " y se vaciarán las 4 tablas de facturación (Ventas, Compras, Gastos y Abonos) para que puedas gestionarlas manualmente.\n\n" +
+        "Tus cuentas bancarias, gastos fijos y ajustes se conservarán intactos.\n\n¿Continuar?";
+
+      if (!confirm(cleanTitle, cleanMsg)) return false;
+
+      const t0 = Date.now();
+      if (previousProvider) {
+        SystemProperties.remove([
+          previousProvider.apiKeyProperty,
+          previousProvider.baseUrlProperty,
+          CONFIG.activeProviderProperty,
+        ]);
+      } else {
+        SystemProperties.remove([CONFIG.activeProviderProperty]);
+      }
+      SystemProperties.set({ [CONFIG.installationModeProperty]: "CLEAN" });
+
+      Core.clearManagedData({ lock: false, reprotect: false });
+      refreshConfigSheet_();
+      if (
+        typeof CashflowMatrix !== "undefined" &&
+        typeof CashflowMatrix.build === "function"
+      ) {
+        CashflowMatrix.build(SpreadsheetApp.getActiveSpreadsheet());
+      }
+      applySheetPolicy();
+      DashboardCore.refreshDashboard();
+
+      if (
+        typeof MenuBuilder !== "undefined" &&
+        typeof MenuBuilder.build === "function"
+      ) {
+        MenuBuilder.build();
+      }
+
+      const t1 = Date.now();
+      Storage.log(
+        "OK",
+        "Desconexión de proveedor",
+        0,
+        t1 - t0,
+        "Sistema configurado en modo manual (CLEAN). Datos importados vaciados.",
+      );
+
+      showInfo(
+        "✅ Modo manual activado",
+        "Se ha desconectado el proveedor. Ahora puedes introducir tus datos directamente en las hojas de facturación.",
+      );
+      return true;
+    }
+
+    // ------------------------------------------------------------------------
+    // COMPUERTA 3: Inyección de módulo fallback y Licencia Comercial
+    // ------------------------------------------------------------------------
+    if (option.source === "fallback" || !ProviderGateway.adapters[option.id]) {
+      if (
+        typeof UiActions !== "undefined" &&
+        typeof UiActions.installExternalModule === "function"
+      ) {
+        const installed = UiActions.installExternalModule();
+        if (!installed) return false;
+      } else {
+        throw new Error(
+          `El módulo ${option.id} requiere instalación y no está disponible UiActions.installExternalModule.`,
+        );
+      }
+    }
+
+    const provider = ProviderGateway.adapters[option.id];
+    if (!provider) {
+      throw new Error(
+        UiText.format(UiText.errors.unknownProvider, { provider: option.id }),
+      );
+    }
+
+    if (
+      provider.id !== "MOCK_ERP" &&
+      typeof ProviderGateway.isProviderUnlocked === "function"
+    ) {
+      if (!ProviderGateway.isProviderUnlocked(provider.id)) {
+        if (
+          typeof UiActions !== "undefined" &&
+          typeof UiActions.installExternalModule === "function"
+        ) {
+          const unlocked = UiActions.installExternalModule();
+          if (!unlocked || !ProviderGateway.isProviderUnlocked(provider.id)) {
+            return false;
+          }
+        } else {
+          showInfo(
+            "Licencia requerida",
+            `Se requiere una licencia activa para conectar con ${provider.label}. Adquiérela en https://www.serveix.me`,
+          );
+          return false;
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // COMPUERTA 4: Guardián Legal (Aviso de Responsabilidad de la API)
+    // ------------------------------------------------------------------------
+    if (
+      typeof UiActions !== "undefined" &&
+      typeof UiActions.ensureApiDisclaimerAccepted === "function"
+    ) {
+      if (!UiActions.ensureApiDisclaimerAccepted(provider)) {
+        return false;
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // COMPUERTA 5: Credenciales y Test de Conexión de Red (Ping ligero)
+    // ------------------------------------------------------------------------
+    let forcePrompt = false;
+    const existingApiKey = SystemProperties.get(provider.apiKeyProperty);
+    if (existingApiKey && provider.id !== "MOCK_ERP") {
+      let ui = null;
+      try {
+        ui = SpreadsheetApp.getUi();
+      } catch (e) {}
+
+      if (ui) {
+        const masked = ProviderGateway.maskApiKey(existingApiKey);
+        const resp = ui.alert(
+          "Credenciales guardadas",
+          `Se ha detectado una API Key configurada para ${provider.label} (${masked}).\n\n` +
+            `• Pulsa SÍ para usar la API Key guardada.\n` +
+            `• Pulsa NO para introducir una clave nueva.\n` +
+            `• Pulsa CANCELAR para salir sin cambios.`,
+          ui.ButtonSet.YES_NO_CANCEL,
+        );
+        if (resp === ui.Button.CANCEL) return false;
+        if (resp === ui.Button.NO) forcePrompt = true;
+      }
+    }
+
+    let credentials = null;
+    try {
+      credentials = ProviderGateway.getCredentials(provider, {
+        persist: false,
+        forcePrompt: forcePrompt,
+      });
+    } catch (credErr) {
+      showInfo(
+        "Error de conexión",
+        `No se pudo conectar con ${provider.label}:\n\n${credErr.message}\n\nLos datos anteriores permanecen intactos.`,
+      );
+      return false;
+    }
+
+    if (!credentials) return false;
+
+    // ------------------------------------------------------------------------
+    // COMPUERTA 6 & 7: Confirmación, Pre-flight Data Fetch y Transacción Atómica
+    // ------------------------------------------------------------------------
     const reconfigureTitle = previousProvider
       ? "Cambiar proveedor"
       : "Conectar proveedor";
     const reconfigureImpact = previousProvider
-      ? "Se vaciarán las hojas de datos importados para no mezclar información de proveedores distintos."
-      : "El sistema quedará conectado a este proveedor. No se vaciarán hojas manuales ni datos de configuración.";
+      ? `Se descargarán los datos de ${provider.label} y se sustituirán las tablas importadas (Ventas, Compras, Gastos y Abonos).\n\nTus hojas manuales (Bancos, Gastos Fijos, etc.) se mantendrán intactas.`
+      : `El sistema se conectará a ${provider.label} y descargará los registros en tu Dashboard.`;
 
     if (
       !confirm(
         reconfigureTitle,
-        `El sistema se conectará a ${provider.label}.\n\n${reconfigureImpact}\n\n¿Continuar?`,
+        `${reconfigureImpact}\n\n¿Continuar con la descarga y conexión?`,
       )
-    )
+    ) {
       return false;
+    }
 
     const t0 = Date.now();
+    let syncResult = null;
 
-    if (previousProvider)
+    try {
+      // runSynchronizedSync ejecuta la descarga (pre-flight fetch), valida el esquema,
+      // toma snapshot de seguridad, reemplaza las hojas y refresca el Dashboard.
+      // Si falla la descarga o la escritura, realiza rollback automático manteniendo datos previos.
+      syncResult = SyncGateway.runSynchronizedSync(provider, credentials);
+    } catch (syncErr) {
+      showInfo(
+        "Error en la sincronización",
+        `No se pudieron descargar los datos de ${provider.label}:\n\n${syncErr.message}\n\nOperación cancelada. El Dashboard y tus datos anteriores están 100% intactos.`,
+      );
+      return false;
+    }
+
+    // SOLO TRAS ÉXITO EN LA SINCRONIZACIÓN SE PERSISTE EL CAMBIO DE PROVEEDOR
+    if (previousProvider && previousProvider.id !== provider.id) {
       SystemProperties.remove([
         previousProvider.apiKeyProperty,
         previousProvider.baseUrlProperty,
       ]);
-    else SystemProperties.remove([CONFIG.activeProviderProperty]);
-    SystemProperties.set({ [CONFIG.activeProviderProperty]: provider.id });
+    }
+    SystemProperties.set({
+      [CONFIG.activeProviderProperty]: provider.id,
+      [CONFIG.installationModeProperty]: `PROVIDER:${provider.id}`,
+    });
     ProviderGateway.persistCredentials(provider, credentials);
 
-    Core.clearManagedData({ lock: false, reprotect: false });
     refreshConfigSheet_();
     applySheetPolicy();
-    DashboardCore.refreshDashboard();
+
+    if (
+      typeof MenuBuilder !== "undefined" &&
+      typeof MenuBuilder.build === "function"
+    ) {
+      MenuBuilder.build();
+    }
 
     const t1 = Date.now();
+    const totalRecords = (syncResult && syncResult.totalRecords) || 0;
     Storage.log(
       "OK",
       "Cambio de proveedor",
-      0,
+      totalRecords,
       t1 - t0,
-      `Cambiado a ${provider.label}. Hojas vaciadas y desprotegidas.`,
+      `Cambiado y sincronizado con éxito a ${provider.label}. ${totalRecords} registros importados.`,
     );
 
     showInfo(
       UiText.dialogs.reconfigureDoneTitle,
       UiText.format(UiText.dialogs.reconfigureDoneMessage, {
         provider: provider.label,
-      }),
+      }) + `\n\nSe han sincronizado ${totalRecords} registros con éxito.`,
     );
     return true;
   }

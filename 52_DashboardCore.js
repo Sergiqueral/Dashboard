@@ -36,7 +36,6 @@ const DashboardCore = (function () {
    * Es un proceso "Stateless" (Sin Estado): borra todo y lo vuelve a pintar.
    */
   function refreshDashboard() {
-    const ensureShts = Core.ensureSheets;
     const invCache = SettingsReader.invalidateCache;
     const getSysSheet = SystemDefinitions.getSystemSheetByKey;
     const hexColor = SheetUtils.hexToColor;
@@ -45,15 +44,39 @@ const DashboardCore = (function () {
     const widgetsDef = DashboardLayout.widgets;
     const widgetTypes = DashboardLayout.types;
 
-    const ss = ensureShts();
-    const dashboard = ss.getSheetByName(CONFIG.sheets.dashboard);
-    if (!dashboard)
-      throw new Error(
-        `No se pudo resolver la hoja ${CONFIG.sheets.dashboard}.`,
-      );
-
+    // Obtener libro activo sin reconciliar ni tocar ninguna otra hoja
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
     invCache();
-    CashflowMatrix.build(ss);
+
+    // --------------------------------------------------------------------------
+    // RECREACIÓN LIMPIA: Eliminar todo y volver a crear ÚNICAMENTE la hoja Dashboard
+    // --------------------------------------------------------------------------
+    const oldDashboard = ss.getSheetByName(CONFIG.sheets.dashboard);
+    let dashboard;
+    if (oldDashboard) {
+      const targetIndex = oldDashboard.getIndex();
+      try {
+        oldDashboard
+          .getProtections(SpreadsheetApp.ProtectionType.SHEET)
+          .forEach((p) => p.remove());
+        oldDashboard
+          .getProtections(SpreadsheetApp.ProtectionType.RANGE)
+          .forEach((p) => p.remove());
+      } catch (ignored) {}
+
+      const tempOldName = `__old_dashboard_${Date.now()}`;
+      oldDashboard.setName(tempOldName);
+      dashboard = ss.insertSheet(CONFIG.sheets.dashboard, targetIndex);
+      ss.deleteSheet(oldDashboard);
+    } else {
+      dashboard = ss.insertSheet(CONFIG.sheets.dashboard, 1);
+    }
+
+    try {
+      if (Styles && Styles.tabColors && Styles.tabColors.dashboard) {
+        dashboard.setTabColor(Styles.tabColors.dashboard);
+      }
+    } catch (ignored) {}
 
     const sheetId = dashboard.getSheetId();
     const totalColumns = resolveDashboardTotalColumns_();
@@ -64,22 +87,24 @@ const DashboardCore = (function () {
       settings,
     );
 
-    // Redimensionado nativo del lienzo ANTES de construir peticiones: los pintores y las
-    // reglas condicionales usan getRange, que exige que filas y columnas ya existan.
+    // Ajuste dimensional estricto a la cuadrícula del layout
     const currentCols = dashboard.getMaxColumns();
-    if (currentCols < totalColumns)
+    if (currentCols < totalColumns) {
       dashboard.insertColumnsAfter(currentCols, totalColumns - currentCols);
-    else if (currentCols > totalColumns)
+    } else if (currentCols > totalColumns) {
       dashboard.deleteColumns(totalColumns + 1, currentCols - totalColumns);
+    }
 
-    // En lienzos estrechos el reflujo alarga el Dashboard: garantizamos filas suficientes.
     const requiredRows = layout.reduce(
       (max, widget) => Math.max(max, widget.row + widget.height + 1),
       40,
     );
     const currentRows = dashboard.getMaxRows();
-    if (currentRows < requiredRows)
+    if (currentRows < requiredRows) {
       dashboard.insertRowsAfter(currentRows, requiredRows - currentRows);
+    } else if (currentRows > requiredRows) {
+      dashboard.deleteRows(requiredRows + 1, currentRows - requiredRows);
+    }
 
     const maxRows = dashboard.getMaxRows();
     const requests = [];
@@ -262,6 +287,10 @@ const DashboardCore = (function () {
       Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
     if (conditionalRules.length > 0)
       dashboard.setConditionalFormatRules(conditionalRules);
+
+    try {
+      ss.setActiveSheet(dashboard);
+    } catch (ignored) {}
 
     return dashboard;
   }

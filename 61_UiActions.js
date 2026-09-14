@@ -208,8 +208,7 @@ const UiActions = (function () {
       "Cambiar o conectar proveedor",
       "Selecciona el origen de datos para tu Dashboard:\n\n" + menuText,
     );
-    if (!response || response.getSelectedButton() !== ui.Button.OK)
-      return null;
+    if (!response || response.getSelectedButton() !== ui.Button.OK) return null;
 
     const idx = parseInt(response.getResponseText().trim(), 10) - 1;
     const chosen = allOptions[idx];
@@ -1213,7 +1212,12 @@ const UiActions = (function () {
    * @return {boolean} true si se puede proceder, false si el usuario canceló
    */
   function ensureApiDisclaimerAccepted(provider) {
-    if (!provider || provider.id === "MOCK" || provider.id === "CLEAN") {
+    if (
+      !provider ||
+      provider.id === "MOCK" ||
+      provider.id === "CLEAN" ||
+      provider.id === "MOCK_ERP"
+    ) {
       return true;
     }
 
@@ -1377,6 +1381,7 @@ const UiActions = (function () {
     selectInstallMode,
     activateLicense,
     activateTestLicense,
+    ensureApiDisclaimerAccepted,
   });
 })();
 

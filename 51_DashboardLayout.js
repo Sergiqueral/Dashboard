@@ -43,6 +43,24 @@ const DashboardLayout = (function () {
       title: "LIQUIDEZ Y SOLVENCIA (SUPERVIVENCIA)",
       height: 1,
     }),
+
+    // Saldo real contra saldo calculado (descuadre) - Bloque comparativo estándar (8x5)
+    Object.freeze({
+      type: WIDGET_TYPES.KPI_COMPARE,
+      id: "widget_compare_saldo_comparativo",
+      section: "LIQUIDEZ",
+      metricId: "DESCUADRE_BANCARIO",
+      width: 8,
+      height: 5,
+      thresholdValue: 0,
+      title: "DESCUADRE DE TESORERÍA",
+      components: [
+        { metricId: "FLUJO_CAJA", label: "Saldo total calculado" },
+        { metricId: "SALDO_BANCARIO", label: "Saldo total bancos" },
+      ],
+      note: "Diferencia entre el saldo real en bancos y la tesorería histórica calculada por cobros y pagos.",
+    }),
+
     // Fila A: Tira de 5 KPIs estándar (4x3 cada uno, separados por 1 celda -> 24 columnas útiles)
     Object.freeze({
       type: WIDGET_TYPES.KPI_CARD,
@@ -98,7 +116,7 @@ const DashboardLayout = (function () {
       note: "Reserva fiscal estimada acumulada (IVA neto + Retenciones IRPF + Sociedades). Pasivo no disponible.",
     }),
 
-    // Fila B: Bloque comparativo estándar (8x5)
+    // Bloque comparativo estándar (8x5)
     Object.freeze({
       type: WIDGET_TYPES.KPI_COMPARE,
       id: "widget_compare_proyeccion_tesoreria",
