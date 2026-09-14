@@ -380,7 +380,8 @@ const Engine = (function () {
       label: "Compras históricas pagadas (Base Imponible)",
       formula: '=-SUMIFS(Compras!E2:E, Compras!J2:J, "SÍ")',
       format: "currency",
-      notas: "Acumulador bruto sin filtros de fecha (signo negativo). Uso interno.",
+      notas:
+        "Acumulador bruto sin filtros de fecha (signo negativo). Uso interno.",
     }),
 
     Object.freeze({
@@ -396,7 +397,8 @@ const Engine = (function () {
       label: "Gastos operativos históricos pagados (Base Imponible)",
       formula: '=-SUMIFS(Gastos!E2:E, Gastos!J2:J, "SÍ")',
       format: "currency",
-      notas: "Acumulador bruto sin filtros de fecha (signo negativo). Uso interno.",
+      notas:
+        "Acumulador bruto sin filtros de fecha (signo negativo). Uso interno.",
     }),
 
     Object.freeze({

@@ -1001,22 +1001,20 @@ const UiActions = (function () {
       let modLabel = "STEL Order";
 
       if (typeof ProviderGateway !== "undefined") {
-        if (!ProviderGateway.hasProvider(moduleId)) {
-          const fallbackCode =
-            typeof DynamicModulesFallback !== "undefined"
-              ? DynamicModulesFallback.getModuleCode(moduleId)
-              : typeof getStelOrderAdapterCode_ === "function"
-                ? getStelOrderAdapterCode_()
-                : null;
+        const fallbackCode =
+          typeof DynamicModulesFallback !== "undefined"
+            ? DynamicModulesFallback.getModuleCode(moduleId)
+            : typeof getStelOrderAdapterCode_ === "function"
+              ? getStelOrderAdapterCode_()
+              : null;
 
-          if (fallbackCode) {
-            const adapter = ProviderGateway.registerDynamicModule(
-              moduleId,
-              fallbackCode,
-            );
-            if (adapter && adapter.label) modLabel = adapter.label;
-          }
-        } else {
+        if (fallbackCode) {
+          const adapter = ProviderGateway.registerDynamicModule(
+            moduleId,
+            fallbackCode,
+          );
+          if (adapter && adapter.label) modLabel = adapter.label;
+        } else if (ProviderGateway.hasProvider(moduleId)) {
           const adapter = ProviderGateway.getProvider(moduleId);
           if (adapter && adapter.label) modLabel = adapter.label;
         }

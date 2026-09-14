@@ -128,7 +128,22 @@ const ProviderGateway = (function () {
         for (const key in props) {
           if (key.startsWith("DYNAMIC_MODULE_")) {
             const moduleId = key.replace("DYNAMIC_MODULE_", "");
-            const code = props[key];
+            let code = props[key];
+            if (
+              typeof DynamicModulesFallback !== "undefined" &&
+              DynamicModulesFallback.hasModule(moduleId)
+            ) {
+              const freshCode = DynamicModulesFallback.getModuleCode(moduleId);
+              if (freshCode) {
+                code = freshCode;
+                try {
+                  PropertiesService.getScriptProperties().setProperty(
+                    key,
+                    freshCode,
+                  );
+                } catch (_) {}
+              }
+            }
             if (code && typeof code === "string" && code.trim() !== "") {
               try {
                 const loader = new Function(code);
