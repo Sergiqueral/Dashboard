@@ -44,7 +44,7 @@ const DashboardLayout = (function () {
       height: 1,
     }),
 
-    // Saldo real contra saldo calculado (descuadre) - Bloque comparativo estándar (8x5)
+    // Saldo real contra saldo calculado (descuadre). Bloque comparativo estándar (8x5)
     Object.freeze({
       type: WIDGET_TYPES.KPI_COMPARE,
       id: "widget_compare_saldo_comparativo",
@@ -59,6 +59,23 @@ const DashboardLayout = (function () {
         { metricId: "FLUJO_CAJA", label: "Saldo total calculado" },
       ],
       note: "Diferencia entre el saldo real en bancos (SALDO_BANCARIO) y el saldo teórico acumulado (FLUJO_CAJA: cobros totales menos compras, gastos y abonos pagados).",
+    }),
+
+    // Saldo actual contra saldo previsto. Bloque comparativo estándar (8x5)
+    Object.freeze({
+      type: WIDGET_TYPES.KPI_COMPARE,
+      id: "widget_compare_proyeccion_tesoreria",
+      section: "LIQUIDEZ",
+      metricId: "POSICION_NETA",
+      width: 8,
+      height: 5,
+      thresholdValue: 0,
+      title: "PROYECCIÓN DE TESORERÍA",
+      components: [
+        { metricId: "SALDO_BANCARIO", label: "Saldo Real Tesorería" },
+        { metricId: "SALDO_TRAS_PENDIENTES", label: "Saldo Tras Pendientes" },
+      ],
+      note: "Impacto neto de cobrar y pagar todos los documentos pendientes. Positivo = posición a favor; negativo = obligaciones netas.",
     }),
 
     // Fila A: Tira de 5 KPIs estándar (4x3 cada uno, separados por 1 celda -> 24 columnas útiles)
@@ -116,22 +133,6 @@ const DashboardLayout = (function () {
       note: "Reserva fiscal estimada acumulada (IVA neto + Retenciones IRPF + Sociedades). Pasivo no disponible.",
     }),
 
-    // Bloque comparativo estándar (8x5)
-    Object.freeze({
-      type: WIDGET_TYPES.KPI_COMPARE,
-      id: "widget_compare_proyeccion_tesoreria",
-      section: "LIQUIDEZ",
-      metricId: "POSICION_NETA",
-      width: 8,
-      height: 5,
-      thresholdValue: 0,
-      title: "PROYECCIÓN DE TESORERÍA",
-      components: [
-        { metricId: "SALDO_BANCARIO", label: "Saldo Real Tesorería" },
-        { metricId: "SALDO_TRAS_PENDIENTES", label: "Saldo Tras Pendientes" },
-      ],
-      note: "Impacto neto de cobrar y pagar todos los documentos pendientes. Positivo = posición a favor; negativo = obligaciones netas.",
-    }),
     Object.freeze({
       type: WIDGET_TYPES.KPI_COMPARE,
       id: "widget_compare_posicion_comercial",
