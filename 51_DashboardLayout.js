@@ -53,10 +53,11 @@ const DashboardLayout = (function () {
       width: 8,
       height: 5,
       thresholdValue: 0,
+      dangerThresholdValue: 0,
       title: "DESCUADRE DE TESORERÍA",
       components: [
-        { metricId: "SALDO_BANCARIO", label: "Saldo total real bancos"},
-        { metricId: "FLUJO_CAJA", label: "Saldo total teórico"},
+        { metricId: "SALDO_BANCARIO", label: "Saldo total real bancos" },
+        { metricId: "FLUJO_CAJA", label: "Saldo total teórico" },
       ],
       note: "Diferencia entre el saldo real en bancos (introducido manualmente en la hoja Bancos) y el saldo teórico acumulado (cobros totales menos compras, gastos y abonos pagados).",
     }),
