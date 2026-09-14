@@ -76,7 +76,7 @@ const Engine = (function () {
     }),
 
     Object.freeze({
-      id: "DESCUADRE_BANCARIO",
+      id: "DESCUADRE_TESORERIA",
       label: "Descuadre de tesorería (Bancos vs Calculado)",
       formula: "=SALDO_BANCARIO - FLUJO_CAJA",
       format: "currency",

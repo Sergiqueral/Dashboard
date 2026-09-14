@@ -44,12 +44,12 @@ const DashboardLayout = (function () {
       height: 1,
     }),
 
-    // Saldo real contra saldo calculado (descuadre). Bloque comparativo estándar (8x5)
+    // Saldo real contra saldo calculado (Descuadre tesorería). Bloque comparativo estándar (8x5)
     Object.freeze({
       type: WIDGET_TYPES.KPI_COMPARE,
-      id: "widget_compare_saldo_comparativo",
+      id: "widget_compare_descuadre_tesoreria",
       section: "LIQUIDEZ",
-      metricId: "DESCUADRE_BANCARIO",
+      metricId: "DESCUADRE_TESORERIA",
       width: 8,
       height: 5,
       thresholdValue: 0,
@@ -61,7 +61,7 @@ const DashboardLayout = (function () {
       note: "Diferencia entre el saldo real en bancos (SALDO_BANCARIO) y el saldo teórico acumulado (FLUJO_CAJA: cobros totales menos compras, gastos y abonos pagados).",
     }),
 
-    // Saldo actual contra saldo previsto. Bloque comparativo estándar (8x5)
+    // Saldo actual contra saldo previsto (). Bloque comparativo estándar (8x5)
     Object.freeze({
       type: WIDGET_TYPES.KPI_COMPARE,
       id: "widget_compare_proyeccion_tesoreria",
