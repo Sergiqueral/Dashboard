@@ -55,8 +55,8 @@ const DashboardLayout = (function () {
       thresholdValue: 0,
       title: "DESCUADRE DE TESORERÍA",
       components: [
-        { metricId: "SALDO_BANCARIO", label: "Saldo total real bancos" },
-        { metricId: "FLUJO_CAJA", label: "Saldo total teórico" },
+        { metricId: "SALDO_BANCARIO", label: "Saldo total real bancos"},
+        { metricId: "FLUJO_CAJA", label: "Saldo total teórico"},
       ],
       note: "Diferencia entre el saldo real en bancos (introducido manualmente en la hoja Bancos) y el saldo teórico acumulado (cobros totales menos compras, gastos y abonos pagados).",
     }),
@@ -72,7 +72,7 @@ const DashboardLayout = (function () {
       thresholdValue: 0,
       title: "PROYECCIÓN DE TESORERÍA",
       components: [
-        { metricId: "SALDO_BANCARIO", label: "Saldo Real Tesorería" },
+        { metricId: "FLUJO_CAJA", label: "Saldo total teórico" },
         { metricId: "SALDO_TRAS_PENDIENTES", label: "Saldo Tras Pendientes" },
       ],
       note: "Impacto neto de cobrar y pagar todos los documentos pendientes. Positivo = posición a favor; negativo = obligaciones netas.",
