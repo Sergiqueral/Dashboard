@@ -234,22 +234,21 @@ const Installation = (function () {
       DashboardCore.refreshDashboard();
       const t3 = Date.now();
 
+      SpreadsheetApp.flush();
+
       // Aplicar candados al final de todas las escrituras
       applySheetPolicy();
 
-      // Solo al final activamos la hoja principal sin saltos intermedios
-      const dashboardSheet = ss.getSheetByName(CONFIG.sheets.dashboard);
-      if (dashboardSheet) {
-        try {
-          ss.setActiveSheet(dashboardSheet);
-        } catch (e) {
-          try {
-            SpreadsheetApp.getActiveSpreadsheet().setActiveSheet(
-              dashboardSheet,
-            );
-          } catch (ignored) {}
+      // Solo al final activamos la hoja principal sin saltos intermedios con referencia fresca
+      try {
+        const freshSs = SpreadsheetApp.getActiveSpreadsheet();
+        if (freshSs) {
+          const dashboardSheet = freshSs.getSheetByName(CONFIG.sheets.dashboard);
+          if (dashboardSheet) {
+            freshSs.setActiveSheet(dashboardSheet);
+          }
         }
-      }
+      } catch (ignored) {}
 
       const breakdown = `1. removeProtections: ${t1 - t0}ms | 2. ensureSheets+populate: ${t2 - t1}ms | 3. refreshDashboard: ${t3 - t2}ms`;
       Storage.log("OK", actionLabel, 0, t3 - machineStartedAt, breakdown);
@@ -392,16 +391,26 @@ const Installation = (function () {
 
   function deleteSurplusSheets_(names) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const placeholder =
-      ss.getSheetByName(CONFIG.sheets.dashboard) || ss.getSheets()[0];
+    let placeholderId = null;
+    try {
+      const placeholder =
+        ss.getSheetByName(CONFIG.sheets.dashboard) || ss.getSheets()[0];
+      if (placeholder) placeholderId = placeholder.getSheetId();
+    } catch (e) {}
+
     names.forEach((name) => {
-      const sheet = ss.getSheetByName(name);
-      if (
-        sheet &&
-        sheet.getSheetId() !== placeholder.getSheetId() &&
-        ss.getSheets().length > 1
-      )
-        ss.deleteSheet(sheet);
+      try {
+        const sheet = ss.getSheetByName(name);
+        if (
+          sheet &&
+          (placeholderId == null || sheet.getSheetId() !== placeholderId) &&
+          ss.getSheets().length > 1
+        ) {
+          ss.deleteSheet(sheet);
+        }
+      } catch (err) {
+        console.warn(`No se pudo eliminar la hoja sobrante ${name}:`, err);
+      }
     });
   }
 
@@ -443,8 +452,13 @@ const Installation = (function () {
       }
     });
 
-    if (requests.length > 0)
-      Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
+    if (requests.length > 0) {
+      try {
+        Sheets.Spreadsheets.batchUpdate({ requests }, ss.getId());
+      } catch (err) {
+        console.warn("Aviso en applySheetPolicy batchUpdate:", err);
+      }
+    }
   }
 
   function removeProtections() {
@@ -486,23 +500,35 @@ const Installation = (function () {
     }
 
     // 2. Fallback a SpreadsheetApp si la API avanzada no está disponible
-    ss.getSheets().forEach((sheet) => {
-      sheet
-        .getProtections(SpreadsheetApp.ProtectionType.SHEET)
-        .filter(
-          (protection) =>
-            protection.getDescription() === CONFIG.protectionSignature,
-        )
-        .forEach((protection) => protection.remove());
+    try {
+      ss.getSheets().forEach((sheet) => {
+        try {
+          sheet
+            .getProtections(SpreadsheetApp.ProtectionType.SHEET)
+            .filter(
+              (protection) =>
+                protection.getDescription() === CONFIG.protectionSignature,
+            )
+            .forEach((protection) => {
+              try {
+                protection.remove();
+              } catch (ignored) {}
+            });
 
-      sheet
-        .getProtections(SpreadsheetApp.ProtectionType.RANGE)
-        .filter(
-          (protection) =>
-            protection.getDescription() === CONFIG.protectionSignature,
-        )
-        .forEach((protection) => protection.remove());
-    });
+          sheet
+            .getProtections(SpreadsheetApp.ProtectionType.RANGE)
+            .filter(
+              (protection) =>
+                protection.getDescription() === CONFIG.protectionSignature,
+            )
+            .forEach((protection) => {
+              try {
+                protection.remove();
+              } catch (ignored) {}
+            });
+        } catch (ignored) {}
+      });
+    } catch (ignored) {}
 
     SpreadsheetApp.flush();
   }

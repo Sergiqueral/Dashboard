@@ -49,27 +49,27 @@ const DashboardCore = (function () {
     invCache();
 
     // --------------------------------------------------------------------------
-    // RECREACIÓN LIMPIA: Eliminar todo y volver a crear ÚNICAMENTE la hoja Dashboard
+    // REUTILIZACIÓN IN-PLACE: Reutilizar la hoja Dashboard existente sin destruir su sheetId
+    // Evita dejar IDs residuales obsoletos o desincronizar la pestaña activa del usuario
     // --------------------------------------------------------------------------
-    const oldDashboard = ss.getSheetByName(CONFIG.sheets.dashboard);
-    let dashboard;
-    if (oldDashboard) {
-      const targetIndex = oldDashboard.getIndex();
+    let dashboard = ss.getSheetByName(CONFIG.sheets.dashboard);
+    if (!dashboard) {
+      dashboard = ss.insertSheet(CONFIG.sheets.dashboard, 1);
+    } else {
       try {
-        oldDashboard
+        dashboard
           .getProtections(SpreadsheetApp.ProtectionType.SHEET)
           .forEach((p) => p.remove());
-        oldDashboard
+        dashboard
           .getProtections(SpreadsheetApp.ProtectionType.RANGE)
           .forEach((p) => p.remove());
+        dashboard.getCharts().forEach((c) => dashboard.removeChart(c));
+        dashboard.getBandings().forEach((b) => b.remove());
+        dashboard.setConditionalFormatRules([]);
+        dashboard
+          .getRange(1, 1, dashboard.getMaxRows(), dashboard.getMaxColumns())
+          .breakApart();
       } catch (ignored) {}
-
-      const tempOldName = `__old_dashboard_${Date.now()}`;
-      oldDashboard.setName(tempOldName);
-      dashboard = ss.insertSheet(CONFIG.sheets.dashboard, targetIndex);
-      ss.deleteSheet(oldDashboard);
-    } else {
-      dashboard = ss.insertSheet(CONFIG.sheets.dashboard, 1);
     }
 
     try {
