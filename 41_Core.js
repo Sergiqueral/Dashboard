@@ -412,20 +412,31 @@ const Core = (function () {
         return;
       }
 
-      let remaining = allSheets.length;
-
+      const candidateNames = [];
       allSheets.forEach((sheet) => {
-        if (remaining <= 1) return; // Salvaguarda: nunca dejar el libro sin hojas
         try {
           const sheetName = sheet.getName();
           if (managedNames.has(sheetName)) return;
           if (sheetName.startsWith(CONFIG.sheetPrefix)) return;
           if (sheet.getLastRow() > 0 || sheet.getLastColumn() > 0) return;
-          ss.deleteSheet(sheet);
-          remaining--;
-        } catch (sheetErr) {
-          // Si la hoja ya fue eliminada o su ID no existe en la sesión actual, ignoramos limpiamente
-        }
+          candidateNames.push(sheetName);
+        } catch (sheetErr) {}
+      });
+
+      let remaining = allSheets.length;
+      candidateNames.forEach((sheetName) => {
+        if (remaining <= 1) return; // Salvaguarda: nunca dejar el libro sin hojas
+        try {
+          const sheet = ss.getSheetByName(sheetName);
+          if (
+            sheet &&
+            sheet.getLastRow() === 0 &&
+            sheet.getLastColumn() === 0
+          ) {
+            ss.deleteSheet(sheet);
+            remaining--;
+          }
+        } catch (sheetErr) {}
       });
     },
 
@@ -453,7 +464,14 @@ const Core = (function () {
 
       validateCat();
 
-      const originalActiveSheet = ss.getActiveSheet();
+      const originalActiveSheetName = (function () {
+        try {
+          const s = ss.getActiveSheet();
+          return s ? s.getName() : null;
+        } catch (e) {
+          return null;
+        }
+      })();
       const usedSheetIds = {};
       ss.getSheets().forEach((sheet) => {
         usedSheetIds[sheet.getSheetId()] = true;
@@ -561,22 +579,12 @@ const Core = (function () {
       // Limpieza segura de salvavidas vacíos delegada en el método unificado
       Core.cleanupBlankExternalSheets(ss);
 
-      // CORRECCIÓN: Verificamos si la hoja original no fue eliminada por el barrendero
-      if (originalActiveSheet) {
+      // Restauración segura de la hoja activa original sin retener punteros obsoletos
+      if (originalActiveSheetName) {
         try {
-          const sheetStillExists = ss.getSheets().some((s) => {
-            try {
-              return s.getSheetId() === originalActiveSheet.getSheetId();
-            } catch (e) {
-              return false;
-            }
-          });
-          if (
-            sheetStillExists &&
-            ss.getActiveSheet().getSheetId() !==
-              originalActiveSheet.getSheetId()
-          ) {
-            ss.setActiveSheet(originalActiveSheet);
+          const targetSheet = ss.getSheetByName(originalActiveSheetName);
+          if (targetSheet) {
+            ss.setActiveSheet(targetSheet);
           }
         } catch (e) {}
       }

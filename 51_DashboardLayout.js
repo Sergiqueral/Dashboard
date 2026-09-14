@@ -61,7 +61,7 @@ const DashboardLayout = (function () {
       note: "Diferencia entre el saldo real en bancos (introducido manualmente en la hoja Bancos) y el saldo teórico acumulado (cobros totales menos compras, gastos y abonos pagados).",
     }),
 
-    // Saldo calculado contra saldo previsto (Previsión tesorería). Bloque comparativo estándar (8x5)
+    // Saldo calculado contra saldo previsto (Proyección tesorería). Bloque comparativo estándar (8x5)
     Object.freeze({
       type: WIDGET_TYPES.KPI_COMPARE,
       id: "widget_compare_proyeccion_tesoreria",
