@@ -66,7 +66,7 @@ const Engine = (function () {
 
     Object.freeze({
       id: "SALDO_BANCARIO",
-      label: "Saldo total de tesorería (Actual)",
+      label: "Saldo total de tesorería",
       formula: '=SUMIFS(Bancos!F2:F, Bancos!A2:A, "SÍ")',
       format: "currency",
       notas: "Suma de los saldos actuales de las cuentas activas en la hoja Bancos. Constituye la base bruta para calcular la CAJA_DISPONIBLE."
@@ -74,7 +74,7 @@ const Engine = (function () {
 
     Object.freeze({
       id: "CAJA_DISPONIBLE",
-      label: "Caja libre tras impuestos (Actual)",
+      label: "Caja libre tras impuestos",
       formula: "=SALDO_BANCARIO - IMPUESTOS_PENDIENTES",
       format: "currency",
       notas: "Liquidez real de libre disposición. Deduce del SALDO_BANCARIO bruto la métrica IMPUESTOS_PENDIENTES (Bloque 4) para blindar el pasivo fiscal."
