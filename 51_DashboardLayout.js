@@ -814,7 +814,7 @@ const DashboardLayout = (function () {
       title: "Top 5 Clientes Morosos",
       sourceSheetKey: "sales",
       mode: "overdue",
-      width: 16,
+      width: 11,
       height: 7,
       breakBefore: true,
       columns: [2, 3, 3, 3],
@@ -841,7 +841,7 @@ const DashboardLayout = (function () {
         "CONTROL FISCAL PREVENTIVO (RADAR DE HACIENDA) Y ACCIÓN INMEDIATA",
       title: "Previsión de Cobros · Próximos 5 Ingresos",
       sourceSheetKeys: ["sales", "refunds"],
-      width: 16,
+      width: 11,
       height: 7,
       breakBefore: true,
       columns: [3, 2, 3, 3],
@@ -849,6 +849,24 @@ const DashboardLayout = (function () {
       columnTypes: ["date", "number", null, "currency"],
       rightDivider: true,
     }),
+
+    // Fila B: Previsión Próximos Cobros (11 cols) + Calendario Fiscal AEAT & Reservas (11 cols)
+    Object.freeze({
+      type: WIDGET_TYPES.PAYMENT_FORECAST,
+      id: "widget_forecast_pagos",
+      section:
+        "CONTROL FISCAL PREVENTIVO (RADAR DE HACIENDA) Y ACCIÓN INMEDIATA",
+      title: "Previsión de Pagos · Próximos 5 Pagos",
+      sourceSheetKeys: ["purchases", "refunds"],
+      width: 11,
+      height: 7,
+      breakBefore: true,
+      columns: [3, 2, 3, 3],
+      headers: ["Vencimiento", "Recibos", "Proveedores", "Importe del Día"],
+      columnTypes: ["date", "number", null, "currency"],
+      rightDivider: true,
+    }),
+
     Object.freeze({
       type: WIDGET_TYPES.METRIC_LIST,
       id: "widget_metrics_calendario_fiscal",

@@ -1089,7 +1089,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_metrics_calendario_fiscal",
       label: "[Operaciones] Calendario Fiscal AEAT & Reservas",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Muestra el estado de la reserva fiscal y próximos impuestos a liquidar.",
@@ -1098,7 +1098,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_metrics_desglose_pagos",
       label: "[Costes/Flujos] Desglose de Pagos por Naturaleza",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description: "Muestra un análisis categorizado de las salidas de caja.",
     }),
