@@ -5,12 +5,15 @@
  * Patrón: Namespace (IIFE) para agrupar utilidades y evitar la contaminación del ámbito global.
  */
 
-const Converters = (function() {
-
+const Converters = (function () {
   /** Normaliza cualquier número externo a un número finito. */
   function normalizeNumber(primary, fallback) {
-    const value = Number(primary == null ? fallback : primary);
-    return Number.isFinite(value) ? value : 0;
+    if (primary != null && primary !== "") {
+      const num = Number(primary);
+      if (Number.isFinite(num)) return num;
+    }
+    const fb = Number(fallback);
+    return Number.isFinite(fb) ? fb : 0;
   }
 
   /** Normaliza fechas ISO a Date de Apps Script o cadena vacía. */
@@ -39,21 +42,28 @@ const Converters = (function() {
    */
   function buildCanonicalRecord(extractedData, kind, providerId) {
     // 1. Motor Financiero
-    const financials = Calculators.calculateCanonicalFinancials(extractedData.rawTotal, extractedData.rawTax, kind);
+    const financials = Calculators.calculateCanonicalFinancials(
+      extractedData.rawTotal,
+      extractedData.rawTax,
+      kind,
+    );
 
     // 2. Unimos todos los datos limpios en un único diccionario temporal
-    const payload = Object.assign({}, extractedData, financials, { providerId });
+    const payload = Object.assign({}, extractedData, financials, {
+      providerId,
+    });
 
     // 3. CONSTRUCCIÓN DINÁMICA: El catálogo decide el orden y la cantidad
     const headers = SystemDefinitions.getSystemDataHeaders();
     const mappings = SystemDefinitions.mappings.data;
 
-    return headers.map(header => {
+    return headers.map((header) => {
       const key = mappings[header];
       const value = payload[key];
 
       // Aplicamos los soldados de normalización según el tipo de dato
-      if (key === "date" || key === "paymentDate" || key === "dueDate") return normalizeDate(value);
+      if (key === "date" || key === "paymentDate" || key === "dueDate")
+        return normalizeDate(value);
       if (key === "isPaid") return normalizeBoolean(value);
       if (key === "base" || key === "tax" || key === "total") return value; // El motor ya los normalizó
 
@@ -67,6 +77,6 @@ const Converters = (function() {
     normalizeDate,
     normalizeString,
     normalizeBoolean,
-    buildCanonicalRecord
+    buildCanonicalRecord,
   });
 })();

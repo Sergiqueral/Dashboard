@@ -447,11 +447,55 @@ const SettingsLayout = (function () {
     }),
     Object.freeze({
       type: "dropdown",
-      id: "widget_kpi_saldo_bancario",
-      label: "[Liquidez] Saldo Bancario",
+      id: "widget_compare_descuadre_tesoreria",
+      label: "[Liquidez] Descuadre de Tesorería",
       defaultValue: "Visible",
       options: ["Visible", "Oculto"],
-      description: "Muestra el saldo disponible consolidado.",
+      description:
+        "Muestra la diferencia entre el saldo bancario real y el saldo teórico calculado.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_compare_proyeccion_tesoreria",
+      label: "[Liquidez] Proyección de Tesorería",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description: "Muestra la evolución estimada del saldo bancario.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_compare_posicion_comercial",
+      label: "[Liquidez] Posición Comercial Neta",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra la diferencia entre el saldo de clientes y de proveedores.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_compare_posicion_neta_global",
+      label: "[Liquidez] Posición Líquida Global",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra el saldo neto definitivo tras liquidar todas las operaciones pendientes e impuestos.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_saldo_bancario",
+      label: "[Liquidez] Saldo Bancario (Real)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description: "Muestra el saldo disponible consolidado en bancos.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_flujo_caja",
+      label: "[Liquidez] Saldo Banco (Calculado)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra el saldo teórico acumulado según registros de cobros y pagos.",
     }),
     Object.freeze({
       type: "dropdown",
@@ -460,7 +504,16 @@ const SettingsLayout = (function () {
       defaultValue: "Visible",
       options: ["Visible", "Oculto"],
       description:
-        "Muestra la caja disponible tras descontar reservas fiscales y otros.",
+        "Muestra la caja disponible tras descontar reservas fiscales del saldo real.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_caja_teorica_disponible",
+      label: "[Liquidez] Caja Teórica Disponible",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra el efectivo libre teórico tras descontar reservas fiscales del saldo calculado.",
     }),
     Object.freeze({
       type: "dropdown",
@@ -490,20 +543,21 @@ const SettingsLayout = (function () {
     }),
     Object.freeze({
       type: "dropdown",
-      id: "widget_compare_proyeccion_tesoreria",
-      label: "[Liquidez] Proyección de Tesorería",
-      defaultValue: "Visible",
-      options: ["Visible", "Oculto"],
-      description: "Muestra la evolución estimada del saldo bancario.",
-    }),
-    Object.freeze({
-      type: "dropdown",
-      id: "widget_compare_posicion_comercial",
-      label: "[Liquidez] Posición Comercial Neta",
+      id: "widget_kpi_deudas_clientes",
+      label: "[Liquidez] Deudas Clientes",
       defaultValue: "Visible",
       options: ["Visible", "Oculto"],
       description:
-        "Muestra la diferencia entre el saldo de clientes y de proveedores.",
+        "Muestra el saldo total acumulado pendiente de cobro de clientes.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_deudas_proveedores",
+      label: "[Liquidez] Deudas Proveedores",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra el saldo total acumulado pendiente de pago a proveedores.",
     }),
     Object.freeze({
       type: "dropdown",
