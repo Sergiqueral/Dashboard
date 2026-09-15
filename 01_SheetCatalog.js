@@ -1,28 +1,48 @@
 /**
- * 01_SheetCatalog.js
- * Nivel: Configuración y Metadatos (Infraestructura / Dominio)
+ * @file 01_SheetCatalog.js
+ * @description Nivel: Configuración y Metadatos (Infraestructura / Dominio).
  * Responsabilidad: Única fuente de verdad para la estructura y políticas de las hojas del sistema.
  */
 
-// Usamos el patrón Namespace para ocultar las variables de configuración del ámbito global.
+/**
+ * @typedef {Object} SheetDefinition
+ * @property {string} key - Identificador interno inmutable de la hoja (ej. "sales").
+ * @property {string} name - Nombre visual que verá el usuario en la pestaña.
+ * @property {number} order - Posición física de la pestaña de izquierda a derecha.
+ * @property {string} profile - Perfil de la hoja que determina sus columnas y formato.
+ * @property {string} tabColorKey - Clave de color definida en el sistema de diseño (Styles).
+ * @property {string} headerTemplate - Plantilla estructural para la cabecera (ej. "database").
+ * @property {string} bodyTemplate - Plantilla de inicialización de datos (ej. "imported").
+ * @property {boolean} visible - Si es true, la pestaña se muestra; si es false, se oculta.
+ * @property {boolean} protected - Si es true, la hoja recibe bloqueos contra edición accidental.
+ */
+
+/**
+ * @namespace SystemCatalog
+ * @description Patrón Namespace para ocultar las variables de configuración del ámbito global.
+ */
 const SystemCatalog = (function () {
   // 1. Emulación de Enums (Java-like) para evitar "Magic Strings" y errores tipográficos
+
+  /** @enum {string} Perfiles estructurales de hoja */
   const SHEET_PROFILES = Object.freeze({
     CONFIG: "config",
     DASHBOARD: "dashboard",
     DATA: "data",
     LOG: "log",
-    ENGINE: "engine"
+    ENGINE: "engine",
   });
 
+  /** @enum {string} Plantillas arquitectónicas de cabecera */
   const HEADER_TEMPLATES = Object.freeze({
     NONE: "none",
     CONFIG: "config",
     TABLE: "table",
     DATABASE: "database",
-    LOG: "log"
+    LOG: "log",
   });
 
+  /** @enum {string} Plantillas de inicialización y comportamiento del cuerpo */
   const BODY_TEMPLATES = Object.freeze({
     CONFIGURATION: "configuration",
     DERIVED: "derived",
@@ -30,52 +50,221 @@ const SystemCatalog = (function () {
     APPEND_ONLY: "appendOnly",
     SEEDED_TABLE: "seededTable",
     ENGINE: "engine",
-    CANVAS: "canvas"
+    CANVAS: "canvas",
   });
 
-  // 2. El Catálogo: Equivalente a un Enum complejo en Java.
+  /**
+   * @private
+   * @type {Array<SheetDefinition>}
+   * @description El Catálogo: Equivalente a un Enum complejo.
+   */
   const SHEET_CATALOG = Object.freeze([
-    Object.freeze({ key: "config", name: "Ajustes", order: 1, profile: SHEET_PROFILES.CONFIG, tabColorKey: "config", headerTemplate: HEADER_TEMPLATES.CONFIG, bodyTemplate: BODY_TEMPLATES.CONFIGURATION, visible: true, protected: false }),
-    Object.freeze({ key: "dashboard", name: "Dashboard", order: 2, profile: SHEET_PROFILES.DASHBOARD, tabColorKey: "dashboard", headerTemplate: HEADER_TEMPLATES.NONE, bodyTemplate: BODY_TEMPLATES.CANVAS, visible: true, protected: false }),
-    Object.freeze({ key: "sales", name: "Ventas", order: 3, profile: SHEET_PROFILES.DATA, tabColorKey: "sales", headerTemplate: HEADER_TEMPLATES.DATABASE, bodyTemplate: BODY_TEMPLATES.IMPORTED, visible: false, protected: true }),
-    Object.freeze({ key: "purchases", name: "Compras", order: 4, profile: SHEET_PROFILES.DATA, tabColorKey: "purchases", headerTemplate: HEADER_TEMPLATES.DATABASE, bodyTemplate: BODY_TEMPLATES.IMPORTED, visible: false, protected: true }),
-    Object.freeze({ key: "refunds", name: "Abonos", order: 5, profile: SHEET_PROFILES.DATA, tabColorKey: "refunds", headerTemplate: HEADER_TEMPLATES.DATABASE, bodyTemplate: BODY_TEMPLATES.IMPORTED, visible: false, protected: true }),
-    Object.freeze({ key: "expenses", name: "Gastos", order: 6, profile: SHEET_PROFILES.DATA, tabColorKey: "expenses", headerTemplate: HEADER_TEMPLATES.DATABASE, bodyTemplate: BODY_TEMPLATES.IMPORTED, visible: false, protected: true }),
-    Object.freeze({ key: "log", name: "Logs", order: 7, profile: SHEET_PROFILES.LOG, tabColorKey: "log", headerTemplate: HEADER_TEMPLATES.LOG, bodyTemplate: BODY_TEMPLATES.APPEND_ONLY, visible: false, protected: false }),
-    Object.freeze({ key: "fixed_expenses", name: "Gastos Fijos", order: 8, profile: "fixed_expenses", tabColorKey: "expenses", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false }),
-    Object.freeze({ key: "recurring_income", name: "Ingresos Recurrentes", order: 9, profile: "recurring_income", tabColorKey: "sales", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false }),
-    Object.freeze({ key: "banks", name: "Bancos", order: 10, profile: "banks", tabColorKey: "dashboard", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false }),
-    Object.freeze({ key: "team", name: "Equipo", order: 11, profile: "team", tabColorKey: "expenses", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false }),
-    Object.freeze({ key: "balance_adjustments", name: "Ajustes de Saldo", order: 12, profile: "balance_adjustments", tabColorKey: "dashboard", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false }),
-    Object.freeze({ key: "inventory", name: "Inventario", order: 13, profile: "inventory", tabColorKey: "dashboard", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE, visible: true, protected: false }),
-    Object.freeze({ key: "engine", name: "Cálculos", order: 14, profile: SHEET_PROFILES.ENGINE, tabColorKey: "log", headerTemplate: HEADER_TEMPLATES.TABLE, bodyTemplate: BODY_TEMPLATES.ENGINE, visible: false, protected: false }),
-    Object.freeze({ key: "cashflow_engine", name: "Matriz_Cashflow", order: 15, profile: "cashflow_engine", tabColorKey: "log", headerTemplate: HEADER_TEMPLATES.NONE, bodyTemplate: BODY_TEMPLATES.DERIVED, visible: false, protected: false })
-    // TODO: [POST-MVP] Extensibilidad de Usuario
-    // Añadir aquí: Object.freeze({ key: "custom_kpis", name: "Mis KPIs", ... })
-    // Esquema previsto: ["Activo", "Nombre del KPI", "Fórmula (Cálculo nativo)", "Formato", "Notas"]
-    // IMPORTANTE: Separar siempre esta hoja del usuario de la hoja "engine" del sistema para evitar sobreescrituras en las reparaciones.
+    Object.freeze({
+      key: "config",
+      name: "Ajustes",
+      order: 1,
+      profile: SHEET_PROFILES.CONFIG,
+      tabColorKey: "config",
+      headerTemplate: HEADER_TEMPLATES.CONFIG,
+      bodyTemplate: BODY_TEMPLATES.CONFIGURATION,
+      visible: true,
+      protected: false,
+    }),
+    Object.freeze({
+      key: "dashboard",
+      name: "Dashboard",
+      order: 2,
+      profile: SHEET_PROFILES.DASHBOARD,
+      tabColorKey: "dashboard",
+      headerTemplate: HEADER_TEMPLATES.NONE,
+      bodyTemplate: BODY_TEMPLATES.CANVAS,
+      visible: true,
+      protected: false,
+    }),
+    Object.freeze({
+      key: "sales",
+      name: "Ventas",
+      order: 3,
+      profile: SHEET_PROFILES.DATA,
+      tabColorKey: "sales",
+      headerTemplate: HEADER_TEMPLATES.DATABASE,
+      bodyTemplate: BODY_TEMPLATES.IMPORTED,
+      visible: false,
+      protected: true,
+    }),
+    Object.freeze({
+      key: "purchases",
+      name: "Compras",
+      order: 4,
+      profile: SHEET_PROFILES.DATA,
+      tabColorKey: "purchases",
+      headerTemplate: HEADER_TEMPLATES.DATABASE,
+      bodyTemplate: BODY_TEMPLATES.IMPORTED,
+      visible: false,
+      protected: true,
+    }),
+    Object.freeze({
+      key: "refunds",
+      name: "Abonos",
+      order: 5,
+      profile: SHEET_PROFILES.DATA,
+      tabColorKey: "refunds",
+      headerTemplate: HEADER_TEMPLATES.DATABASE,
+      bodyTemplate: BODY_TEMPLATES.IMPORTED,
+      visible: false,
+      protected: true,
+    }),
+    Object.freeze({
+      key: "expenses",
+      name: "Gastos",
+      order: 6,
+      profile: SHEET_PROFILES.DATA,
+      tabColorKey: "expenses",
+      headerTemplate: HEADER_TEMPLATES.DATABASE,
+      bodyTemplate: BODY_TEMPLATES.IMPORTED,
+      visible: false,
+      protected: true,
+    }),
+    Object.freeze({
+      key: "log",
+      name: "Logs",
+      order: 7,
+      profile: SHEET_PROFILES.LOG,
+      tabColorKey: "log",
+      headerTemplate: HEADER_TEMPLATES.LOG,
+      bodyTemplate: BODY_TEMPLATES.APPEND_ONLY,
+      visible: false,
+      protected: false,
+    }),
+    Object.freeze({
+      key: "fixed_expenses",
+      name: "Gastos Fijos",
+      order: 8,
+      profile: "fixed_expenses",
+      tabColorKey: "expenses",
+      headerTemplate: HEADER_TEMPLATES.TABLE,
+      bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE,
+      visible: true,
+      protected: false,
+    }),
+    Object.freeze({
+      key: "recurring_income",
+      name: "Ingresos Recurrentes",
+      order: 9,
+      profile: "recurring_income",
+      tabColorKey: "sales",
+      headerTemplate: HEADER_TEMPLATES.TABLE,
+      bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE,
+      visible: true,
+      protected: false,
+    }),
+    Object.freeze({
+      key: "banks",
+      name: "Bancos",
+      order: 10,
+      profile: "banks",
+      tabColorKey: "dashboard",
+      headerTemplate: HEADER_TEMPLATES.TABLE,
+      bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE,
+      visible: true,
+      protected: false,
+    }),
+    Object.freeze({
+      key: "team",
+      name: "Equipo",
+      order: 11,
+      profile: "team",
+      tabColorKey: "expenses",
+      headerTemplate: HEADER_TEMPLATES.TABLE,
+      bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE,
+      visible: true,
+      protected: false,
+    }),
+    Object.freeze({
+      key: "balance_adjustments",
+      name: "Ajustes de Saldo",
+      order: 12,
+      profile: "balance_adjustments",
+      tabColorKey: "dashboard",
+      headerTemplate: HEADER_TEMPLATES.TABLE,
+      bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE,
+      visible: true,
+      protected: false,
+    }),
+    Object.freeze({
+      key: "inventory",
+      name: "Inventario",
+      order: 13,
+      profile: "inventory",
+      tabColorKey: "dashboard",
+      headerTemplate: HEADER_TEMPLATES.TABLE,
+      bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE,
+      visible: true,
+      protected: false,
+    }),
+    Object.freeze({
+      key: "engine",
+      name: "Cálculos",
+      order: 14,
+      profile: SHEET_PROFILES.ENGINE,
+      tabColorKey: "log",
+      headerTemplate: HEADER_TEMPLATES.TABLE,
+      bodyTemplate: BODY_TEMPLATES.ENGINE,
+      visible: false,
+      protected: false,
+    }),
+    Object.freeze({
+      key: "cashflow_engine",
+      name: "Matriz_Cashflow",
+      order: 15,
+      profile: "cashflow_engine",
+      tabColorKey: "log",
+      headerTemplate: HEADER_TEMPLATES.NONE,
+      bodyTemplate: BODY_TEMPLATES.DERIVED,
+      visible: false,
+      protected: false,
+    }),
   ]);
 
   // 3. API de Consulta (Repositorio/Registry)
-  // Centralizamos cómo el sistema lee el catálogo y exponemos SÓLO estos métodos.
   return Object.freeze({
-    /** Devuelve el catálogo completo (Inmutable) */
+    /**
+     * @function getAll
+     * @description Devuelve el catálogo completo (Inmutable).
+     * @returns {Array<SheetDefinition>} Matriz con todas las definiciones de hojas.
+     */
     getAll: () => SHEET_CATALOG,
 
-    /** Busca la definición de una hoja por su clave interna (ej. "sales") */
+    /**
+     * @function getByKey
+     * @description Busca la definición de una hoja por su clave interna.
+     * @param {string} key - Identificador interno (ej. "sales").
+     * @returns {SheetDefinition} La definición exacta de la hoja.
+     * @throws {Error} Si la clave no existe en el catálogo.
+     */
     getByKey: (key) => {
-      const sheet = SHEET_CATALOG.find(s => s.key === key);
-      if (!sheet) throw new Error(`Catálogo: No se encontró la hoja con clave '${key}'`);
+      const sheet = SHEET_CATALOG.find((s) => s.key === key);
+      if (!sheet)
+        throw new Error(`Catálogo: No se encontró la hoja con clave '${key}'`);
       return sheet;
     },
 
-    /** Devuelve un array solo con los nombres visuales (ej. ["Ajustes", "Dashboard", ...]) */
-    getManagedNames: () => SHEET_CATALOG.map(s => s.name),
+    /**
+     * @function getManagedNames
+     * @description Devuelve un array solo con los nombres visuales.
+     * @returns {Array<string>} Lista de nombres (ej. ["Ajustes", "Dashboard", ...]).
+     */
+    getManagedNames: () => SHEET_CATALOG.map((s) => s.name),
 
-    /** Devuelve un diccionario rápido de Key -> Nombre { "sales": "Ventas", ... } */
-    getNamesMap: () => SHEET_CATALOG.reduce((map, def) => {
-      map[def.key] = def.name;
-      return map;
-    }, {})
+    /**
+     * @function getNamesMap
+     * @description Devuelve un diccionario rápido para mapeos.
+     * @returns {Object<string, string>} Diccionario Key -> Nombre (ej. { "sales": "Ventas" }).
+     */
+    getNamesMap: () =>
+      SHEET_CATALOG.reduce((map, def) => {
+        map[def.key] = def.name;
+        return map;
+      }, {}),
   });
 })();
