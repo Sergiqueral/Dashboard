@@ -904,7 +904,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_cce",
       label: "[Pulso Mes] Ciclo de Conversión de Efectivo (Días)",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Días que la tesorería permanece atrapada en el ciclo operativo (DSO + DIO - DPO).",
@@ -974,7 +974,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_margen_operativo",
       label: "[Pulso Mes] Margen Operativo (%)",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Muestra el porcentaje de beneficio operativo respecto a ventas.",
@@ -992,7 +992,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_conversion_caja_mes",
       label: "[Pulso Mes] Conversión a Caja (%)",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Muestra qué porcentaje del beneficio se ha cobrado realmente.",
@@ -1019,7 +1019,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_provision_fiscal_real",
       label: "[Fiscal] Provisión Fiscal Real Mensual",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Hucha fiscal mensual. Importe total que se debe bloquear mentalmente o apartar en otra cuenta.",
@@ -1028,7 +1028,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_tasa_impositiva_efectiva",
       label: "[Fiscal] Tasa Impositiva Efectiva",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Impuestos sobre Sociedades / Beneficio Bruto. Refleja el porcentaje real de carga fiscal tras deducciones.",
@@ -1037,7 +1037,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_ratio_iva",
       label: "[Fiscal] Ratio IVA Soportado / Repercutido",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "IVA de compras / IVA de ventas. Si es > 100%, la empresa financia a Hacienda.",
@@ -1055,7 +1055,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_blindaje_fiscal",
       label: "[Fiscal] Blindaje Reserva Fiscal (%)",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Porcentaje del pasivo fiscal que ya está efectivamente reservado en cuentas protegidas.",

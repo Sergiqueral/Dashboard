@@ -671,7 +671,7 @@ const DashboardLayout = (function () {
       metricId: "CONVERSION_CAJA_MES",
       width: 4,
       height: 3,
-      breakBefore: true,
+      breakBefore: false,
       thresholdValue: 0.9,
       dangerThresholdValue: 0.5,
       title: "CONVERSIÓN A CAJA",
@@ -717,6 +717,17 @@ const DashboardLayout = (function () {
         { metricId: "PROVISION_SOCIEDADES_MES", label: "Imp. Sociedades" },
       ],
       note: "Hucha fiscal mensual. Dinero que debes apartar en otra cuenta o bloquear mentalmente para no gastártelo antes del cierre trimestral (IVA + IRPF + Sociedades).",
+    }),
+    Object.freeze({
+      type: WIDGET_TYPES.KPI_CARD,
+      id: "widget_kpi_fondo_impuestos_apartado",
+      section:
+        "CONTROL FISCAL PREVENTIVO (RADAR DE HACIENDA) Y ACCIÓN INMEDIATA",
+      metricId: "FONDO_IMPUESTOS_APARTADO",
+      width: 4,
+      height: 3,
+      title: "FONDO RESERVA APARTADO",
+      note: "Saldo disponible en cuentas bancarias clasificadas con uso 'Impuestos' o 'Reserva'.",
     }),
     Object.freeze({
       type: WIDGET_TYPES.KPI_COMPARE,
@@ -778,17 +789,7 @@ const DashboardLayout = (function () {
       title: "RATIO IVA COMPRAS/VTAS",
       note: "IVA Soportado / Repercutido. > 100% indica que tu caja financia a Hacienda.",
     }),
-    Object.freeze({
-      type: WIDGET_TYPES.KPI_CARD,
-      id: "widget_kpi_fondo_impuestos_apartado",
-      section:
-        "CONTROL FISCAL PREVENTIVO (RADAR DE HACIENDA) Y ACCIÓN INMEDIATA",
-      metricId: "FONDO_IMPUESTOS_APARTADO",
-      width: 4,
-      height: 3,
-      title: "FONDO RESERVA APARTADO",
-      note: "Saldo disponible en cuentas bancarias clasificadas con uso 'Impuestos' o 'Reserva'.",
-    }),
+
     Object.freeze({
       type: WIDGET_TYPES.KPI_CARD,
       id: "widget_kpi_blindaje_fiscal",
