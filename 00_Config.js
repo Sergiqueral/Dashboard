@@ -1,24 +1,39 @@
 /**
- * 00_Config.js
- * Nivel: Configuración del Sistema e Infraestructura (Capa Base)
+ * @file 00_Config.js
+ * @description Nivel: Configuración del Sistema e Infraestructura (Capa Base).
  * Responsabilidad: Parámetros constantes, límites de ejecución, convenciones de nomenclatura,
  * identidad de plataforma, resiliencia HTTP y puente dinámico al catálogo del sistema.
- *
- * Patrón: Namespace inmutable (IIFE) con soporte de memoización y doble exportación (CONFIG).
+ * @version 2.3.0
  */
 
-// Caché privada para memoización (optimización de memoria RAM y CPU)
+/**
+ * @namespace CONFIG
+ * @description Patrón: Namespace inmutable (IIFE) con soporte de memoización y doble exportación.
+ */
 const CONFIG = (function () {
+  /**
+   * @private
+   * @type {Object|null} Caché privada para optimización de memoria RAM y CPU.
+   */
   let _cachedSheets = null;
 
   return Object.freeze({
-    // --------------------------------------------------------------------------
+    // ==========================================================================
     // 1. IDENTIDAD, AUTORÍA Y PLATAFORMA (Agnóstico al ERP)
-    // --------------------------------------------------------------------------
-    version: "2.3.0",
-    activeProviderProperty: "ACTIVE_PROVIDER",
-    installationModeProperty: "INSTALLATION_MODE", // "CLEAN" o "PROVIDER:<id>" (admite modos antiguos)
+    // ==========================================================================
 
+    /** @property {string} version - Versión actual del núcleo del sistema. */
+    version: "2.3.0",
+
+    /** @property {string} activeProviderProperty - Clave de almacenamiento para el proveedor ERP activo. */
+    activeProviderProperty: "ACTIVE_PROVIDER",
+
+    /** @property {string} installationModeProperty - Clave para registrar el modo de despliegue ("CLEAN", "PROVIDER:<id>", etc.). */
+    installationModeProperty: "INSTALLATION_MODE",
+
+    /**
+     * @property {Object} developer - Información inmutable de autoría y contacto del desarrollador.
+     */
     developer: Object.freeze({
       name: "Sergio Queral Tolos",
       brand: "SERVEIX",
@@ -31,10 +46,10 @@ const CONFIG = (function () {
     }),
 
     /**
-     * Identidad del Partner / ERP activo.
-     * En la versión limpia (PRODUCTO) devuelve null (desacoplamiento total).
-     * Si se añade el archivo de cualquier conector externo, se obtiene dinámicamente
-     * desde el manifiesto del proveedor activo sin ninguna referencia estática en el núcleo.
+     * @function partner
+     * @description Identidad del Partner / ERP activo. En la versión limpia devuelve null.
+     * Si existe un conector externo, extrae sus datos dinámicamente desde su manifiesto.
+     * @returns {Object|null} Objeto con los metadatos del partner o null si no hay proveedor.
      */
     get partner() {
       if (
@@ -55,40 +70,71 @@ const CONFIG = (function () {
       return null;
     },
 
-    // Entorno de ejecución y diagnóstico
-    environment: "PROD", // Opciones: "DEV", "PROD" (para separar bases de datos de prueba)
-    debugMode: false, // Si es true, inyecta trazas masivas de auditoría en Storage y Gateway
+    /** @property {string} environment - Entorno de ejecución ("DEV" o "PROD"). */
+    environment: "PROD",
 
-    // --------------------------------------------------------------------------
+    /** @property {boolean} debugMode - Bandera para inyectar trazas masivas de auditoría en Storage y Gateway. */
+    debugMode: false,
+
+    // ==========================================================================
     // 2. RED Y RESILIENCIA (HTTP & Apps Script Quotas)
-    // --------------------------------------------------------------------------
-    defaultPageSize: 100, // Registros por llamada (Balancea uso de RAM vs Peticiones API)
-    defaultMaxPages: 100, // Salvaguarda contra bucles infinitos (Máx 10.000 registros por sync)
-    httpAttempts: 3, // Reintentos máximos ante caídas del servidor ERP (Timeouts, 500s)
-    retryBaseMs: 1000, // Espera inicial para el Backoff Exponencial (1 segundo)
-    retryMaxMs: 10000, // Límite máximo de espera entre reintentos (10 segundos)
-    executionBudgetMs: 300000, // Presupuesto de tiempo (5 minutos = Límite nativo de Apps Script)
+    // ==========================================================================
 
+    /** @property {number} defaultPageSize - Registros por llamada API (Balance RAM vs Peticiones). */
+    defaultPageSize: 100,
+
+    /** @property {number} defaultMaxPages - Salvaguarda contra bucles infinitos por sincronización. */
+    defaultMaxPages: 100,
+
+    /** @property {number} httpAttempts - Reintentos máximos ante caídas del servidor ERP. */
+    httpAttempts: 3,
+
+    /** @property {number} retryBaseMs - Espera inicial (ms) para el algoritmo de Backoff Exponencial. */
+    retryBaseMs: 1000,
+
+    /** @property {number} retryMaxMs - Límite máximo de espera (ms) entre reintentos. */
+    retryMaxMs: 10000,
+
+    /** @property {number} executionBudgetMs - Presupuesto de tiempo nativo de Google Apps Script (5 minutos). */
+    executionBudgetMs: 300000,
+
+    /**
+     * @property {Object} quotas - Límites técnicos estrictos de la plataforma Google Workspace.
+     */
     quotas: Object.freeze({
-      scriptExecutionMaxMs: 300000, // 5 min límite de ejecución Google Apps Script
-      batchChunkSize: 500, // Límite por batchUpdate en Sheets API
-      cacheTtlSeconds: 1500, // TTL para CacheService (25 minutos)
+      scriptExecutionMaxMs: 300000,
+      batchChunkSize: 500,
+      cacheTtlSeconds: 1500,
     }),
 
-    // --------------------------------------------------------------------------
+    // ==========================================================================
     // 3. CONVENCIONES DE GOOGLE SHEETS Y PREVENCIÓN DE DEUDA TÉCNICA
-    // --------------------------------------------------------------------------
-    sheetPrefix: "[Sistema ", // Namespace visual (Evita colisiones con hojas del usuario)
-    protectionSignature: "Hoja gestionada por el sistema", // Firma estricta (Evita borrar protecciones manuales)
-    namedRangeNamespace: "SYS_", // Namespace lógico (Evita que las fórmulas del usuario rompan el Motor)
-    isoDateFormat: "yyyy-MM-dd", // Prevención contra la esquizofrenia regional de fechas
-    trimEmptyCells: true, // Política de rendimiento: fulminar columnas/filas vacías
+    // ==========================================================================
 
-    // --------------------------------------------------------------------------
+    /** @property {string} sheetPrefix - Namespace visual para evitar colisiones con hojas del usuario. */
+    sheetPrefix: "[Sistema ",
+
+    /** @property {string} protectionSignature - Firma estricta de protección de rangos de la interfaz. */
+    protectionSignature: "Hoja gestionada por el sistema",
+
+    /** @property {string} namedRangeNamespace - Prefijo lógico para proteger fórmulas del motor. */
+    namedRangeNamespace: "SYS_",
+
+    /** @property {string} isoDateFormat - Formato estándar para normalización internacional de fechas. */
+    isoDateFormat: "yyyy-MM-dd",
+
+    /** @property {boolean} trimEmptyCells - Política de rendimiento para fulminar columnas/filas vacías. */
+    trimEmptyCells: true,
+
+    // ==========================================================================
     // 4. VALORES PREESTABLECIDOS DEL SISTEMA
-    // --------------------------------------------------------------------------
+    // ==========================================================================
+
+    /**
+     * @property {Object} defaults - Parámetros por defecto de interfaz y modelo financiero.
+     */
     defaults: Object.freeze({
-      dashboardColumns: 26, // 24 columnas útiles (B..Y) + 2 márgenes laterales (A y Z)
+      dashboardColumns: 26,
       currency: "EUR",
       currencySymbol: "€",
       syncHistoryMonths: 24,
@@ -97,11 +143,16 @@ const CONFIG = (function () {
       minCashProtected: 2000,
     }),
 
-    // --------------------------------------------------------------------------
+    // ==========================================================================
     // 5. PUENTE AL CATÁLOGO (Lazy Evaluation + Memoization)
-    // --------------------------------------------------------------------------
-    // Usamos un 'getter' dinámico para evitar errores de compilación por el orden de carga (00_ vs 01_).
-    // Aplicamos memoización para que el coste del bucle de SystemCatalog se pague una sola vez.
+    // ==========================================================================
+
+    /**
+     * @function sheets
+     * @description Puente dinámico hacia el catálogo de hojas (SystemCatalog).
+     * Utiliza memoización para mitigar el coste de procesamiento tras la primera llamada.
+     * @returns {Object|null} Diccionario con el mapa de nombres de las hojas administradas.
+     */
     get sheets() {
       if (!_cachedSheets) {
         _cachedSheets =
@@ -112,7 +163,11 @@ const CONFIG = (function () {
       return _cachedSheets;
     },
 
-    /** Invalida la caché del mapa de nombres de hojas si cambian dinámicamente */
+    /**
+     * @function invalidateSheetsCache
+     * @description Invalida y purga la caché del mapa de nombres de hojas.
+     * @returns {void}
+     */
     invalidateSheetsCache: function () {
       _cachedSheets = null;
     },
