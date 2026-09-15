@@ -1087,6 +1087,15 @@ const SettingsLayout = (function () {
     }),
     Object.freeze({
       type: "dropdown",
+      id: "widget_forecast_pagos",
+      label: "[Operaciones] Previsión Próximos Pagos",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra los próximos vencimientos de compras y pagos pendientes.",
+    }),
+    Object.freeze({
+      type: "dropdown",
       id: "widget_metrics_calendario_fiscal",
       label: "[Operaciones] Calendario Fiscal AEAT & Reservas",
       defaultValue: "Oculto",
