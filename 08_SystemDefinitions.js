@@ -364,7 +364,7 @@ const SystemDefinitions = (function () {
       format: "config",
       gridlines: true,
       formats: [],
-      rows: 90,
+      rows: 150,
       columns: SYSTEM_HEADER_SCHEMAS.config.length,
     }),
     dashboard: Object.freeze({
@@ -372,7 +372,7 @@ const SystemDefinitions = (function () {
       format: "canvas",
       gridlines: false,
       formats: [],
-      rows: 100,
+      rows: 150,
       columns: 26,
     }),
     data: Object.freeze({
@@ -436,7 +436,7 @@ const SystemDefinitions = (function () {
       format: "config",
       gridlines: true,
       formats: [],
-      rows: 100,
+      rows: 200,
       columns: 4,
     }),
     // Tamaño inicial; Matriz_Cashflow amplía filas y columnas según histórico y previsión.

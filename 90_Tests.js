@@ -72,6 +72,43 @@ const DevTests = (function () {
       "NO",
       "normalizeBoolean traduce falsy a 'NO'.",
     );
+
+    // Localización de fórmulas y números decimales (SheetUtils)
+    if (typeof SheetUtils !== "undefined") {
+      const formulaAcido =
+        "=IF(DEUDAS_CORTO_PLAZO=0, IF((DISPONIBLE+REALIZABLE)>0, 1.5, 0), (DISPONIBLE + REALIZABLE) / DEUDAS_CORTO_PLAZO)";
+      const localizedAcido = SheetUtils.localizeFormula(formulaAcido, "es_ES");
+      assertEqual(
+        localizedAcido,
+        "=IF(DEUDAS_CORTO_PLAZO=0; IF((DISPONIBLE+REALIZABLE)>0; 1,5; 0); (DISPONIBLE + REALIZABLE) / DEUDAS_CORTO_PLAZO)",
+        "localizeFormula convierte argumentos a ';' y decimal 1.5 a '1,5' para es_ES.",
+      );
+
+      const formulaTesoreria =
+        "=IF(DEUDAS_CORTO_PLAZO=0, IF(DISPONIBLE>0, 0.5, 0), DISPONIBLE / DEUDAS_CORTO_PLAZO)";
+      const localizedTesoreria = SheetUtils.localizeFormula(
+        formulaTesoreria,
+        "es_ES",
+      );
+      assertEqual(
+        localizedTesoreria,
+        "=IF(DEUDAS_CORTO_PLAZO=0; IF(DISPONIBLE>0; 0,5; 0); DISPONIBLE / DEUDAS_CORTO_PLAZO)",
+        "localizeFormula convierte decimal 0.5 a '0,5' para es_ES.",
+      );
+
+      const formulaTexto = '=IF(CFG_TAX="Exento, Especial", 0, 1)';
+      assertEqual(
+        SheetUtils.localizeFormula(formulaTexto, "es_ES"),
+        '=IF(CFG_TAX="Exento, Especial"; 0; 1)',
+        "localizeFormula respeta comas literales dentro de cadenas entre comillas.",
+      );
+
+      assertEqual(
+        SheetUtils.localizeFormula(formulaAcido, "en_US"),
+        formulaAcido,
+        "localizeFormula no altera fórmulas para locales de habla inglesa (en_US).",
+      );
+    }
   }
 
   // ==========================================================================
@@ -253,6 +290,49 @@ const DevTests = (function () {
             `[${definition.name}] El restablecimiento de formato no escribe valores.`,
           );
         },
+      );
+
+      const configDef = SystemDefinitions.getSystemSheetByKey("config");
+      assert(
+        configDef.rows >= SettingsLayout.length + 1,
+        `La capacidad declarada de Ajustes (${configDef.rows}) cubre SettingsLayout (${SettingsLayout.length} ajustes + cabecera).`,
+      );
+
+      const engineDef = SystemDefinitions.getSystemSheetByKey("engine");
+      assert(
+        engineDef.rows >= Engine.metrics.length + 1,
+        `La capacidad declarada de Cálculos (${engineDef.rows}) cubre Engine.metrics (${Engine.metrics.length} métricas + cabecera).`,
+      );
+
+      const configRepairLegacy90Rows = VisualCompiler.buildConfiguredSheet(
+        null,
+        configDef,
+        {
+          created: false,
+          forceReconcile: true,
+          metadata: {
+            sheetId: 101,
+            index: configDef.order - 1,
+            maxRows: 90,
+            maxColumns: configDef.columns,
+            hidden: !configDef.visible,
+            hasFilter: false,
+            hasSystemProtection: true,
+          },
+        },
+      );
+      const appendRowRequest = configRepairLegacy90Rows.find(
+        (req) =>
+          req.appendDimension && req.appendDimension.dimension === "ROWS",
+      );
+      assert(
+        Boolean(appendRowRequest),
+        "Una hoja de Ajustes heredada con 90 filas genera appendDimension para expandirse.",
+      );
+      assert(
+        90 + (appendRowRequest ? appendRowRequest.appendDimension.length : 0) >=
+          SettingsLayout.length + 1,
+        "La expansión de filas cubre la totalidad de SettingsLayout evitando desbordamiento en batchUpdate.",
       );
 
       const fixedExpenses =
@@ -899,11 +979,49 @@ const DevTests = (function () {
         "LIQUIDEZ_TOTAL",
         "COBERTURA_ESTRUCTURA",
         "COBERTURA_DEUDAS",
+        "CUOTA_ANUAL_DEUDA",
+        "EBITDA_ANUAL",
+        "DSCR",
+        "DEUDAS_FINANCIERAS_TOTAL",
+        "RATIO_APALANCAMIENTO",
+        "BENEFICIO_NETO_ANUAL",
+        "ROE",
+        "IVA_REPERCUTIDO_MES",
+        "IVA_SOPORTADO_MES",
+        "PROVISION_SOCIEDADES_MES",
+        "PROVISION_FISCAL_REAL_MES",
+        "TASA_IMPOSITIVA_EFECTIVA",
+        "RATIO_IVA_SOPORTADO_REPERCUTIDO",
+        "DIAS_INVENTARIO_DIO",
+        "CICLO_CONVERSION_EFECTIVO",
       ].forEach((metricId) => {
         assert(
           Boolean(Engine.getById(metricId)),
           `La métrica ampliada ${metricId} está declarada.`,
         );
+      });
+
+      // Validar widgets clave del Ecosistema CFO
+      [
+        "widget_compare_capacidad_deuda",
+        "widget_compare_apalancamiento_roe",
+        "widget_kpi_dscr",
+        "widget_kpi_ratio_apalancamiento",
+        "widget_kpi_roe",
+        "widget_compare_cce",
+        "widget_compare_conversion_caja",
+        "widget_kpi_cce",
+        "widget_kpi_dias_inventario_dio",
+        "widget_compare_hucha_fiscal",
+        "widget_compare_ratio_iva",
+        "widget_kpi_provision_fiscal_real",
+        "widget_kpi_tasa_impositiva_efectiva",
+        "widget_kpi_ratio_iva",
+        "widget_kpi_fondo_impuestos_apartado",
+        "widget_kpi_blindaje_fiscal",
+      ].forEach((widgetId) => {
+        const widget = DashboardLayout.widgets.find((w) => w.id === widgetId);
+        assert(Boolean(widget), `El widget CFO ${widgetId} está registrado.`);
       });
 
       const matrixWidget = DashboardLayout.widgets.find(

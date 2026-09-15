@@ -137,6 +137,12 @@ const Core = (function () {
         "CFG_MIN_CASH_PROTECTED",
         "CFG_ALERT_IVA_THRESHOLD",
         "CFG_MARGIN_TARGET",
+        "CFG_MONTHLY_SALES_TARGET",
+        "CFG_STOCK_VALUATION",
+        "CFG_FIXED_ASSETS_VALUE",
+        "CFG_SHORT_TERM_LOANS",
+        "CFG_LONG_TERM_DEBT",
+        "CFG_ANNUAL_DEBT_SERVICE",
       ];
       const missingConfigRanges = expectedConfigRanges.filter(
         (name) => !existingNamedRangeNames.includes(name),
@@ -553,6 +559,16 @@ const Core = (function () {
         const configDef = getSysSheet("config");
         const configSheet = ss.getSheetByName(configDef.name);
         if (configSheet) {
+          const requiredConfigRows =
+            typeof SettingsLayout !== "undefined"
+              ? SettingsLayout.length + 5
+              : 120;
+          if (configSheet.getMaxRows() < requiredConfigRows) {
+            configSheet.insertRowsAfter(
+              configSheet.getMaxRows(),
+              requiredConfigRows - configSheet.getMaxRows(),
+            );
+          }
           [
             "fiscal_month_start",
             "tax_corporate",
@@ -566,6 +582,12 @@ const Core = (function () {
             "min_cash_protected",
             "alert_iva_threshold",
             "margin_target",
+            "monthly_sales_target",
+            "stock_valuation",
+            "fixed_assets_value",
+            "short_term_loans",
+            "long_term_debt",
+            "annual_debt_service",
           ].forEach((settingId) => {
             const rowIndex = SettingsLayout.findIndex(
               (setting) => setting.id === settingId,

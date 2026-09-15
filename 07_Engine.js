@@ -132,6 +132,232 @@ const Engine = (function () {
     }),
 
     Object.freeze({
+      id: "DISPONIBLE",
+      label: "Disponible (Efectivo real en bancos)",
+      formula: "=SALDO_BANCARIO",
+      format: "currency",
+      notas:
+        "Dinero real en cuentas bancarias y caja (descontando descuadres). Base del Disponible contable.",
+    }),
+
+    Object.freeze({
+      id: "REALIZABLE",
+      label: "Realizable (Cobros a clientes < 12m)",
+      formula: "=PENDIENTE_COBRO",
+      format: "currency",
+      notas:
+        "Facturas emitidas pendientes de cobrar a clientes a menos de 12 meses.",
+    }),
+
+    Object.freeze({
+      id: "EXISTENCIAS_STOCK",
+      label: "Existencias (Stock de mercancía en almacén)",
+      formula: "=CFG_STOCK_VALUATION",
+      format: "currency",
+      notas:
+        "Valor contable de la mercancía en almacén. En empresas de servicios este valor es 0 €.",
+    }),
+
+    Object.freeze({
+      id: "DEUDAS_CORTO_PLAZO",
+      label: "Exigible a corto plazo (Pasivo corriente < 12m)",
+      formula: "=PENDIENTE_PAGO + IMPUESTOS_PENDIENTES + CFG_SHORT_TERM_LOANS",
+      format: "currency",
+      notas:
+        "Todo lo que debes pagar a menos de 12 meses: proveedores, impuestos devengados y amortización de préstamos a corto plazo.",
+    }),
+
+    Object.freeze({
+      id: "DEUDAS_LARGO_PLAZO",
+      label: "Exigible a largo plazo (Pasivo no corriente > 12m)",
+      formula: "=CFG_LONG_TERM_DEBT",
+      format: "currency",
+      notas:
+        "Deudas con vencimiento superior a 12 meses: préstamos bancarios a largo plazo, ICO e hipotecas.",
+    }),
+
+    Object.freeze({
+      id: "ACTIVO_CORRIENTE",
+      label: "Activo corriente (Circulante operativo)",
+      formula: "=DISPONIBLE + REALIZABLE + EXISTENCIAS_STOCK",
+      format: "currency",
+      notas:
+        "Suma de los activos operativos líquidos o convertibles en dinero en menos de 12 meses (Disponible + Realizable + Existencias).",
+    }),
+
+    Object.freeze({
+      id: "ACTIVO_NO_CORRIENTE",
+      label: "Activo no corriente (Inmovilizado y patrimonio)",
+      formula: "=CFG_FIXED_ASSETS_VALUE",
+      format: "currency",
+      notas:
+        "Valor de los bienes permanentes de la empresa: maquinaria, inmuebles, vehículos y equipos propios.",
+    }),
+
+    Object.freeze({
+      id: "TOTAL_ACTIVOS",
+      label: "Total Activos de la empresa",
+      formula: "=ACTIVO_CORRIENTE + ACTIVO_NO_CORRIENTE",
+      format: "currency",
+      notas:
+        "Valor global de todos los bienes y derechos de la empresa (circulante más inmovilizado).",
+    }),
+
+    Object.freeze({
+      id: "TOTAL_DEUDAS",
+      label: "Total Deudas de la empresa (Pasivo total)",
+      formula: "=DEUDAS_CORTO_PLAZO + DEUDAS_LARGO_PLAZO",
+      format: "currency",
+      notas:
+        "Suma de todas las obligaciones exigibles tanto a corto como a largo plazo.",
+    }),
+
+    Object.freeze({
+      id: "PATRIMONIO_NETO",
+      label: "Patrimonio neto (Valor contable de los socios)",
+      formula: "=TOTAL_ACTIVOS - TOTAL_DEUDAS",
+      format: "currency",
+      notas:
+        "Diferencia entre el valor total de los activos y las deudas totales. Representa el valor neto real de la empresa.",
+    }),
+
+    Object.freeze({
+      id: "RATIO_LIQUIDEZ",
+      label: "Ratio de Liquidez (Circulante / Deudas CP)",
+      formula:
+        "=IF(DEUDAS_CORTO_PLAZO=0, IF(ACTIVO_CORRIENTE>0, 2, 0), ACTIVO_CORRIENTE / DEUDAS_CORTO_PLAZO)",
+      format: "number",
+      notas:
+        "Capacidad total para pagar deudas inminentes usando todo tu circulante. Ideal entre 1,5 y 2. Si es < 1, riesgo de suspensión de pagos inminente.",
+    }),
+
+    Object.freeze({
+      id: "TEST_ACIDO",
+      label: "Test Ácido (Liquidez real operativa)",
+      formula:
+        "=IF(DEUDAS_CORTO_PLAZO=0, IF((DISPONIBLE+REALIZABLE)>0, 1.5, 0), (DISPONIBLE + REALIZABLE) / DEUDAS_CORTO_PLAZO)",
+      format: "number",
+      notas:
+        "Liquidez operativa real descontando el stock del almacén. Ideal cercano a 1 (por cada euro debido hay un euro rápido para pagar).",
+    }),
+
+    Object.freeze({
+      id: "RATIO_TESORERIA",
+      label: "Ratio de Tesorería (Disponibilidad inmediata)",
+      formula:
+        "=IF(DEUDAS_CORTO_PLAZO=0, IF(DISPONIBLE>0, 0.5, 0), DISPONIBLE / DEUDAS_CORTO_PLAZO)",
+      format: "number",
+      notas:
+        "Capacidad de pago instantáneo con caja en banco. Ideal entre 0,2 y 0,3 (evita exceso de tesorería improductiva).",
+    }),
+
+    Object.freeze({
+      id: "SOLVENCIA_GENERAL",
+      label: "Ratio de Solvencia General (Garantía total)",
+      formula:
+        "=IF(TOTAL_DEUDAS=0, IF(TOTAL_ACTIVOS>0, 2.5, 0), TOTAL_ACTIVOS / TOTAL_DEUDAS)",
+      format: "number",
+      notas:
+        "Garantía total de la empresa frente a todas sus deudas. Ideal > 1,5. Si es < 1, quiebra técnica.",
+    }),
+
+    Object.freeze({
+      id: "RATIO_ENDEUDAMIENTO",
+      label: "Ratio de Endeudamiento",
+      formula: "=IF(TOTAL_ACTIVOS=0, 0, TOTAL_DEUDAS / TOTAL_ACTIVOS)",
+      format: "percentage",
+      notas:
+        "Porcentaje de la empresa financiado por bancos y proveedores. Ideal < 50% (< 0,5). Mayor a 60% indica sobreendeudamiento.",
+    }),
+
+    Object.freeze({
+      id: "DIAGNOSTICO_SUPERVIVENCIA",
+      label: "Diagnóstico de Supervivencia (El Cuadrante)",
+      formula:
+        '=IF(AND(SOLVENCIA_GENERAL>=1.5, TEST_ACIDO>=1), "ESCENARIO IDEAL", IF(AND(SOLVENCIA_GENERAL<1.5, TEST_ACIDO>=1), "EL ILUSIONISTA", IF(AND(SOLVENCIA_GENERAL>=1.5, TEST_ACIDO<1), "GIGANTE ASFIXIADO", "ZONA DE QUIEBRA")))',
+      format: "text",
+      notas:
+        "Ubicación en el cuadrante según cruce de solvencia y liquidez: Escenario Ideal, El Ilusionista, El Gigante Asfixiado o Zona de Quiebra.",
+    }),
+
+    Object.freeze({
+      id: "ACCION_SUPERVIVENCIA",
+      label: "Acción táctica recomendada",
+      formula:
+        '=IF(DIAGNOSTICO_SUPERVIVENCIA="ESCENARIO IDEAL", "Invertir y crecer", IF(DIAGNOSTICO_SUPERVIVENCIA="EL ILUSIONISTA", "Ese dinero no es tuyo: cancela deuda urgente", IF(DIAGNOSTICO_SUPERVIVENCIA="GIGANTE ASFIXIADO", "Oxígeno inmediato: factoring o renegociar plazos", "Concurso de acreedores o inyección urgente de capital")))',
+      format: "text",
+      notas:
+        "Recomendación operativa según la posición en el cuadrante de liquidez y solvencia.",
+    }),
+
+    Object.freeze({
+      id: "CUOTA_ANUAL_DEUDA",
+      label: "Cuotas anuales de préstamos (Capital + Intereses)",
+      formula:
+        "=IF(CFG_ANNUAL_DEBT_SERVICE>0, CFG_ANNUAL_DEBT_SERVICE, CFG_SHORT_TERM_LOANS + (GASTOS_FIJOS_MES_FINANCIACION * 12))",
+      format: "currency",
+      notas:
+        "Suma de las cuotas anuales exigibles de deuda bancaria (amortización a corto plazo más intereses anualizados de Gastos Fijos). Base para el DSCR.",
+    }),
+
+    Object.freeze({
+      id: "EBITDA_ANUAL",
+      label: "EBITDA anualizado (Capacidad de generación)",
+      formula: "=RESULTADO_OPERATIVO_MES * 12",
+      format: "currency",
+      notas:
+        "Proyección anualizada a ritmo actual (run-rate) del beneficio operativo de la empresa. Alimenta la cobertura bancaria.",
+    }),
+
+    Object.freeze({
+      id: "DSCR",
+      label: "Cobertura del Servicio de la Deuda (DSCR)",
+      formula:
+        "=IF(CUOTA_ANUAL_DEUDA<=0, IF(EBITDA_ANUAL>0, 3, 0), EBITDA_ANUAL / CUOTA_ANUAL_DEUDA)",
+      format: "number",
+      notas:
+        "Debt Service Coverage Ratio. Ratio bancario que evalúa si el beneficio operativo cubre las letras del banco. Objetivo bancario: > 1,25.",
+    }),
+
+    Object.freeze({
+      id: "DEUDAS_FINANCIERAS_TOTAL",
+      label: "Deudas financieras totales (Bancos y préstamos)",
+      formula: "=CFG_SHORT_TERM_LOANS + CFG_LONG_TERM_DEBT",
+      format: "currency",
+      notas:
+        "Total de pasivo bancario y financiero consolidado tanto a corto como a largo plazo. Excluye deuda puramente comercial con proveedores.",
+    }),
+
+    Object.freeze({
+      id: "RATIO_APALANCAMIENTO",
+      label: "Ratio de Apalancamiento Financiero",
+      formula:
+        "=IF(PATRIMONIO_NETO<=0, IF(DEUDAS_FINANCIERAS_TOTAL>0, 5, 0), DEUDAS_FINANCIERAS_TOTAL / PATRIMONIO_NETO)",
+      format: "number",
+      notas:
+        "Deudas Financieras / Fondos Propios. Mide la proporción de riesgo financiero asumido por entidades externas frente a los socios. Ideal <= 1.",
+    }),
+
+    Object.freeze({
+      id: "BENEFICIO_NETO_ANUAL",
+      label: "Beneficio Neto anualizado",
+      formula: "=BENEFICIO_NETO_MES * 12",
+      format: "currency",
+      notas:
+        "Proyección anualizada del resultado neto tras intereses e impuestos estimados. Base para el cálculo de la rentabilidad del socio (ROE).",
+    }),
+
+    Object.freeze({
+      id: "ROE",
+      label: "Rentabilidad Financiera / ROE",
+      formula:
+        "=IF(PATRIMONIO_NETO<=0, 0, BENEFICIO_NETO_ANUAL / PATRIMONIO_NETO)",
+      format: "percentage",
+      notas:
+        "Return on Equity: Beneficio Neto Anual / Fondos Propios. Rentabilidad obtenida por el socio por cada euro de patrimonio neto invertido en la empresa.",
+    }),
+
+    Object.freeze({
       id: "SEPARADOR_1",
       label: "",
       formula: '=""',
@@ -243,6 +469,15 @@ const Engine = (function () {
     }),
 
     Object.freeze({
+      id: "POSICION_NETA2",
+      label: "Posición comercial neta",
+      formula: "=SALDO_BANCARIO + POSICION_NETA",
+      format: "currency",
+      notas:
+        "Balance de working capital: SALDO_BANCARIO más POSICION_NETA. Alimenta el SALDO_TRAS_PENDIENTES (Bloque 7).",
+    }),
+
+    Object.freeze({
       id: "MOROSIDAD_CLIENTES",
       label: "Deuda de clientes vencida (Morosidad)",
       formula:
@@ -259,6 +494,30 @@ const Engine = (function () {
       format: "percentage",
       notas:
         "Calidad de la cartera. Divide MOROSIDAD_CLIENTES entre PENDIENTE_COBRO. Refleja el porcentaje de la deuda que ya está fuera de plazo.",
+    }),
+
+    Object.freeze({
+      id: "TOTAL_DISPONIBLE_COBROS",
+      label: "Caja Teórica + Cobros (Clientes)",
+      formula: "=SALDO_BANCARIO + PENDIENTE_COBRO",
+      format: "currency",
+      notas: "Suma del saldo disponible en banco y las facturas pendientes de cobrar a clientes."
+    }),
+
+    Object.freeze({
+      id: "TOTAL_PAGOS_IMPUESTOS",
+      label: "Pagos (Proveedores) + Impuestos",
+      formula: "=PENDIENTE_PAGO + IMPUESTOS_PENDIENTES",
+      format: "currency",
+      notas: "Suma de los pagos pendientes a proveedores/gastos y la provisión de impuestos."
+    }),
+
+    Object.freeze({
+      id: "POSICION_NETA_GLOBAL",
+      label: "Posición líquida global",
+      formula: "=TOTAL_DISPONIBLE_COBROS - TOTAL_PAGOS_IMPUESTOS",
+      format: "currency",
+      notas: "Capacidad de liquidación. Diferencia entre el capital total a favor (saldo bancario calculado más deudas de clientes) y la suma de todos los compromisos (pagos pendientes e impuestos). Indica el saldo neto definitivo con el que contaría la empresa tras saldar absolutamente todas sus operaciones a corto plazo."
     }),
 
     Object.freeze({
@@ -353,6 +612,65 @@ const Engine = (function () {
       format: "percentage",
       notas:
         "Porcentaje del pasivo fiscal (IVA + IRPF + IS) que ya está efectivamente reservado en cuentas protegidas. Objetivo: 100%.",
+    }),
+
+    Object.freeze({
+      id: "IVA_REPERCUTIDO_MES",
+      label: "IVA repercutido neto facturado (Mes actual)",
+      formula:
+        '=SUMIFS(Ventas!F2:F, Ventas!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!C2:C, "<="&EOMONTH(TODAY(),0)) + SUMIFS(Abonos!F2:F, Abonos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!C2:C, "<="&EOMONTH(TODAY(),0))',
+      format: "currency",
+      notas:
+        "Total de IVA facturado a clientes en el mes actual descontando abonos comerciales (criterio de devengo).",
+    }),
+
+    Object.freeze({
+      id: "IVA_SOPORTADO_MES",
+      label: "IVA soportado en compras y gastos (Mes actual)",
+      formula:
+        '=SUMIFS(Compras!F2:F, Compras!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Compras!C2:C, "<="&EOMONTH(TODAY(),0)) + SUMIFS(Gastos!F2:F, Gastos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Gastos!C2:C, "<="&EOMONTH(TODAY(),0))',
+      format: "currency",
+      notas:
+        "Total de cuotas de IVA devengadas en facturas de proveedores y acreedores recibidas durante el mes actual.",
+    }),
+
+    Object.freeze({
+      id: "PROVISION_SOCIEDADES_MES",
+      label: "Provisión mensual Impuesto de Sociedades",
+      formula: "=MAX(0, RESULTADO_OPERATIVO_MES * CFG_TAX_CORPORATE)",
+      format: "currency",
+      notas:
+        "Estimación mensual del impuesto sobre beneficios generada por la actividad económica del mes actual.",
+    }),
+
+    Object.freeze({
+      id: "PROVISION_FISCAL_REAL_MES",
+      label: "Provisión Fiscal Real / Hucha mensual",
+      formula:
+        "=MAX(0, IVA_REPERCUTIDO_MES) + RETENCIONES_IRPF_MES + PROVISION_SOCIEDADES_MES",
+      format: "currency",
+      notas:
+        "Hucha fiscal mensual. Suma del IVA repercutido mensual + IRPF retenido mensual + Provisión de Impuesto de Sociedades. Indica la reserva real de caja a apartar.",
+    }),
+
+    Object.freeze({
+      id: "TASA_IMPOSITIVA_EFECTIVA",
+      label: "Tasa Impositiva Efectiva",
+      formula:
+        "=IF(RESULTADO_OPERATIVO<=0, 0, PROVISION_SOCIEDADES / RESULTADO_OPERATIVO)",
+      format: "percentage",
+      notas:
+        "Impuestos sobre Sociedades / Beneficio Bruto. Refleja el porcentaje real de carga fiscal tras aplicar bases negativas, deducciones y bonificaciones fiscales.",
+    }),
+
+    Object.freeze({
+      id: "RATIO_IVA_SOPORTADO_REPERCUTIDO",
+      label: "Ratio de IVA (Soportado / Repercutido)",
+      formula:
+        "=IF(IVA_REPERCUTIDO_MES<=0, IF(IVA_SOPORTADO_MES>0, 2, 0), IVA_SOPORTADO_MES / IVA_REPERCUTIDO_MES)",
+      format: "percentage",
+      notas:
+        "IVA de compras dividido entre IVA de ventas. Si supera el 100%, la empresa soporta más IVA del que repercute y está financiando a Hacienda.",
     }),
 
     Object.freeze({
@@ -777,7 +1095,7 @@ const Engine = (function () {
         "=INCN_MES - TOTAL_GASTOS_DEVENGADOS_MES + AJUSTE_EXISTENCIAS_MES",
       format: "currency",
       notas:
-        "Beneficio antes de impuestos del mes en curso. Base del MARGEN_OPERATIVO_MES y la CONVERSION_CAJA_MES.",
+        "Beneficio antes de intereses e impuestos (EBITDA) exclusivamente del mes en curso.",
     }),
 
     Object.freeze({
@@ -786,7 +1104,7 @@ const Engine = (function () {
       formula: "=IFERROR(RESULTADO_OPERATIVO_MES / INCN_MES, 0)",
       format: "percentage",
       notas:
-        "Eficiencia del mes. Divide RESULTADO_OPERATIVO_MES entre INCN_MES. Clave para hallar el PUNTO_MUERTO_VENTAS.",
+        "Eficiencia del mes. Divide RESULTADO_OPERATIVO_MES entre INCN_MES. Clave para evaluar beneficio por euro facturado.",
     }),
 
     Object.freeze({
@@ -798,14 +1116,201 @@ const Engine = (function () {
         "Calidad del beneficio. Divide el FLUJO_CAJA_MES (Criterio de caja) entre el RESULTADO_OPERATIVO_MES (Criterio de devengo). Evalúa las políticas de cobro.",
     }),
 
+    // --- Contraste DEVENGO vs CAJA ---
+
     Object.freeze({
-      id: "PUNTO_MUERTO_VENTAS",
-      label: "Punto muerto / Break-even (Mes actual)",
-      formula:
-        "=IF(OR(MARGEN_OPERATIVO_MES<=0, COSTE_ESTRUCTURA_MES<=0), 0, COSTE_ESTRUCTURA_MES / MARGEN_OPERATIVO_MES)",
+      id: "DIFERENCIA_FACTURACION_COBROS_MES",
+      label: "Diferencia Facturación vs Cobros (Devengo vs Caja)",
+      formula: "=INCN_MES - COBROS_TOTALES_MES",
       format: "currency",
       notas:
-        "Umbral de rentabilidad mensual. Divide COSTE_ESTRUCTURA_MES (Bloque 6) entre MARGEN_OPERATIVO_MES.",
+        "Descuadre entre ventas facturadas del mes y cobros reales recibidos en banco.",
+    }),
+
+    Object.freeze({
+      id: "DIFERENCIA_GASTOS_PAGOS_MES",
+      label: "Diferencia Gastos devengados vs Pagos realizados",
+      formula: "=TOTAL_GASTOS_DEVENGADOS_MES - PAGOS_TOTALES_MES",
+      format: "currency",
+      notas:
+        "Descuadre entre gastos operativos devengados del mes y pagos salidos de banco.",
+    }),
+
+    // --- KPIs de RENTABILIDAD PURA ---
+
+    Object.freeze({
+      id: "MARGEN_BRUTO_VALOR_MES",
+      label: "Margen Bruto en valor (Mes actual)",
+      formula: "=INCN_MES - APROVISIONAMIENTOS_MES",
+      format: "currency",
+      notas:
+        "Ventas netas menos aprovisionamientos directos en euros. Rentabilidad directa del producto/servicio.",
+    }),
+
+    Object.freeze({
+      id: "MARGEN_BRUTO_MES",
+      label: "Margen Bruto porcentual (Mes actual)",
+      formula: "=IFERROR((INCN_MES - APROVISIONAMIENTOS_MES) / INCN_MES, 0)",
+      format: "percentage",
+      notas:
+        "Rentabilidad pura del producto o servicio antes de costes fijos (Ventas - Costes Directos) / Ventas.",
+    }),
+
+    Object.freeze({
+      id: "BENEFICIO_NETO_MES",
+      label: "Beneficio Neto estimado (Mes actual)",
+      formula:
+        "=RESULTADO_OPERATIVO_MES - GASTOS_FIJOS_MES_FINANCIACION - IFERROR(RESULTADO_OPERATIVO_MES * CFG_TAX_CORPORATE, 0)",
+      format: "currency",
+      notas:
+        "Beneficio neto tras estructura, intereses de financiación e impuestos estimados.",
+    }),
+
+    Object.freeze({
+      id: "MARGEN_NETO_MES",
+      label: "Margen Neto porcentual (Mes actual)",
+      formula: "=IFERROR(BENEFICIO_NETO_MES / INCN_MES, 0)",
+      format: "percentage",
+      notas:
+        "Beneficio Neto dividido entre ventas netas del mes. Dinero final para socios o reinversión.",
+    }),
+
+    Object.freeze({
+      id: "PUNTO_MUERTO_VENTAS",
+      label: "Punto de Equilibrio / Break-even (Mes actual)",
+      formula:
+        "=IF(OR(MARGEN_BRUTO_MES<=0, COSTE_ESTRUCTURA_MES<=0), 0, COSTE_ESTRUCTURA_MES / MARGEN_BRUTO_MES)",
+      format: "currency",
+      notas:
+        "Umbral de rentabilidad mensual. Gastos Fijos divididos entre Margen Bruto (%). Cifra necesaria para cubrir costes y empezar a ganar beneficio.",
+    }),
+
+    // --- KPIs de RENDIMIENTO Y EFICIENCIA ---
+
+    Object.freeze({
+      id: "DIAS_COBRO_DSO",
+      label: "Días de Cobro / DSO (Mes actual)",
+      formula: "=IF(INCN_MES<=0, 0, (PENDIENTE_COBRO / INCN_MES) * 30)",
+      format: "number",
+      notas:
+        "Días promedio que tarda la empresa en cobrar sus facturas desde la emisión (DSO).",
+    }),
+
+    Object.freeze({
+      id: "DIAS_PAGO_DPO",
+      label: "Días de Pago / DPO (Mes actual)",
+      formula:
+        "=IF(APROVISIONAMIENTOS_MES<=0, 0, (PENDIENTE_PAGO / APROVISIONAMIENTOS_MES) * 30)",
+      format: "number",
+      notas:
+        "Días promedio que tarda la empresa en pagar a proveedores (DPO). Idealmente superior a DSO.",
+    }),
+
+    Object.freeze({
+      id: "DIAS_INVENTARIO_DIO",
+      label: "Días de Inventario / DIO (Mes actual)",
+      formula:
+        "=IF(APROVISIONAMIENTOS_MES<=0, 0, (EXISTENCIAS_STOCK / APROVISIONAMIENTOS_MES) * 30)",
+      format: "number",
+      notas:
+        "Days Inventory Outstanding (DIO). Días medios que las mercancías o productos permanecen en stock antes de ser vendidos. En empresas de servicios es 0.",
+    }),
+
+    Object.freeze({
+      id: "CICLO_CONVERSION_EFECTIVO",
+      label: "Ciclo de Conversión de Efectivo / CCE (Días)",
+      formula: "=DIAS_COBRO_DSO + DIAS_INVENTARIO_DIO - DIAS_PAGO_DPO",
+      format: "number",
+      notas:
+        "DSO (Cobro) + DIO (Stock) - DPO (Pago). Días que la tesorería de la empresa está inmovilizada en el ciclo de explotación. Cuanto menor o negativo, mayor eficiencia de circulante.",
+    }),
+
+    Object.freeze({
+      id: "PLANTILLA_ACTIVA",
+      label: "Plantilla activa de trabajadores",
+      formula:
+        '=MAX(1, COUNTIFS(Equipo!A2:A, "SÍ", Equipo!G2:G, "<="&TODAY(), Equipo!H2:H, "") + COUNTIFS(Equipo!A2:A, "SÍ", Equipo!G2:G, "<="&TODAY(), Equipo!H2:H, ">="&TODAY()))',
+      format: "number",
+      notas:
+        "Recuento total de empleados activos con fecha de alta válida y sin baja en la hoja Equipo.",
+    }),
+
+    Object.freeze({
+      id: "RENTABILIDAD_POR_EMPLEADO",
+      label: "Rentabilidad por Empleado (Mes actual)",
+      formula: "=IFERROR(RESULTADO_OPERATIVO_MES / PLANTILLA_ACTIVA, 0)",
+      format: "currency",
+      notas:
+        "EBITDA mensual dividido entre la plantilla activa. Mide la eficiencia y productividad del equipo.",
+    }),
+
+    // --- COMPARATIVAS TEMPORALES Y CONTEXTO ---
+
+    Object.freeze({
+      id: "PRESUPUESTO_VENTAS_MES",
+      label: "Presupuesto de ventas (Mes actual)",
+      formula: "=CFG_MONTHLY_SALES_TARGET",
+      format: "currency",
+      notas:
+        "Facturación neta prevista o planificada en los ajustes del sistema.",
+    }),
+
+    Object.freeze({
+      id: "DESVIACION_PRESUPUESTO_MES",
+      label: "Desviación presupuestaria de ventas (Mes actual)",
+      formula: "=INCN_MES - PRESUPUESTO_VENTAS_MES",
+      format: "currency",
+      notas:
+        "Diferencia neta entre las ventas reales y el presupuesto planificado en Ajustes.",
+    }),
+
+    Object.freeze({
+      id: "CUMPLIMIENTO_PRESUPUESTO_MES",
+      label: "Cumplimiento del presupuesto de ventas (Mes actual)",
+      formula: "=IFERROR(INCN_MES / PRESUPUESTO_VENTAS_MES, 0)",
+      format: "percentage",
+      notas:
+        "Porcentaje de ejecución del presupuesto mensual de ventas planificado.",
+    }),
+
+    Object.freeze({
+      id: "INCN_MES_ANTERIOR",
+      label: "Ventas netas mes anterior (Devengo)",
+      formula:
+        '=SUMIFS(Ventas!E2:E, Ventas!C2:C, ">="&(EOMONTH(TODAY(),-2)+1), Ventas!C2:C, "<="&EOMONTH(TODAY(),-1)) + SUMIFS(Abonos!E2:E, Abonos!C2:C, ">="&(EOMONTH(TODAY(),-2)+1), Abonos!C2:C, "<="&EOMONTH(TODAY(),-1))',
+      format: "currency",
+      notas:
+        "Facturación neta devengada en el mes calendario anterior para cálculo MoM.",
+    }),
+
+    Object.freeze({
+      id: "VARIACION_MOM_VENTAS",
+      label: "Variación ventas MoM (Mes actual vs anterior)",
+      formula:
+        "=IFERROR((INCN_MES - INCN_MES_ANTERIOR) / INCN_MES_ANTERIOR, 0)",
+      format: "percentage",
+      notas:
+        "Crecimiento o decrecimiento porcentual frente al mes inmediatamente anterior (Month over Month).",
+    }),
+
+    Object.freeze({
+      id: "INCN_MES_ANO_ANTERIOR",
+      label: "Ventas netas mismo mes año anterior (Devengo)",
+      formula:
+        '=SUMIFS(Ventas!E2:E, Ventas!C2:C, ">="&EDATE(EOMONTH(TODAY(),-1)+1,-12), Ventas!C2:C, "<="&EDATE(EOMONTH(TODAY(),0),-12)) + SUMIFS(Abonos!E2:E, Abonos!C2:C, ">="&EDATE(EOMONTH(TODAY(),-1)+1,-12), Abonos!C2:C, "<="&EDATE(EOMONTH(TODAY(),0),-12))',
+      format: "currency",
+      notas:
+        "Facturación neta devengada en el mismo mes del año anterior para cálculo YoY sin estacionalidad.",
+    }),
+
+    Object.freeze({
+      id: "VARIACION_YOY_VENTAS",
+      label: "Variación ventas YoY (Mismo mes año anterior)",
+      formula:
+        "=IFERROR((INCN_MES - INCN_MES_ANO_ANTERIOR) / INCN_MES_ANO_ANTERIOR, 0)",
+      format: "percentage",
+      notas:
+        "Crecimiento o decrecimiento porcentual interanual Year-over-Year frente al mismo mes del ejercicio anterior.",
     }),
 
     Object.freeze({

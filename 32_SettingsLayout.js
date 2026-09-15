@@ -276,6 +276,60 @@ const SettingsLayout = (function () {
     }),
 
     // ==========================================================================
+    // 3.1. PATRIMONIO Y BALANCE (SOLVENCIA Y STOCK)
+    // ==========================================================================
+    Object.freeze({
+      type: "header",
+      id: "balance_sheet_settings",
+      label: "PATRIMONIO Y BALANCE (SOLVENCIA Y STOCK)",
+    }),
+    Object.freeze({
+      type: "number",
+      id: "stock_valuation",
+      label: "Valoración de existencias (Stock)",
+      defaultValue: 0,
+      format: "currency",
+      description:
+        "Valor contable del stock actual en almacén (deja en 0 € si vendes servicios).",
+    }),
+    Object.freeze({
+      type: "number",
+      id: "fixed_assets_value",
+      label: "Activo no corriente (Inmovilizado)",
+      defaultValue: 0,
+      format: "currency",
+      description:
+        "Valor neto contable de maquinaria, inmuebles, vehículos y equipos propios.",
+    }),
+    Object.freeze({
+      type: "number",
+      id: "short_term_loans",
+      label: "Préstamos bancarios a corto plazo (< 12m)",
+      defaultValue: 0,
+      format: "currency",
+      description:
+        "Cuotas de amortización bancaria a pagar en los próximos 12 meses.",
+    }),
+    Object.freeze({
+      type: "number",
+      id: "long_term_debt",
+      label: "Deuda a largo plazo (> 12 meses)",
+      defaultValue: 0,
+      format: "currency",
+      description:
+        "Préstamos bancarios, préstamos ICO e hipotecas a más de 12 meses.",
+    }),
+    Object.freeze({
+      type: "number",
+      id: "annual_debt_service",
+      label: "Cuotas anuales de préstamos (Capital + Intereses)",
+      defaultValue: 0,
+      format: "currency",
+      description:
+        "Suma anual exigible de letras bancarias para el cálculo del DSCR. Si se deja a 0, se calcula automáticamente sumando préstamos a corto plazo y cuotas de Gastos Fijos.",
+    }),
+
+    // ==========================================================================
     // 4. PREVISIÓN Y OBJETIVOS DE NEGOCIO
     // ==========================================================================
     Object.freeze({
@@ -291,6 +345,15 @@ const SettingsLayout = (function () {
       format: "percentage",
       description:
         "Margen operativo mínimo deseado sobre las ventas netas (EBITDA / Ventas).",
+    }),
+    Object.freeze({
+      type: "number",
+      id: "monthly_sales_target",
+      label: "Presupuesto de Ventas Mensual",
+      defaultValue: 10000,
+      format: "currency",
+      description:
+        "Facturación neta prevista o planificada para el mes en curso (base de la comparativa Presupuesto vs Real).",
     }),
     Object.freeze({
       type: "number",
@@ -447,6 +510,193 @@ const SettingsLayout = (function () {
     }),
     Object.freeze({
       type: "dropdown",
+      id: "widget_compare_cuadrante_supervivencia",
+      label: "[Supervivencia] Cuadrante de Supervivencia",
+      defaultValue: "Oculto",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra el diagnóstico cruzado entre solvencia a largo plazo y liquidez a corto plazo.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_compare_solvencia_general",
+      label: "[Solvencia] Garantía de Solvencia General",
+      defaultValue: "Oculto",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra la comparativa entre Activos Totales y Deudas Totales.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_ratio_liquidez",
+      label: "[Liquidez] Ratio de Liquidez",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Capacidad total para afrontar pagos a corto plazo con el activo circulante (Ideal 1,5 - 2).",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_test_acido",
+      label: "[Liquidez] Test Ácido",
+      defaultValue: "Oculto",
+      options: ["Visible", "Oculto"],
+      description:
+        "Capacidad de pago inmediata sin contar con las existencias de almacén (Ideal ~1).",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_ratio_tesoreria",
+      label: "[Liquidez] Ratio de Tesorería",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Capacidad de liquidar deudas a corto plazo únicamente con dinero en banco (Ideal 0,2 - 0,3).",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_disponible_efectivo",
+      label: "[Liquidez] Disponible (Efectivo)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description: "Efectivo real disponible consolidado en cuentas bancarias.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_solvencia_general",
+      label: "[Solvencia] Ratio de Solvencia General",
+      defaultValue: "Oculto",
+      options: ["Visible", "Oculto"],
+      description:
+        "Garantía de la empresa: Total Activos entre Total Deudas (Ideal > 1,5).",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_ratio_endeudamiento",
+      label: "[Solvencia] Ratio de Endeudamiento",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Proporción de la empresa financiada con deuda externa (Ideal < 50%).",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_compare_capacidad_deuda",
+      label: "[Solvencia] Cobertura Servicio Deuda (DSCR)",
+      defaultValue: "Oculto",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra la comparativa de cobertura bancaria: EBITDA Anualizado vs Cuotas de Préstamos (DSCR).",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_compare_apalancamiento_roe",
+      label: "[Solvencia] Apalancamiento Financiero y ROE",
+      defaultValue: "Oculto",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra la estructura financiera entre Deuda Externa, Fondos Propios y Rentabilidad para el Socio (ROE).",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_dscr",
+      label: "[Solvencia] Cobertura de Deuda (DSCR)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "EBITDA Anual / Cuotas de préstamos (Capital + Intereses). Ratio clave del banco para conceder crédito (Ideal > 1,25).",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_ratio_apalancamiento",
+      label: "[Solvencia] Ratio de Apalancamiento",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Total Deudas Financieras / Fondos Propios. Mide la proporción de riesgo bancario frente a los socios (Ideal <= 1).",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_roe",
+      label: "[Solvencia] Rentabilidad Financiera (ROE)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Beneficio Neto Anual / Fondos Propios. Rendimiento generado por cada euro aportado por los socios (Ideal > 15%).",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_total_activos",
+      label: "[Solvencia] Total Activos",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Valor global de todos los bienes, derechos y recursos de la empresa.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_total_deudas",
+      label: "[Solvencia] Total Deudas",
+      defaultValue: "Oculto",
+      options: ["Visible", "Oculto"],
+      description:
+        "Suma de todas las obligaciones exigibles a corto y largo plazo.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_patrimonio_neto",
+      label: "[Solvencia] Patrimonio Neto",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Diferencia entre activos totales y deudas totales (valor contable real de los socios).",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_realizable",
+      label: "[Balance Base] Realizable (Cobros < 12m)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Facturas emitidas pendientes de cobrar a clientes a menos de 12 meses.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_existencias",
+      label: "[Balance Base] Existencias (Stock)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description: "Valoración contable de mercancías en almacén.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_exigible_corto_plazo",
+      label: "[Balance Base] Exigible Corto Plazo",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Deudas comerciales, impuestos y préstamos con vencimiento menor a 12 meses.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_exigible_largo_plazo",
+      label: "[Balance Base] Exigible Largo Plazo",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Deudas bancarias, pólizas e hipotecas con vencimiento superior a 12 meses.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_activo_no_corriente",
+      label: "[Balance Base] Activo No Corriente (Inmovilizado)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Valor de maquinaria, vehículos, inmuebles y equipos propios.",
+    }),
+    Object.freeze({
+      type: "dropdown",
       id: "widget_compare_descuadre_tesoreria",
       label: "[Liquidez] Descuadre de Tesorería",
       defaultValue: "Visible",
@@ -462,6 +712,7 @@ const SettingsLayout = (function () {
       options: ["Visible", "Oculto"],
       description: "Muestra la evolución estimada del saldo bancario.",
     }),
+
     Object.freeze({
       type: "dropdown",
       id: "widget_compare_posicion_comercial",
@@ -484,7 +735,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_saldo_bancario",
       label: "[Liquidez] Saldo Bancario (Real)",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description: "Muestra el saldo disponible consolidado en bancos.",
     }),
@@ -561,6 +812,150 @@ const SettingsLayout = (function () {
     }),
     Object.freeze({
       type: "dropdown",
+      id: "widget_compare_facturacion_vs_cobros",
+      label: "[Pulso Mes] Facturación vs Cobros (Devengo vs Caja)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra la comparativa entre la facturación neta devengada y los cobros reales ingresados en banco.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_compare_gastos_vs_pagos",
+      label: "[Pulso Mes] Gastos Devengados vs Pagos Realizados",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra la comparativa entre los gastos devengados y los pagos efectivamente salidos del banco.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_compare_presupuesto_ventas",
+      label: "[Pulso Mes] Presupuesto vs Real (Desviación)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra la desviación entre el presupuesto planificado y las ventas netas reales del mes.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_compare_crecimiento_yoy",
+      label: "[Pulso Mes] Crecimiento Interanual (YoY)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra la comparativa de ventas frente al mismo mes del año anterior eliminando la estacionalidad.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_compare_cce",
+      label: "[Pulso Mes] Ciclo Conversión de Efectivo (CCE)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra el KPI definitivo de circulante en días: DSO (Cobro) + DIO (Stock) - DPO (Pago).",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_compare_conversion_caja",
+      label: "[Pulso Mes] Calidad del Beneficio (Conversión a Caja)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra qué porcentaje del beneficio contable devengado (EBITDA) se traduce en dinero real ingresado en banco.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_ebitda_mes",
+      label: "[Pulso Mes] EBITDA Mensual (Últimos 30 días)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Beneficio operativo del mes actual aislado del acumulado anual.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_margen_bruto",
+      label: "[Pulso Mes] Margen Bruto (%)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Rentabilidad pura del producto/servicio (Ventas - Costes Directos) / Ventas.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_margen_neto",
+      label: "[Pulso Mes] Margen Neto (%)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Beneficio neto final tras estructura, amortizaciones, intereses e impuestos entre ventas.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_punto_equilibrio",
+      label: "[Pulso Mes] Punto de Equilibrio (€ / Break-even)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Facturación mínima necesaria este mes para no tener pérdidas (Gastos Fijos / Margen Bruto %).",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_cce",
+      label: "[Pulso Mes] Ciclo de Conversión de Efectivo (Días)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Días que la tesorería permanece atrapada en el ciclo operativo (DSO + DIO - DPO).",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_dias_cobro_dso",
+      label: "[Pulso Mes] Días de Cobro (DSO)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Días promedio que tarda la empresa en cobrar las facturas emitidas a clientes.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_dias_inventario_dio",
+      label: "[Pulso Mes] Días de Inventario (DIO)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Días promedio que las existencias permanecen en almacén antes de su venta.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_dias_pago_dpo",
+      label: "[Pulso Mes] Días de Pago (DPO)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Días promedio que tarda la empresa en pagar a sus proveedores y acreedores.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_rentabilidad_empleado",
+      label: "[Pulso Mes] Rentabilidad por Empleado",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Beneficio operativo mensual generado por cada trabajador activo en plantilla.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_crecimiento_mom",
+      label: "[Pulso Mes] Crecimiento MoM (%)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Variación porcentual de ventas respecto al mes inmediatamente anterior.",
+    }),
+    Object.freeze({
+      type: "dropdown",
       id: "widget_kpi_ventas_netas",
       label: "[Pulso Mes] Ventas Netas del Mes",
       defaultValue: "Visible",
@@ -601,6 +996,69 @@ const SettingsLayout = (function () {
       options: ["Visible", "Oculto"],
       description:
         "Muestra qué porcentaje del beneficio se ha cobrado realmente.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_compare_hucha_fiscal",
+      label: "[Fiscal] Provisión Fiscal Real (Hucha)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra la comparativa de la hucha fiscal: IVA Repercutido + IRPF Retenido + Provisión Impuesto Sociedades.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_compare_ratio_iva",
+      label: "[Fiscal] Ratio de IVA (Soportado vs Repercutido)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Muestra si la empresa financia a Hacienda comparando el IVA de compras frente al IVA de ventas.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_provision_fiscal_real",
+      label: "[Fiscal] Provisión Fiscal Real Mensual",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Hucha fiscal mensual. Importe total que se debe bloquear mentalmente o apartar en otra cuenta.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_tasa_impositiva_efectiva",
+      label: "[Fiscal] Tasa Impositiva Efectiva",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Impuestos sobre Sociedades / Beneficio Bruto. Refleja el porcentaje real de carga fiscal tras deducciones.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_ratio_iva",
+      label: "[Fiscal] Ratio IVA Soportado / Repercutido",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "IVA de compras / IVA de ventas. Si es > 100%, la empresa financia a Hacienda.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_fondo_impuestos_apartado",
+      label: "[Fiscal] Fondo Reservado en Bancos",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Saldo disponible en cuentas clasificadas para impuestos o reservas.",
+    }),
+    Object.freeze({
+      type: "dropdown",
+      id: "widget_kpi_blindaje_fiscal",
+      label: "[Fiscal] Blindaje Reserva Fiscal (%)",
+      defaultValue: "Visible",
+      options: ["Visible", "Oculto"],
+      description:
+        "Porcentaje del pasivo fiscal que ya está efectivamente reservado en cuentas protegidas.",
     }),
     Object.freeze({
       type: "dropdown",

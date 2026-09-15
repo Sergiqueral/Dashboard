@@ -387,14 +387,14 @@ const VisualCompiler = (function () {
     const maxRows = metadata.maxRows || definition.rows;
     const maxColumns = metadata.maxColumns || definition.columns;
 
-    if (!options.formatOnly)
-      appendDimensionTrimRequests_(
-        requests,
-        sheetId,
-        maxRows,
-        maxColumns,
-        definition,
-      );
+    appendDimensionTrimRequests_(
+      requests,
+      sheetId,
+      maxRows,
+      maxColumns,
+      definition,
+      options,
+    );
     appendSheetPropertiesRequest_(
       requests,
       sheetId,
@@ -598,12 +598,14 @@ const VisualCompiler = (function () {
     maxRows,
     maxColumns,
     definition,
+    options = {},
   ) {
     // Las hojas derivadas dimensionan su cuerpo dinámicamente (p. ej. Matriz_Cashflow).
     if (definition.bodyTemplate === "derived") return;
 
+    const opts = options || {};
     const targetColumns = Math.max(definition.columns, 1);
-    if (maxColumns > targetColumns) {
+    if (maxColumns > targetColumns && !opts.formatOnly) {
       requests.push({
         deleteDimension: {
           range: {
@@ -629,8 +631,21 @@ const VisualCompiler = (function () {
       definition.bodyTemplate !== "seededTable" &&
       (definition.formats || []).length === 0
     ) {
-      const targetRows = Math.max(definition.rows, 1);
-      if (maxRows > targetRows) {
+      let targetRows = Math.max(definition.rows, 1);
+      if (
+        definition.bodyTemplate === "configuration" &&
+        typeof SettingsLayout !== "undefined"
+      ) {
+        targetRows = Math.max(targetRows, SettingsLayout.length + 5);
+      } else if (
+        definition.bodyTemplate === "engine" &&
+        typeof Engine !== "undefined" &&
+        Engine.metrics
+      ) {
+        targetRows = Math.max(targetRows, Engine.metrics.length + 5);
+      }
+
+      if (maxRows > targetRows && !opts.formatOnly) {
         requests.push({
           deleteDimension: {
             range: {

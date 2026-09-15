@@ -6,7 +6,6 @@
  */
 
 const SheetUtils = (function () {
-
   /**
    * Convierte un código de color Hexadecimal en un objeto de color RGB compatible con Google Sheets API.
    * @param {string} hex - El código de color hexadecimal (ej. "#007da5" o "007da5").
@@ -18,7 +17,7 @@ const SheetUtils = (function () {
     return {
       red: parseInt(value.substring(0, 2), 16) / 255,
       green: parseInt(value.substring(2, 4), 16) / 255,
-      blue: parseInt(value.substring(4, 6), 16) / 255
+      blue: parseInt(value.substring(4, 6), 16) / 255,
     };
   }
 
@@ -32,7 +31,8 @@ const SheetUtils = (function () {
    */
   function getHeaderTemplate(key) {
     const template = SystemDefinitions.headerTemplates[key || "none"];
-    if (!template) throw new Error(`Plantilla de cabecera no declarada: ${key}.`);
+    if (!template)
+      throw new Error(`Plantilla de cabecera no declarada: ${key}.`);
 
     return template;
   }
@@ -49,12 +49,21 @@ const SheetUtils = (function () {
     if (!sheet) return false;
 
     const template = getHeaderTemplate(definition.headerTemplate);
-    if (template.headerRows === 0 || !definition.headers || definition.headers.length === 0) return true;
+    if (
+      template.headerRows === 0 ||
+      !definition.headers ||
+      definition.headers.length === 0
+    )
+      return true;
 
-    const expected = Array.isArray(definition.headers[0]) ? definition.headers : [definition.headers];
+    const expected = Array.isArray(definition.headers[0])
+      ? definition.headers
+      : [definition.headers];
 
     // Obtenemos los valores visuales (DisplayValues) para asegurar una comparación de texto exacta
-    const current = sheet.getRange(1, 1, template.headerRows, expected[0].length).getDisplayValues();
+    const current = sheet
+      .getRange(1, 1, template.headerRows, expected[0].length)
+      .getDisplayValues();
     return JSON.stringify(current) === JSON.stringify(expected);
   }
 
@@ -68,12 +77,21 @@ const SheetUtils = (function () {
    * @return {GoogleAppsScript.Spreadsheet.Sheet} La hoja modificada.
    */
   function applyConfiguredHeader(sheet, definition, template) {
-    if (!definition.headers || definition.headers.length === 0 || template.headerRows === 0) return sheet;
+    if (
+      !definition.headers ||
+      definition.headers.length === 0 ||
+      template.headerRows === 0
+    )
+      return sheet;
 
-    const expected = Array.isArray(definition.headers[0]) ? definition.headers : [definition.headers];
+    const expected = Array.isArray(definition.headers[0])
+      ? definition.headers
+      : [definition.headers];
 
     if (expected.length !== template.headerRows) {
-      throw new Error(`La cabecera de ${definition.key} no coincide con la longitud de su plantilla (${template.headerRows} filas esperadas).`);
+      throw new Error(
+        `La cabecera de ${definition.key} no coincide con la longitud de su plantilla (${template.headerRows} filas esperadas).`,
+      );
     }
 
     const columnCount = expected[0].length;
@@ -85,7 +103,11 @@ const SheetUtils = (function () {
       range.setValues(expected);
     }
 
-    Styles.applyHeaderStyle(range, definition.format, template.colorFromTab ? definition.tabColor : undefined);
+    Styles.applyHeaderStyle(
+      range,
+      definition.format,
+      template.colorFromTab ? definition.tabColor : undefined,
+    );
 
     sheet.setFrozenRows(template.frozenRows);
 
@@ -103,25 +125,47 @@ const SheetUtils = (function () {
    * @return {Object} Objeto { type, pattern } compatible con userEnteredFormat.numberFormat.
    */
   function getSettingNumberFormat(format) {
-    const patterns = (typeof Styles !== "undefined" && Styles.format) ? Styles.format : {};
-    if (format === "date") return { type: "DATE", pattern: patterns.date || "dd/mm/yyyy" };
-    if (format === "percentage") return { type: "PERCENT", pattern: patterns.percentage || "0.00%" };
-    if (format === "currency") return { type: "CURRENCY", pattern: patterns.currency || "#,##0.00 €" };
+    const patterns =
+      typeof Styles !== "undefined" && Styles.format ? Styles.format : {};
+    if (format === "date")
+      return { type: "DATE", pattern: patterns.date || "dd/mm/yyyy" };
+    if (format === "percentage")
+      return { type: "PERCENT", pattern: patterns.percentage || "0.00%" };
+    if (format === "currency")
+      return { type: "CURRENCY", pattern: patterns.currency || "#,##0.00 €" };
+    if (format === "text") return { type: "TEXT" };
     return { type: "NUMBER", pattern: patterns.number || "#,##0.00" };
   }
 
   /**
-   * Adapta los separadores de argumentos de una fórmula (coma -> punto y coma) para locales españoles.
-   * @param {string} formula - Fórmula en sintaxis con comas.
+   * Adapta los separadores de argumentos de una fórmula (coma -> punto y coma)
+   * y los separadores decimales (punto -> coma) para locales españoles.
+   * @param {string} formula - Fórmula en sintaxis canónica (comas para argumentos, puntos para decimales).
    * @param {string} locale - Locale del libro (ej. "es_ES").
    * @return {string} Fórmula localizada.
    */
   function localizeFormula(formula, locale) {
-    if (!String(locale || "").toLowerCase().startsWith("es")) return formula;
-    return formula.split('"').map((segment, index) => {
-      if (index % 2 === 1) return segment;
-      return segment.replace(/,/g, ";");
-    }).join('"');
+    if (
+      !String(locale || "")
+        .toLowerCase()
+        .startsWith("es")
+    )
+      return formula;
+    return formula
+      .split('"')
+      .map((segment, index) => {
+        if (index % 2 === 1) return segment;
+        // 1. Proteger comas decimales existentes entre dígitos (ej: 1,5 -> 1__DEC__5)
+        let s = segment.replace(/(\d+),(\d+)/g, "$1__DEC__$2");
+        // 2. Reemplazar separadores de argumentos restantes (comas) por punto y coma
+        s = s.replace(/,/g, ";");
+        // 3. Restaurar comas decimales protegidas
+        s = s.replace(/__DEC__/g, ",");
+        // 4. Convertir puntos decimales canónicos entre dígitos (ej: 1.5 -> 1,5) a comas decimales para locale español
+        s = s.replace(/(\d+)\.(\d+)/g, "$1,$2");
+        return s;
+      })
+      .join('"');
   }
 
   // Revelamos únicamente el contrato público del módulo
@@ -131,6 +175,6 @@ const SheetUtils = (function () {
     getHeaderTemplate,
     applyConfiguredHeader,
     getSettingNumberFormat,
-    localizeFormula
+    localizeFormula,
   });
 })();
