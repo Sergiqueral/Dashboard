@@ -261,7 +261,7 @@ const DashboardLayout = (function () {
       metricId: "SOLVENCIA_GENERAL",
       width: 4,
       height: 3,
-      breakBefore: true,
+      breakBefore: false,
       dangerThresholdValue: 1.0,
       thresholdValue: 1.5,
       title: "SOLVENCIA GENERAL",
@@ -328,7 +328,7 @@ const DashboardLayout = (function () {
       metricId: "TOTAL_ACTIVOS",
       width: 4,
       height: 3,
-      breakBefore: true,
+      breakBefore: false,
       title: "TOTAL ACTIVOS",
       note: "Valor de todo lo que posee la empresa: circulante (caja, cobros, existencias) más inmovilizado.",
     }),
@@ -384,7 +384,7 @@ const DashboardLayout = (function () {
       metricId: "EXISTENCIAS_STOCK",
       width: 4,
       height: 3,
-      breakBefore: true,
+      breakBefore: false,
       title: "EXISTENCIAS (STOCK)",
       note: "Valor de mercancía en el almacén (solo productos físicos; si es servicios, es 0 €).",
     }),
@@ -427,7 +427,7 @@ const DashboardLayout = (function () {
       id: "widget_compare_facturacion_vs_cobros",
       section: "PULSO DEL MES · DEVENGO VS CAJA Y RENTABILIDAD",
       metricId: "DIFERENCIA_FACTURACION_COBROS_MES",
-      width: 12,
+      width: 10,
       height: 5,
       thresholdValue: 0,
       title: "FACTURACIÓN VS COBROS (DEVENGO VS CAJA)",
@@ -464,7 +464,7 @@ const DashboardLayout = (function () {
       metricId: "DESVIACION_PRESUPUESTO_MES",
       width: 12,
       height: 5,
-      breakBefore: true,
+      breakBefore: false,
       thresholdValue: 0,
       title: "PRESUPUESTO VS REAL (DESVIACIÓN)",
       components: [
@@ -494,13 +494,26 @@ const DashboardLayout = (function () {
     // NIVEL 3: EL KPI DEFINITIVO DE CIRCULANTE Y CALIDAD DEL BENEFICIO (12 + 1 gap + 11 = 24 cols)
     // --------------------------------------------------------------------------
     Object.freeze({
+      type: WIDGET_TYPES.KPI_CARD,
+      id: "widget_kpi_ebitda_mes",
+      section: "PULSO DEL MES · DEVENGO VS CAJA Y RENTABILIDAD",
+      metricId: "RESULTADO_OPERATIVO_MES",
+      width: 4,
+      height: 3,
+      breakBefore: false,
+      thresholdValue: 0,
+      title: "EBITDA MENSUAL",
+      note: "Beneficio operativo aislado exclusivamente de este mes (no acumulado YTD).",
+    }),
+
+    Object.freeze({
       type: WIDGET_TYPES.KPI_COMPARE,
       id: "widget_compare_cce",
       section: "PULSO DEL MES · DEVENGO VS CAJA Y RENTABILIDAD",
       metricId: "CICLO_CONVERSION_EFECTIVO",
       width: 12,
       height: 5,
-      breakBefore: true,
+      breakBefore: false,
       invertColorLogic: true,
       thresholdValue: 30,
       dangerThresholdValue: 60,
@@ -532,18 +545,7 @@ const DashboardLayout = (function () {
     // --------------------------------------------------------------------------
     // NIVEL 4: KPIS DE RENTABILIDAD · CALIDAD DE LA VENTA (5x(4x3) = 24 cols)
     // --------------------------------------------------------------------------
-    Object.freeze({
-      type: WIDGET_TYPES.KPI_CARD,
-      id: "widget_kpi_ebitda_mes",
-      section: "PULSO DEL MES · DEVENGO VS CAJA Y RENTABILIDAD",
-      metricId: "RESULTADO_OPERATIVO_MES",
-      width: 4,
-      height: 3,
-      breakBefore: true,
-      thresholdValue: 0,
-      title: "EBITDA MENSUAL",
-      note: "Beneficio operativo aislado exclusivamente de este mes (no acumulado YTD).",
-    }),
+
     Object.freeze({
       type: WIDGET_TYPES.KPI_CARD,
       id: "widget_kpi_margen_bruto",

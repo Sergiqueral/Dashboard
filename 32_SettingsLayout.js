@@ -628,7 +628,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_total_activos",
       label: "[Solvencia] Total Activos",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Valor global de todos los bienes, derechos y recursos de la empresa.",
@@ -646,7 +646,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_patrimonio_neto",
       label: "[Solvencia] Patrimonio Neto",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Diferencia entre activos totales y deudas totales (valor contable real de los socios).",
@@ -655,7 +655,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_realizable",
       label: "[Balance Base] Realizable (Cobros < 12m)",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Facturas emitidas pendientes de cobrar a clientes a menos de 12 meses.",
@@ -672,7 +672,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_exigible_corto_plazo",
       label: "[Balance Base] Exigible Corto Plazo",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Deudas comerciales, impuestos y préstamos con vencimiento menor a 12 meses.",
@@ -681,7 +681,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_exigible_largo_plazo",
       label: "[Balance Base] Exigible Largo Plazo",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Deudas bancarias, pólizas e hipotecas con vencimiento superior a 12 meses.",
@@ -690,7 +690,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_activo_no_corriente",
       label: "[Balance Base] Activo No Corriente (Inmovilizado)",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Valor de maquinaria, vehículos, inmuebles y equipos propios.",
@@ -832,7 +832,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_compare_presupuesto_ventas",
       label: "[Pulso Mes] Presupuesto vs Real (Desviación)",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Muestra la desviación entre el presupuesto planificado y las ventas netas reales del mes.",
@@ -877,7 +877,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_margen_bruto",
       label: "[Pulso Mes] Margen Bruto (%)",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Rentabilidad pura del producto/servicio (Ventas - Costes Directos) / Ventas.",
@@ -886,7 +886,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "widget_kpi_margen_neto",
       label: "[Pulso Mes] Margen Neto (%)",
-      defaultValue: "Visible",
+      defaultValue: "Oculto",
       options: ["Visible", "Oculto"],
       description:
         "Beneficio neto final tras estructura, amortizaciones, intereses e impuestos entre ventas.",
