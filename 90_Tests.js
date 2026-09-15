@@ -811,27 +811,36 @@ const DevTests = (function () {
         },
       );
 
-      const writesBankDataRows = banksRepairRequests.some(
-        (request) =>
-          Boolean(request.updateCells && request.updateCells.start && request.updateCells.start.rowIndex > 0),
+      const writesBankDataRows = banksRepairRequests.some((request) =>
+        Boolean(
+          request.updateCells &&
+          request.updateCells.start &&
+          request.updateCells.start.rowIndex > 0,
+        ),
       );
       assert(
         !writesBankDataRows,
         "La reparación de Bancos sobre una hoja existente jamás sobreescribe datos de usuario con semillas demo.",
       );
 
-      const writesBankHeader = banksRepairRequests.some(
-        (request) =>
-          Boolean(request.updateCells && request.updateCells.start && request.updateCells.start.rowIndex === 0),
+      const writesBankHeader = banksRepairRequests.some((request) =>
+        Boolean(
+          request.updateCells &&
+          request.updateCells.start &&
+          request.updateCells.start.rowIndex === 0,
+        ),
       );
       assert(
         writesBankHeader,
         "La reparación de Bancos asegura los títulos canónicos de la cabecera (fila 1).",
       );
 
-      const trimsBankRows = banksRepairRequests.some(
-        (request) =>
-          Boolean(request.deleteDimension && request.deleteDimension.range && request.deleteDimension.range.dimension === "ROWS"),
+      const trimsBankRows = banksRepairRequests.some((request) =>
+        Boolean(
+          request.deleteDimension &&
+          request.deleteDimension.range &&
+          request.deleteDimension.range.dimension === "ROWS",
+        ),
       );
       assert(
         !trimsBankRows,
