@@ -47,10 +47,16 @@ const Storage = (function () {
         sheet.getRange(dataStartRow, 1, oldRows, columnCount).clearContent();
 
       // Inserción en bloque
-      if (rows.length > 0)
+      if (rows.length > 0) {
+        const requiredRows = dataStartRow + rows.length - 1;
+        const currentMaxRows = sheet.getMaxRows();
+        if (requiredRows > currentMaxRows) {
+          sheet.insertRowsAfter(currentMaxRows, requiredRows - currentMaxRows);
+        }
         sheet
           .getRange(dataStartRow, 1, rows.length, columnCount)
           .setValues(rows);
+      }
 
       // El formato numérico/fecha ya cubre toda la columna desde applyConfiguredFormats (instalación/reconciliación)
       // y clearContent/setValues no lo alteran: reaplicarlo en cada sync es trabajo redundante.

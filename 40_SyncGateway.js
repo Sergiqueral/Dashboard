@@ -21,17 +21,14 @@ const SyncGateway = (function () {
       typeof SettingsReader !== "undefined" ? SettingsReader.get : getSetting;
     const replaceDataFn =
       typeof Storage !== "undefined" ? Storage.replaceData : replaceData;
-    // Fallback hacia DashboardCore (52_DashboardCore.js)
-    const refreshDashboardFn =
-      typeof DashboardCore !== "undefined"
-        ? DashboardCore.refreshDashboard
-        : typeof refreshDashboard !== "undefined"
-          ? refreshDashboard
-          : () => {};
 
-    // 1. Leer parámetros de negocio desde la configuración
+    // 1. Leer parámetros de negocio desde la configuración (24 meses por defecto)
+    const rawMonths = Number(getSettingFn("sync_history_months", 24));
     const syncOptions = {
-      syncHistoryMonths: getSettingFn("sync_history_months", 24),
+      syncHistoryMonths:
+        Number.isFinite(rawMonths) && rawMonths > 0
+          ? Math.round(rawMonths)
+          : 24,
     };
 
     // 1.5. Barrera de licencia: verificar que el proveedor está activo y desbloqueado
@@ -58,24 +55,10 @@ const SyncGateway = (function () {
 
     try {
       replaceDataFn(prepared);
-      if (
-        typeof CashflowMatrix !== "undefined" &&
-        typeof CashflowMatrix.build === "function"
-      ) {
-        CashflowMatrix.build(spreadsheet);
-      }
-      refreshDashboardFn();
       return prepared;
     } catch (error) {
       try {
         restoreDataSnapshot_(spreadsheet, snapshot);
-        if (
-          typeof CashflowMatrix !== "undefined" &&
-          typeof CashflowMatrix.build === "function"
-        ) {
-          CashflowMatrix.build(spreadsheet);
-        }
-        refreshDashboardFn();
       } catch (rollbackError) {
         const critical = new SystemError(
           `Rollback incompleto: ${rollbackError.message}`,
@@ -91,8 +74,8 @@ const SyncGateway = (function () {
   }
 
   /**
-   * PRIVADA: Captura las filas de datos gestionadas copiándolas a hojas ocultas temporales.
-   * No carga los valores en memoria: copyTo() opera en el servidor de Sheets.
+   * PRIVADA: Captura las filas de datos gestionadas en memoria (arrays de valores).
+   * No inserta ni modifica hojas temporales en el libro, preservando la estructura intacta.
    */
   function captureDataSnapshot_(spreadsheet) {
     const snapshot = {};
@@ -119,52 +102,51 @@ const SyncGateway = (function () {
       const columnCount = getHeaders().length;
       const rowCount = Math.max(sheet.getLastRow() - dataStartRow + 1, 0);
 
-      const backupName = `__snapshot_${kind}`;
-      const existingBackup = spreadsheet.getSheetByName(backupName);
-      if (existingBackup) spreadsheet.deleteSheet(existingBackup); // Restos de una ejecución previa
-
-      const backupSheet = spreadsheet.insertSheet(backupName);
-      backupSheet.hideSheet();
-
+      let values = [];
       if (rowCount > 0) {
-        sheet
+        values = sheet
           .getRange(dataStartRow, 1, rowCount, columnCount)
-          .copyTo(backupSheet.getRange(1, 1, rowCount, columnCount));
+          .getValues();
       }
 
-      snapshot[kind] = { backupName, dataStartRow, columnCount, rowCount };
+      snapshot[kind] = { dataStartRow, columnCount, rowCount, values };
     });
 
     return snapshot;
   }
 
-  /** PRIVADA: Restaura las filas capturadas copiando de vuelta desde las hojas de respaldo. */
+  /** PRIVADA: Restaura las filas capturadas en memoria vaciando y reescribiendo solo las 4 bases de datos. */
   function restoreDataSnapshot_(spreadsheet, snapshot) {
     Object.keys(snapshot).forEach((kind) => {
-      const { backupName, dataStartRow, columnCount, rowCount } =
-        snapshot[kind];
+      const { dataStartRow, columnCount, rowCount, values } = snapshot[kind];
       const sheet = spreadsheet.getSheetByName(CONFIG.sheets[kind]);
-      const backupSheet = spreadsheet.getSheetByName(backupName);
       if (!sheet) return;
 
       const oldRows = Math.max(sheet.getLastRow() - dataStartRow + 1, 0);
-      if (oldRows > 0)
+      if (oldRows > 0) {
         sheet.getRange(dataStartRow, 1, oldRows, columnCount).clearContent();
+      }
 
-      if (rowCount > 0 && backupSheet) {
-        backupSheet
-          .getRange(1, 1, rowCount, columnCount)
-          .copyTo(sheet.getRange(dataStartRow, 1, rowCount, columnCount));
+      if (rowCount > 0 && values && values.length > 0) {
+        const requiredRows = dataStartRow + rowCount - 1;
+        const currentMaxRows = sheet.getMaxRows();
+        if (requiredRows > currentMaxRows) {
+          sheet.insertRowsAfter(currentMaxRows, requiredRows - currentMaxRows);
+        }
+        sheet
+          .getRange(dataStartRow, 1, rowCount, columnCount)
+          .setValues(values);
       }
     });
   }
 
-  /** PRIVADA: Elimina las hojas de respaldo temporales tras la transacción. */
+  /** PRIVADA: Descarta el snapshot en memoria tras finalizar la transacción. */
   function discardDataSnapshot_(spreadsheet, snapshot) {
-    Object.keys(snapshot).forEach((kind) => {
-      const backupSheet = spreadsheet.getSheetByName(snapshot[kind].backupName);
-      if (backupSheet) spreadsheet.deleteSheet(backupSheet);
-    });
+    if (snapshot) {
+      Object.keys(snapshot).forEach((kind) => {
+        delete snapshot[kind];
+      });
+    }
   }
 
   /** PRIVADA: Valida que el proveedor entregue las colecciones exigidas por el contrato. */
@@ -190,6 +172,7 @@ const SyncGateway = (function () {
     /**
      * Orquesta la transacción completa de sincronización de forma segura.
      * Asume que las credenciales ya han sido validadas por la capa UI.
+     * Solo edita las 4 bases de datos (Ventas, Compras, Gastos y Abonos), sin restablecer formatos ni otras hojas.
      *
      * @param {Object} provider El adaptador del proveedor seleccionado.
      * @param {Object} credentials Las credenciales (API Key, URL).
@@ -202,26 +185,6 @@ const SyncGateway = (function () {
           ? DocumentLock.withLock
           : withDocumentLock;
       const logger = typeof Storage !== "undefined" ? Storage.log : log;
-
-      // Funciones de core que aún no están refactorizadas
-      const removeProts =
-        typeof Installation !== "undefined" && Installation.removeProtections
-          ? Installation.removeProtections
-          : typeof removeProtections !== "undefined"
-            ? removeProtections
-            : () => {};
-      const ensureShts =
-        typeof Core !== "undefined" && Core.ensureSheets
-          ? Core.ensureSheets
-          : typeof ensureSheets !== "undefined"
-            ? ensureSheets
-            : () => {};
-      const applyPolicy =
-        typeof Installation !== "undefined" && Installation.applySheetPolicy
-          ? Installation.applySheetPolicy
-          : typeof applySheetPolicy !== "undefined"
-            ? applySheetPolicy
-            : () => {};
 
       // Envolvemos todo en nuestro soldado de concurrencia
       return withLock(1000, () => {
@@ -239,22 +202,20 @@ const SyncGateway = (function () {
             );
           }
 
-          // 1. Preparar el terreno
-          removeProts();
-          ensureShts();
-
           if (ss && ss.toast && typeof UiText !== "undefined") {
             ss.toast(
-              UiText.toasts.syncDownloading,
+              UiText.format(UiText.toasts.syncDownloading, {
+                provider: provider.label,
+              }),
               UiText.toasts.syncDownloadingTitle,
               15,
             );
           }
 
-          // 2. Ejecutar la transacción
+          // 1. Ejecutar la transacción (solo modifica las 4 bases de datos)
           const prepared = executeSyncTransaction_(provider, credentials);
 
-          // 3. Auditar éxito
+          // 2. Auditar éxito en Logs
           logger(
             "OK",
             `Sincronización ${provider.label}`,
@@ -264,7 +225,7 @@ const SyncGateway = (function () {
           );
           return prepared;
         } catch (error) {
-          // Auditar fallo
+          // Auditar fallo en Logs
           logger(
             "ERROR",
             `Sincronización ${provider.label}`,
@@ -273,9 +234,6 @@ const SyncGateway = (function () {
             error.message,
           );
           throw error; // Repropagar para que la UI muestre la alerta
-        } finally {
-          // 4. Asegurar el estado del sistema (candados de seguridad)
-          applyPolicy();
         }
       });
     },

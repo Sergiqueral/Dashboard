@@ -1,7 +1,8 @@
 {
-  "scriptId": "1CuHw7B8zMdA6GwvOGtkDYqrfe8WMCTyZNx9cn6xxXzVbVHG9TcZ-viV_",
+  "scriptId": "1PyxEOzCm4rwPKuGKYCFs6P_Rc4VSNi9bw_jF_1P1U-weqhyyUSJuyD7J",
 
-  "scriptIdproduccio": "1aijFbtFJMSLffPCN4IzvF__D295WakwVXSzjr2aD3F7pIRCvRNM8SqtU",
+  "scriptIdTest": "1CuHw7B8zMdA6GwvOGtkDYqrfe8WMCTyZNx9cn6xxXzVbVHG9TcZ-viV_",
+  "scriptIdServeix": "1PyxEOzCm4rwPKuGKYCFs6P_Rc4VSNi9bw_jF_1P1U-weqhyyUSJuyD7J",
 
   "rootDir": "",
   "scriptExtensions": [".js"],

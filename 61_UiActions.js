@@ -477,7 +477,6 @@ const UiActions = (function () {
       if (!credentials) return false;
 
       const prepared = SyncGateway.runSynchronizedSync(provider, credentials);
-      DashboardCore.refreshDashboard();
 
       showToast(
         UiText.format(UiText.toasts.syncComplete, {

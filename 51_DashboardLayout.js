@@ -44,7 +44,7 @@ const DashboardLayout = (function () {
       height: 1,
     }),
 
-    // Saldo real contra saldo calculado (Descuadre tesorería). Bloque comparativo estándar (8x5)
+    // Control de desviación: Saldo Real vs Saldo Teórico (Descuadre tesorería). Bloque comparativo estándar (8x5)
     Object.freeze({
       type: WIDGET_TYPES.KPI_COMPARE,
       id: "widget_compare_descuadre_tesoreria",
@@ -56,13 +56,13 @@ const DashboardLayout = (function () {
       dangerThresholdValue: 0,
       title: "DESCUADRE DE TESORERÍA",
       components: [
-        { metricId: "SALDO_BANCARIO", label: "Saldo total real bancos" },
-        { metricId: "FLUJO_CAJA", label: "Saldo total teórico" },
+        { metricId: "SALDO_BANCARIO", label: "Saldo Real (Bancos)" },
+        { metricId: "FLUJO_CAJA", label: "Saldo Teórico (Cálculo)" },
       ],
-      note: "Diferencia entre el saldo real en bancos (introducido manualmente en la hoja Bancos) y el saldo teórico acumulado (cobros totales menos compras, gastos y abonos pagados).",
+      note: "Desviación entre el saldo bancario real (registro manual) y el saldo esperado según la operativa (cobros menos pagos y gastos). Idealmente debe ser cero.",
     }),
 
-    // Saldo calculado contra saldo previsto (Proyección tesorería). Bloque comparativo estándar (8x5)
+    // Control de previsión: Saldo Teórico vs Saldo Previsto (Proyección tesorería). Bloque comparativo estándar (8x5)
     Object.freeze({
       type: WIDGET_TYPES.KPI_COMPARE,
       id: "widget_compare_proyeccion_tesoreria",
@@ -73,10 +73,29 @@ const DashboardLayout = (function () {
       thresholdValue: 0,
       title: "PROYECCIÓN DE TESORERÍA",
       components: [
-        { metricId: "FLUJO_CAJA", label: "Saldo total teórico" },
-        { metricId: "SALDO_TRAS_PENDIENTES", label: "Saldo Tras Pendientes" },
+        { metricId: "FLUJO_CAJA", label: "Saldo Teórico (Cálculo)" },
+        {
+          metricId: "SALDO_TRAS_PENDIENTES",
+          label: "Saldo Proyectado (Post-Pendientes)",
+        },
       ],
-      note: "Impacto neto de cobrar y pagar todos los documentos pendientes. Positivo = posición a favor; negativo = obligaciones netas.",
+      note: "Estimación de la liquidez final tras liquidar la totalidad de cobros y pagos que están actualmente pendientes. Muestra la posición neta de caja a corto plazo. (No incluye prestamos)",
+    }),
+
+    Object.freeze({
+      type: WIDGET_TYPES.KPI_COMPARE,
+      id: "widget_compare_posicion_comercial",
+      section: "LIQUIDEZ",
+      metricId: "POSICION_NETA",
+      width: 8,
+      height: 5,
+      thresholdValue: 0,
+      title: "POSICIÓN COMERCIAL NETA",
+      components: [
+        { metricId: "PENDIENTE_COBRO", label: "Cobros Pendientes (Clientes)" },
+        { metricId: "PENDIENTE_PAGO", label: "Pagos Pendientes (Proveedores)" },
+      ],
+      note: "Balance del circulante comercial. Mide la diferencia entre los derechos de cobro y las obligaciones de pago, indicando si la empresa está financiando a sus clientes o es financiada por sus proveedores.",
     }),
 
     // Fila A: Tira de 5 KPIs estándar (4x3 cada uno, separados por 1 celda -> 24 columnas útiles)
@@ -132,22 +151,6 @@ const DashboardLayout = (function () {
       invertColorLogic: true,
       thresholdKey: "alert_iva_threshold",
       note: "Reserva fiscal estimada acumulada (IVA neto + Retenciones IRPF + Sociedades). Pasivo no disponible.",
-    }),
-
-    Object.freeze({
-      type: WIDGET_TYPES.KPI_COMPARE,
-      id: "widget_compare_posicion_comercial",
-      section: "LIQUIDEZ",
-      metricId: "POSICION_NETA",
-      width: 8,
-      height: 5,
-      thresholdValue: 0,
-      title: "POSICIÓN COMERCIAL NETA",
-      components: [
-        { metricId: "PENDIENTE_COBRO", label: "Cobros Pendientes" },
-        { metricId: "PENDIENTE_PAGO", label: "Pagos Pendientes" },
-      ],
-      note: "Diferencial de circulante: cobros pendientes de clientes menos pagos pendientes a proveedores.",
     }),
 
     // ==========================================================================
