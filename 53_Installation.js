@@ -957,7 +957,7 @@ const Installation = (function () {
         const name = nr.getName();
         if (
           name.startsWith("CFG_") ||
-          name.startsWith("SYS_") ||
+          name.startsWith(CONFIG.namedRangeNamespace || "SYS_") ||
           name.startsWith("CALC_") ||
           name.startsWith("ULTIMA_SYNC_") ||
           systemMetricIds.has(name)

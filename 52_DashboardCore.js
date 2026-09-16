@@ -24,10 +24,15 @@ const DashboardCore = (function () {
     return widget[`${prefix}Value`];
   }
 
-  /** Resuelve el nº total de columnas del Dashboard desde Ajustes (acotado a 16-40; 26 por defecto). */
+  /** Resuelve el nº total de columnas del Dashboard desde Ajustes (acotado a 16-40; CONFIG.defaults.dashboardColumns por defecto). */
   function resolveDashboardTotalColumns_() {
-    const raw = Number(SettingsReader.get("dashboard_columns", 26));
-    if (!Number.isFinite(raw) || raw <= 0) return 26;
+    const defaultCols =
+      (typeof CONFIG !== "undefined" &&
+        CONFIG.defaults &&
+        CONFIG.defaults.dashboardColumns) ||
+      26;
+    const raw = Number(SettingsReader.get("dashboard_columns", defaultCols));
+    if (!Number.isFinite(raw) || raw <= 0) return defaultCols;
     return Math.max(16, Math.min(40, Math.round(raw)));
   }
 

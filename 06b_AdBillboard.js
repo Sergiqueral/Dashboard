@@ -361,6 +361,40 @@ const AdBillboard = (function () {
    */
   function buildMarketplaceHtml() {
     const ads = getAllAds();
+    const palette =
+      typeof Styles !== "undefined" && Styles.palette ? Styles.palette : null;
+    const brandPrimary =
+      palette && palette.brand ? palette.brand.primary : "#007da5";
+    const brandPrimaryDark =
+      palette && palette.brand ? palette.brand.primaryDark : "#005d7b";
+    const brandPrimaryLight =
+      palette && palette.brand ? palette.brand.primaryLight : "#e6f2f6";
+    const neutralCanvas =
+      palette && palette.neutral ? palette.neutral.canvas : "#f8fafc";
+    const neutralSurface =
+      palette && palette.neutral ? palette.neutral.surface : "#ffffff";
+    const neutralSurfaceAlt =
+      palette && palette.neutral ? palette.neutral.surfaceAlt : "#f1f5f9";
+    const neutralBorder =
+      palette && palette.neutral ? palette.neutral.border : "#e2e8f0";
+    const neutralDivider =
+      palette && palette.neutral ? palette.neutral.divider : "#cbd5e1";
+    const neutralDarkText =
+      palette && palette.neutral ? palette.neutral.darkText : "#1e293b";
+    const neutralMutedText =
+      palette && palette.neutral ? palette.neutral.mutedText : "#64748b";
+    const neutralLightText =
+      palette && palette.neutral ? palette.neutral.lightText : "#94a3b8";
+    const neutralWhite =
+      palette && palette.neutral ? palette.neutral.white : "#ffffff";
+    const statusSuccess =
+      palette && palette.status
+        ? palette.status.success
+        : { bg: "#dcfce7", fg: "#15803d" };
+    const statusWarning =
+      palette && palette.status
+        ? palette.status.warning
+        : { bg: "#fef3c7", fg: "#b45309" };
 
     const cardsHtml =
       ads.length > 0
@@ -386,7 +420,7 @@ const AdBillboard = (function () {
               }
 
               return `
-          <div class="ad-card" style="border-left: 4px solid ${ad.brandColor || "#007da5"};">
+          <div class="ad-card" style="border-left: 4px solid ${ad.brandColor || brandPrimary};">
             <div class="ad-header">
               <span class="ad-symbol">${ad.symbol || "🔌"}</span>
               <div class="ad-titles">
@@ -411,10 +445,10 @@ const AdBillboard = (function () {
             })
             .join("")
         : `
-        <div style="text-align: center; padding: 40px 20px; background: #ffffff; border-radius: 12px; border: 1px dashed #cbd5e1;">
+        <div style="text-align: center; padding: 40px 20px; background: ${neutralSurface}; border-radius: 12px; border: 1px dashed ${neutralDivider};">
           <div style="font-size: 2.2rem; margin-bottom: 12px;">🔌</div>
-          <h3 style="font-size: 1.1rem; color: #1e293b; margin-bottom: 6px;">Catálogo de Conectores ERP</h3>
-          <p style="font-size: 0.85rem; color: #64748b; line-height: 1.4; max-width: 360px; margin: 0 auto 16px;">
+          <h3 style="font-size: 1.1rem; color: ${neutralDarkText}; margin-bottom: 6px;">Catálogo de Conectores ERP</h3>
+          <p style="font-size: 0.85rem; color: ${neutralMutedText}; line-height: 1.4; max-width: 360px; margin: 0 auto 16px;">
             Conecta tu Dashboard con tu software de facturación y sincroniza tus cobros, pagos y facturas en tiempo real.
           </p>
           <a class="btn-primary" href="https://www.serveix.me" target="_blank" style="display: inline-block; padding: 8px 18px; border-radius: 8px; text-decoration: none; font-size: 0.85rem;">
@@ -430,31 +464,31 @@ const AdBillboard = (function () {
           <base target="_top">
           <style>
             * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-            body { background: #f8fafc; color: #1e293b; padding: 20px; }
-            .market-header { margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; }
-            .market-header h2 { font-size: 1.25rem; font-weight: 700; color: #0f172a; }
-            .market-header p { font-size: 0.85rem; color: #64748b; margin-top: 4px; }
-            .ad-card { background: #ffffff; border-radius: 10px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; }
+            body { background: ${neutralCanvas}; color: ${neutralDarkText}; padding: 20px; }
+            .market-header { margin-bottom: 20px; border-bottom: 1px solid ${neutralBorder}; padding-bottom: 12px; }
+            .market-header h2 { font-size: 1.25rem; font-weight: 700; color: ${neutralDarkText}; }
+            .market-header p { font-size: 0.85rem; color: ${neutralMutedText}; margin-top: 4px; }
+            .ad-card { background: ${neutralSurface}; border-radius: 10px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid ${neutralBorder}; }
             .ad-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
             .ad-symbol { font-size: 1.8rem; }
             .ad-titles { flex: 1; }
-            .ad-name { font-size: 1.05rem; font-weight: 700; color: #0f172a; }
-            .ad-claim { font-size: 0.8rem; color: #64748b; }
+            .ad-name { font-size: 1.05rem; font-weight: 700; color: ${neutralDarkText}; }
+            .ad-claim { font-size: 0.8rem; color: ${neutralMutedText}; }
             .badge-status { font-size: 0.7rem; font-weight: 600; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; }
-            .badge-active { background: #dcfce7; color: #15803d; }
-            .badge-pending { background: #fef9c3; color: #854d0e; }
-            .badge-available { background: #e0f2fe; color: #0369a1; }
-            .ad-pitch { font-size: 0.85rem; color: #334155; line-height: 1.45; margin-bottom: 12px; }
-            .ad-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 14px; padding-top: 8px; border-top: 1px solid #f1f5f9; }
+            .badge-active { background: ${statusSuccess.bg}; color: ${statusSuccess.fg}; }
+            .badge-pending { background: ${statusWarning.bg}; color: ${statusWarning.fg}; }
+            .badge-available { background: ${brandPrimaryLight}; color: ${brandPrimary}; }
+            .ad-pitch { font-size: 0.85rem; color: ${neutralDarkText}; line-height: 1.45; margin-bottom: 12px; }
+            .ad-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 14px; padding-top: 8px; border-top: 1px solid ${neutralSurfaceAlt}; }
             .ad-rating { font-weight: 600; color: #d97706; }
-            .ad-price { font-weight: 700; color: #0f172a; font-size: 1rem; }
-            .ad-price small { font-weight: 400; font-size: 0.75rem; color: #64748b; }
+            .ad-price { font-weight: 700; color: ${neutralDarkText}; font-size: 1rem; }
+            .ad-price small { font-weight: 400; font-size: 0.75rem; color: ${neutralMutedText}; }
             .ad-actions { display: flex; gap: 10px; }
-            .btn-primary { background: #007da5; color: #ffffff; border: none; padding: 9px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
-            .btn-primary:hover { background: #006687; }
-            .btn-secondary { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 9px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; cursor: pointer; }
-            .btn-secondary:hover { background: #e2e8f0; }
-            .ad-disclaimer { margin-top: 10px; font-size: 0.7rem; color: #94a3b8; line-height: 1.35; }
+            .btn-primary { background: ${brandPrimary}; color: ${neutralWhite}; border: none; padding: 9px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+            .btn-primary:hover { background: ${brandPrimaryDark}; }
+            .btn-secondary { background: ${neutralSurfaceAlt}; color: ${neutralDarkText}; border: 1px solid ${neutralDivider}; padding: 9px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; cursor: pointer; }
+            .btn-secondary:hover { background: ${neutralBorder}; }
+            .ad-disclaimer { margin-top: 10px; font-size: 0.7rem; color: ${neutralLightText}; line-height: 1.35; }
           </style>
         </head>
         <body>

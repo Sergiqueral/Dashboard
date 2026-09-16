@@ -1,39 +1,99 @@
 /**
- * 02_Styles.js
- * Nivel: Configuración (UI / Presentación)
- * Responsabilidad: Única fuente de verdad estética para los "Design Tokens" (colores corporativos, tipografía, formatos, layouts).
+ * @file 02_Styles.js
+ * @description Nivel: Configuración (UI / Presentación)
+ * Responsabilidad: Única fuente de verdad estética para los "Design Tokens" (colores corporativos,
+ * tipografía, formatos de datos, layouts y estilos de componentes).
  * Color corporativo SERVEIX: #007da5
- * Patrón: Namespace (IIFE) para aislamiento del ámbito global.
+ * Patrón: Namespace (IIFE) inmutable con soporte de getters reactivos y compatibilidad V8/globalThis.
+ * @namespace Styles
  */
 
 const Styles = (function () {
+  "use strict";
+
+  /**
+   * Limpia y extrae el símbolo de moneda de un valor de configuración (ej. "EUR (€)" -> "€", "USD ($)" -> "$").
+   * @private
+   * @param {*} raw - Valor en crudo de la moneda.
+   * @return {string} Símbolo limpio (por defecto "€").
+   */
+  function cleanCurrencySymbol_(raw) {
+    if (!raw || typeof raw !== "string") return "€";
+    const trimmed = raw.trim();
+    if (!trimmed) return "€";
+    const match = trimmed.match(/\(([^)]+)\)/);
+    if (match && match[1]) return match[1].trim();
+    return trimmed;
+  }
+
+  // Extraemos el color base de la configuración global si existe (Principio DRY con 00_Config.js)
+  const baseBrandColor =
+    (typeof CONFIG !== "undefined" &&
+      CONFIG.developer &&
+      CONFIG.developer.brandColor) ||
+    "#007da5";
+
+  // ============================================================================
   // 1. PALETA MAESTRA SERVEIX (Design Tokens)
+  // ============================================================================
+
+  /**
+   * @enum {Object} PALETTE
+   * @description Paleta semántica y cromática del sistema.
+   */
   const PALETTE = Object.freeze({
-    // Identidad Corporativa SERVEIX
+    /** @property {Object} brand - Identidad Corporativa SERVEIX dinámicamente enlazada */
     brand: Object.freeze({
-      primary: "#007da5", // Azul Corporativo SERVEIX
+      primary: baseBrandColor, // Enlazado a CONFIG.developer.brandColor
       primaryDark: "#005d7b", // Contraste / hover / encabezados oscuros
       primaryLight: "#e6f2f6", // Fondos suaves / selección / badges
       accent: "#00a3d7", // Cian complementario
     }),
 
-    // Colores y metadatos dinámicos del partner o conector ERP activo (si existe)
+    /**
+     * @function partner
+     * @description Metadatos y colores del partner o conector ERP activo (si existe).
+     * @returns {Object|null}
+     */
     get partner() {
+      const gateway =
+        (typeof globalThis !== "undefined" && globalThis.ProviderGateway) ||
+        (typeof ProviderGateway !== "undefined" ? ProviderGateway : null);
       const active =
-        typeof ProviderGateway !== "undefined" &&
-        typeof ProviderGateway.getActiveProvider === "function"
-          ? ProviderGateway.getActiveProvider()
+        gateway && typeof gateway.getActiveProvider === "function"
+          ? gateway.getActiveProvider()
           : null;
       return active && active.partner ? active.partner : null;
     },
 
-    // Neutrales / Superficies
+    /**
+     * @property {string} activeBrandColor
+     * @description Color de marca adaptativo: prioriza el color corporativo del Partner
+     * (ej. Naranja STEL Order #FD6C00) o hace fallback al Azul SERVEIX (#007da5).
+     */
+    get activeBrandColor() {
+      const p = this.partner;
+      return (p && p.brandColor) || this.brand.primary;
+    },
+
+    /**
+     * @property {string} activeBrandColorDark
+     * @description Variante oscura del color de marca activo para contrastes y bordes.
+     */
+    get activeBrandColorDark() {
+      const p = this.partner;
+      return (
+        (p && (p.secondaryColor || p.brandColor)) || this.brand.primaryDark
+      );
+    },
+
+    /** @property {Object} neutral - Superficies, bordes y textos neutros */
     neutral: Object.freeze({
-      canvas: "#f8fafc", // Fondo general del libro
+      canvas: "#f8fafc", // Fondo general del libro (Slate 50)
       surface: "#ffffff", // Superficie de tarjetas y tablas
-      surfaceAlt: "#f1f5f9", // Filas alternas (zebra) / previsiones
-      border: "#e2e8f0", // Bordes sutiles de tarjetas
-      divider: "#cbd5e1", // Divisores de bloque
+      surfaceAlt: "#f1f5f9", // Filas alternas (zebra) / previsiones (Slate 100)
+      border: "#e2e8f0", // Bordes sutiles de tarjetas (Slate 200)
+      divider: "#cbd5e1", // Divisores de bloque (Slate 300)
       darkText: "#1e293b", // Texto principal (Slate 800)
       mutedText: "#64748b", // Texto secundario (Slate 500)
       lightText: "#94a3b8", // Metadata / notas (Slate 400)
@@ -41,7 +101,7 @@ const Styles = (function () {
       black: "#000000",
     }),
 
-    // Estados / Semáforo Operativo
+    /** @property {Object} status - Semáforo operativo y alertas */
     status: Object.freeze({
       success: Object.freeze({
         bg: "#dcfce7",
@@ -60,22 +120,29 @@ const Styles = (function () {
       }), // Rojo
     }),
 
-    // Paleta para las pestañas de las hojas (Tabs)
+    /** @property {Object} tabs - Colores asociados a las pestañas de las hojas */
     tabs: Object.freeze({
-      config: "#007da5", // SERVEIX Blue
-      dashboard: "#007da5", // SERVEIX Blue
+      config: baseBrandColor, // Color Corporativo SERVEIX
+      dashboard: baseBrandColor, // Color Corporativo SERVEIX
       sales: "#16a34a", // Verde Ingresos
       purchases: "#ea580c", // Naranja Compras
       refunds: "#dc2626", // Rojo Abonos
       expenses: "#d97706", // Ámbar Gastos
       log: "#64748b", // Gris Auditoría
-      banks: "#007da5", // SERVEIX Blue
+      banks: baseBrandColor, // Color Corporativo SERVEIX
       team: "#d97706", // Ámbar Personal
-      inventory: "#007da5", // SERVEIX Blue
+      inventory: baseBrandColor, // Color Corporativo SERVEIX
     }),
   });
 
+  // ============================================================================
   // 2. ESCALA TIPOGRÁFICA Y FUENTES
+  // ============================================================================
+
+  /**
+   * @enum {Object} TYPOGRAPHY
+   * @description Jerarquía y pesos tipográficos estándar.
+   */
   const TYPOGRAPHY = Object.freeze({
     fontFamily: "Inter, Roboto, Arial, sans-serif",
     sizes: Object.freeze({
@@ -93,23 +160,70 @@ const Styles = (function () {
     }),
   });
 
-  // 3. FORMATOS DE DATOS (Centralizados para todo el sistema)
+  // ============================================================================
+  // 3. FORMATOS DE DATOS (Centralizados y Reactivos)
+  // ============================================================================
+
+  /**
+   * @enum {Object} FORMATS
+   * @description Patrones oficiales de formato numérico de Google Sheets.
+   */
   const FORMATS = Object.freeze({
     number: "#,##0.00",
     integer: "#,##0",
-    currency: "#,##0.00 €",
+
+    /**
+     * @property {string} currency
+     * @description Formato dinámico de moneda. Consulta en tiempo real la configuración
+     * de Ajustes o los valores por defecto del sistema (ej. `#,##0.00 "€"`).
+     */
+    get currency() {
+      let symbol = "€";
+      try {
+        const reader =
+          (typeof globalThis !== "undefined" && globalThis.SettingsReader) ||
+          (typeof SettingsReader !== "undefined" ? SettingsReader : null);
+        if (reader && typeof reader.get === "function") {
+          const s = reader.get("currency_symbol", null);
+          if (s && typeof s === "string" && s.trim() !== "") {
+            symbol = cleanCurrencySymbol_(s);
+          }
+        }
+      } catch (_) {}
+
+      if (
+        symbol === "€" &&
+        typeof CONFIG !== "undefined" &&
+        CONFIG.defaults &&
+        CONFIG.defaults.currencySymbol
+      ) {
+        symbol = cleanCurrencySymbol_(CONFIG.defaults.currencySymbol);
+      }
+      return `#,##0.00 "${symbol}"`;
+    },
+
     percentage: "0.00%",
     date: "dd/mm/yyyy",
     dateTime: "dd/mm/yyyy hh:mm",
     monthYear: "mmm-yy",
   });
 
-  // 4. TIEMPOS Y UX
+  // ============================================================================
+  // 4. TIEMPOS Y EXPERIENCIA DE USUARIO (UX)
+  // ============================================================================
+
+  /**
+   * @enum {Object} UX
+   * @description Temporizadores y duraciones estándar de interacción en interfaz.
+   */
   const UX = Object.freeze({
     toastDurationSeconds: 4,
   });
 
-  // 5. TOKENS DE COMPONENTES (Retrocompatibilidad total con el código existente)
+  // ============================================================================
+  // 5. TOKENS DE COMPONENTES
+  // ============================================================================
+
   const TOKENS = Object.freeze({
     canvas: Object.freeze({
       background: PALETTE.neutral.canvas,
@@ -177,7 +291,9 @@ const Styles = (function () {
     // Estilos específicos para componentes del Dashboard
     dashboard: Object.freeze({
       title: Object.freeze({
-        background: PALETTE.brand.primary,
+        get background() {
+          return PALETTE.activeBrandColor;
+        },
         foreground: PALETTE.neutral.white,
         weight: TYPOGRAPHY.weights.bold,
         size: TYPOGRAPHY.sizes.title,
@@ -229,7 +345,7 @@ const Styles = (function () {
           border: PALETTE.neutral.border, // #e2e8f0
         }),
         LIQUIDEZ: Object.freeze({
-          accent: "#007da5", // Azul SERVEIX
+          accent: baseBrandColor, // Color Corporativo SERVEIX
           text: "#005d7b",
           bg: "#eaf4f8", // Azul hielo sutil
           border: "#cbe3ed",
@@ -274,6 +390,7 @@ const Styles = (function () {
 
   /**
    * Resuelve los estilos visuales temáticos correspondientes a una sección del Dashboard.
+   * @function getSectionStyle
    * @param {string} sectionKey - Clave, identificador o título de la sección.
    * @return {Object} Configuración cromática de la sección (accent, text, bg, border).
    */
@@ -323,6 +440,7 @@ const Styles = (function () {
 
   /**
    * Aplica el estilo visual a un rango de celdas basándose en la configuración de Styles.
+   * @function applyHeaderStyle
    * @param {GoogleAppsScript.Spreadsheet.Range} range - El rango de celdas a estilizar.
    * @param {string} [styleKey="default"] - Clave del estilo en headers (ej. "config", "data").
    * @param {string} [overrideBackground] - Color hexadecimal para forzar el fondo (sincronizar con la pestaña).
@@ -343,7 +461,27 @@ const Styles = (function () {
       .setFontWeight(styleDefinition.weight);
   };
 
-  // Exposición pública protegida
+  /**
+   * Genera el patrón de formato numérico de moneda para un símbolo específico.
+   * @function getCurrencyFormat
+   * @param {string} [symbol] - Símbolo de la divisa (ej. "$", "€", "USD").
+   * @return {string} Cadena de formato compatible con Google Sheets (ej. `#,##0.00 "$"`)
+   */
+  const getCurrencyFormat = (symbol) => {
+    const s = cleanCurrencySymbol_(
+      symbol ||
+        (typeof CONFIG !== "undefined" &&
+        CONFIG.defaults &&
+        CONFIG.defaults.currencySymbol
+          ? CONFIG.defaults.currencySymbol
+          : "€"),
+    );
+    return `#,##0.00 "${s}"`;
+  };
+
+  // ============================================================================
+  // 6. EXPOSICIÓN PÚBLICA PROTEGIDA (API de Styles)
+  // ============================================================================
   return Object.freeze({
     // Tokens maestros directos
     theme: PALETTE.brand,
@@ -362,6 +500,7 @@ const Styles = (function () {
     // Funciones utilitarias
     applyHeaderStyle: applyHeaderStyle,
     getSectionStyle: getSectionStyle,
+    getCurrencyFormat: getCurrencyFormat,
   });
 })();
 

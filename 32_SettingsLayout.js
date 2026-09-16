@@ -9,6 +9,26 @@
  */
 
 const SettingsLayout = (function () {
+  const DEF_COLS =
+    (typeof CONFIG !== "undefined" &&
+      CONFIG.defaults &&
+      CONFIG.defaults.dashboardColumns) ||
+    26;
+  const DEF_CURRENCY =
+    typeof CONFIG !== "undefined" && CONFIG.defaults
+      ? `${CONFIG.defaults.currency} (${CONFIG.defaults.currencySymbol})`
+      : "EUR (€)";
+  const DEF_MIN_CASH =
+    (typeof CONFIG !== "undefined" &&
+      CONFIG.defaults &&
+      CONFIG.defaults.minCashBuffer) ||
+    12000;
+  const DEF_MIN_CASH_PROTECTED =
+    (typeof CONFIG !== "undefined" &&
+      CONFIG.defaults &&
+      CONFIG.defaults.minCashProtected) ||
+    2000;
+
   const LAYOUT_ARRAY = [
     // ==========================================================================
     // 1. DATOS DE LA EMPRESA
@@ -218,7 +238,7 @@ const SettingsLayout = (function () {
       type: "number",
       id: "min_cash",
       label: "Colchón de liquidez ideal",
-      defaultValue: 12000,
+      defaultValue: DEF_MIN_CASH,
       format: "currency",
       description:
         "Saldo bancario objetivo para operar con normalidad y estabilidad.",
@@ -227,7 +247,7 @@ const SettingsLayout = (function () {
       type: "number",
       id: "min_cash_protected",
       label: "Límite de caja intocable",
-      defaultValue: 2000,
+      defaultValue: DEF_MIN_CASH_PROTECTED,
       format: "currency",
       description:
         "Saldo de supervivencia que activa semáforo rojo en caso de perforación.",
@@ -469,7 +489,7 @@ const SettingsLayout = (function () {
       type: "number",
       id: "dashboard_columns",
       label: "Columnas del Dashboard",
-      defaultValue: 26,
+      defaultValue: DEF_COLS,
       description:
         "Ancho total del lienzo en columnas (estándar 26 = 24 útiles cols B..Y + márgenes A y Z).",
     }),
@@ -477,7 +497,7 @@ const SettingsLayout = (function () {
       type: "dropdown",
       id: "currency_symbol",
       label: "Moneda principal",
-      defaultValue: "EUR (€)",
+      defaultValue: DEF_CURRENCY,
       options: ["EUR (€)", "USD ($)", "GBP (£)", "MXN ($)"],
       description: "Moneda principal para el formateo de cifras en el panel.",
     }),

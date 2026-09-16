@@ -798,8 +798,17 @@ const UiActions = (function () {
       lines.push(
         `• Tesorería: Colchón ${formatMoney(s.min_cash)} · Intocable ${formatMoney(s.min_cash_protected)} · Nóminas día ${s.payroll_day || 28}`,
       );
+      const defCols =
+        (typeof CONFIG !== "undefined" &&
+          CONFIG.defaults &&
+          CONFIG.defaults.dashboardColumns) ||
+        26;
+      const defCurr =
+        typeof CONFIG !== "undefined" && CONFIG.defaults
+          ? `${CONFIG.defaults.currency} (${CONFIG.defaults.currencySymbol})`
+          : "EUR (€)";
       lines.push(
-        `• Dashboard: ${s.dashboard_columns || 26} columnas · Moneda ${s.currency_symbol || "EUR (€)"}`,
+        `• Dashboard: ${s.dashboard_columns || defCols} columnas · Moneda ${s.currency_symbol || defCurr}`,
       );
     }
 
