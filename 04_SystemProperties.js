@@ -73,18 +73,23 @@ const SystemProperties = (function () {
     },
 
     /**
-     * BORRADO (Plural): Elimina 1 o múltiples propiedades.
-     * @param {string[]} keys Array con los nombres de las propiedades a eliminar.
+     * BORRADO (Plural o Singular): Elimina 1 o múltiples propiedades de forma segura.
+     * Optimización de I/O: solo invoca scriptProps.deleteProperty si la clave existe físicamente en caché.
+     * @param {string|string[]} keys Clave o array con los nombres de las propiedades a eliminar.
      */
     remove: (keys) => {
-      if (!Array.isArray(keys) || keys.length === 0) return;
+      if (!keys) return;
+      const keyList = Array.isArray(keys) ? keys : [keys];
+      if (keyList.length === 0) return;
 
       const cache = getAllSysProperties_();
       const scriptProps = PropertiesService.getScriptProperties();
 
-      keys.forEach((key) => {
-        scriptProps.deleteProperty(key); // Borrado físico
-        delete cache[key]; // Borrado de la caché
+      keyList.forEach((key) => {
+        if (key && Object.prototype.hasOwnProperty.call(cache, key)) {
+          scriptProps.deleteProperty(key); // Borrado físico solo si existe
+          delete cache[key]; // Sincronización de la caché
+        }
       });
     },
   });
@@ -92,6 +97,4 @@ const SystemProperties = (function () {
 
 if (typeof globalThis !== "undefined") {
   globalThis.SystemProperties = SystemProperties;
-  globalThis.getSysProperty = SystemProperties.get;
-  globalThis.setSysProperties = SystemProperties.set;
 }

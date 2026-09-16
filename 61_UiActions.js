@@ -1047,11 +1047,7 @@ const UiActions = (function () {
         }
         ProviderGateway.unlockProvider(moduleId, licenseKey);
       } else {
-        const propSet =
-          typeof SystemProperties !== "undefined"
-            ? SystemProperties.set
-            : setSysProperties;
-        propSet({
+        SystemProperties.set({
           STEL_ORDER_LICENSE_KEY: licenseKey,
           STEL_ORDER_UNLOCKED: "true",
           [CONFIG.storageKeys.activeProvider]: moduleId,
@@ -1093,11 +1089,7 @@ const UiActions = (function () {
     const spreadsheetId = ss.getId();
 
     // Resolver URL del Servidor de Licencias
-    const propGet =
-      typeof SystemProperties !== "undefined"
-        ? SystemProperties.get
-        : getSysProperty;
-    let serverUrl = propGet("SERVEIX_LICENSE_SERVER_URL");
+    let serverUrl = SystemProperties.get("SERVEIX_LICENSE_SERVER_URL");
     if (
       !serverUrl &&
       typeof CONFIG !== "undefined" &&
@@ -1116,11 +1108,7 @@ const UiActions = (function () {
       if (urlResp && urlResp.getSelectedButton() === ui.Button.OK) {
         serverUrl = urlResp.getResponseText().trim();
         if (serverUrl) {
-          const propSet =
-            typeof SystemProperties !== "undefined"
-              ? SystemProperties.set
-              : setSysProperties;
-          propSet({ SERVEIX_LICENSE_SERVER_URL: serverUrl });
+          SystemProperties.set({ SERVEIX_LICENSE_SERVER_URL: serverUrl });
         }
       }
     }
@@ -1339,16 +1327,12 @@ const UiActions = (function () {
   }
 
   function manageLicense() {
-    const propGet =
-      typeof SystemProperties !== "undefined"
-        ? SystemProperties.get
-        : getSysProperty;
-    const currentKey = propGet("STEL_ORDER_LICENSE_KEY");
+    const currentKey = SystemProperties.get("STEL_ORDER_LICENSE_KEY");
     const isUnlocked =
       typeof ProviderGateway !== "undefined" &&
       ProviderGateway.isProviderUnlocked
         ? ProviderGateway.isProviderUnlocked("STEL_ORDER")
-        : propGet("STEL_ORDER_UNLOCKED") === "true";
+        : SystemProperties.get("STEL_ORDER_UNLOCKED") === "true";
 
     if (isUnlocked && currentKey) {
       const isTest =

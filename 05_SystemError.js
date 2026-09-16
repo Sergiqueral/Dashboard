@@ -29,6 +29,10 @@ class SystemError extends Error {
     this.name = "SystemError";
     this.code = code || ErrorCodes.UNKNOWN;
     this.context = context || null;
+
+    if (typeof Error.captureStackTrace === "function") {
+      Error.captureStackTrace(this, this.constructor);
+    }
   }
 }
 

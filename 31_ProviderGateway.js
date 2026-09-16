@@ -124,10 +124,6 @@ const ProviderGateway = (function () {
   function loadDynamicModules_() {
     if (_dynamicModulesLoaded) return;
     try {
-      const propGet =
-        typeof SystemProperties !== "undefined"
-          ? SystemProperties.get
-          : getSysProperty;
       if (
         typeof PropertiesService !== "undefined" &&
         PropertiesService.getScriptProperties
@@ -203,11 +199,7 @@ const ProviderGateway = (function () {
 
     validateProviderAdapter_(adapter);
 
-    const propSet =
-      typeof SystemProperties !== "undefined"
-        ? SystemProperties.set
-        : setSysProperties;
-    propSet({ ["DYNAMIC_MODULE_" + moduleId]: code });
+    SystemProperties.set({ ["DYNAMIC_MODULE_" + moduleId]: code });
     _dynamicModulesLoaded = true;
 
     return adapter;
@@ -291,11 +283,9 @@ const ProviderGateway = (function () {
     discoverAdapters_();
     loadDynamicModules_();
 
-    const propGet =
-      typeof SystemProperties !== "undefined"
-        ? SystemProperties.get
-        : getSysProperty;
-    const configuredId = propGet(CONFIG.storageKeys.activeProvider);
+    const configuredId = SystemProperties.get(
+      CONFIG.storageKeys.activeProvider,
+    );
 
     if (configuredId && _registry[configuredId]) {
       return _registry[configuredId];
@@ -320,12 +310,9 @@ const ProviderGateway = (function () {
   function getProvider() {
     const active = getActiveProvider();
     if (!active) {
-      const propGet =
-        typeof SystemProperties !== "undefined"
-          ? SystemProperties.get
-          : getSysProperty;
       const configuredId =
-        propGet(CONFIG.storageKeys.activeProvider) || DEFAULT_PROVIDER_ID;
+        SystemProperties.get(CONFIG.storageKeys.activeProvider) ||
+        DEFAULT_PROVIDER_ID;
       const prov = resolveAdapter(configuredId);
       if (prov) return prov;
 
@@ -344,14 +331,11 @@ const ProviderGateway = (function () {
    * Obtiene credenciales usando metadatos del adaptador activo.
    */
   function getProviderCredentials(provider, options) {
-    const propGet =
-      typeof SystemProperties !== "undefined"
-        ? SystemProperties.get
-        : getSysProperty;
-
     let apiKey =
-      options && options.forcePrompt ? "" : propGet(provider.apiKeyProperty);
-    let baseUrl = propGet(
+      options && options.forcePrompt
+        ? ""
+        : SystemProperties.get(provider.apiKeyProperty);
+    let baseUrl = SystemProperties.get(
       provider.baseUrlProperty,
       provider.defaultBaseUrl || "",
     );
@@ -417,11 +401,7 @@ const ProviderGateway = (function () {
    * Persiste de forma segura las credenciales introducidas.
    */
   function persistCredentials(provider, credentials) {
-    const propSet =
-      typeof SystemProperties !== "undefined"
-        ? SystemProperties.set
-        : setSysProperties;
-    propSet({
+    SystemProperties.set({
       [provider.apiKeyProperty]: credentials.apiKey,
       [provider.baseUrlProperty]: credentials.baseUrl,
     });
@@ -450,21 +430,17 @@ const ProviderGateway = (function () {
     if (!providerId || providerId === getMockProviderId_()) return true;
     const provider = resolveAdapter(providerId);
 
-    const propGet =
-      typeof SystemProperties !== "undefined"
-        ? SystemProperties.get
-        : getSysProperty;
     const licenseProp = provider
       ? provider.licenseProperty || `${providerId}_LICENSE_KEY`
       : `${providerId}_LICENSE_KEY`;
-    const savedKey = propGet(licenseProp);
+    const savedKey = SystemProperties.get(licenseProp);
 
     if (isTestLicenseKey(savedKey)) return true;
     if (!provider) return false;
 
     const unlockedKey =
       provider.unlockedFlagProperty || `${providerId}_UNLOCKED`;
-    return propGet(unlockedKey) === "true";
+    return SystemProperties.get(unlockedKey) === "true";
   }
 
   /**
@@ -472,10 +448,6 @@ const ProviderGateway = (function () {
    */
   function unlockProvider(providerId, licenseKey) {
     const provider = resolveAdapter(providerId);
-    const propSet =
-      typeof SystemProperties !== "undefined"
-        ? SystemProperties.set
-        : setSysProperties;
 
     const licenseProp = provider
       ? provider.licenseProperty
@@ -484,7 +456,7 @@ const ProviderGateway = (function () {
       ? provider.unlockedFlagProperty
       : `${providerId}_UNLOCKED`;
 
-    propSet({
+    SystemProperties.set({
       [licenseProp]: licenseKey,
       [unlockedProp]: "true",
       [CONFIG.storageKeys.activeProvider]: providerId,
@@ -509,16 +481,15 @@ const ProviderGateway = (function () {
   function getActiveCredentialsState(provider) {
     if (!provider)
       return { configured: false, maskedKey: "(Sin proveedor)", apiKey: "" };
-    const propGet =
-      typeof SystemProperties !== "undefined"
-        ? SystemProperties.get
-        : getSysProperty;
-    const apiKey = propGet(provider.apiKeyProperty) || "";
+    const apiKey = SystemProperties.get(provider.apiKeyProperty) || "";
     return {
       configured: Boolean(apiKey && apiKey.trim() !== ""),
       apiKey,
       maskedKey: maskApiKey(apiKey),
-      baseUrl: propGet(provider.baseUrlProperty, provider.defaultBaseUrl || ""),
+      baseUrl: SystemProperties.get(
+        provider.baseUrlProperty,
+        provider.defaultBaseUrl || "",
+      ),
     };
   }
 
