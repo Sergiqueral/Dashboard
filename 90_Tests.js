@@ -1069,6 +1069,19 @@ const DevTests = (function () {
         "recurring_income preserva frozenColumns: 2 sin duplicación de claves.",
       );
     }
+
+    if (typeof Http !== "undefined") {
+      assertEqual(
+        typeof Http.fetchJson,
+        "function",
+        "Http exporta fetchJson como función pública.",
+      );
+      assertEqual(
+        typeof Http.fetchJsonBatch,
+        "function",
+        "Http exporta fetchJsonBatch como función pública.",
+      );
+    }
   }
 
   // ==========================================================================

@@ -8,14 +8,37 @@
 const Http = (function () {
   /**
    * PRIVADA: Extrae y valida el JSON de forma segura.
+   * Maneja respuestas 204/205 No Content o cuerpos vacíos devolviendo null.
    */
   function parseJsonResponse_(response) {
+    const status =
+      response && typeof response.getResponseCode === "function"
+        ? response.getResponseCode()
+        : null;
+    const content =
+      response && typeof response.getContentText === "function"
+        ? response.getContentText()
+        : "";
+
+    if (
+      status === 204 ||
+      status === 205 ||
+      (content != null && content.trim() === "")
+    ) {
+      return null;
+    }
+
     try {
-      return JSON.parse(response.getContentText());
+      return JSON.parse(content);
     } catch (error) {
       throw new SystemError(
         "La respuesta HTTP no contiene JSON válido.",
         ErrorCodes.VALIDATION,
+        {
+          status,
+          contentPreview:
+            typeof content === "string" ? content.slice(0, 100) : "",
+        },
       );
     }
   }
@@ -214,3 +237,8 @@ const Http = (function () {
     },
   });
 })();
+
+// Doble exportación: ámbito global de GAS y compatibilidad con V8 / pruebas unitarias
+if (typeof globalThis !== "undefined") {
+  globalThis.Http = Http;
+}
