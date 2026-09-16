@@ -1051,6 +1051,24 @@ const DevTests = (function () {
         "El widget anual ocupa las 30 columnas útiles del dashboard predeterminado.",
       );
     }
+
+    if (typeof SystemDefinitions !== "undefined") {
+      assertEqual(
+        SystemDefinitions.validate(),
+        true,
+        "SystemDefinitions valida la consistencia del catálogo, perfiles y anchos de columna.",
+      );
+      assertEqual(
+        SystemDefinitions.profiles.fixed_expenses.frozenColumns,
+        2,
+        "fixed_expenses preserva frozenColumns: 2 sin duplicación de claves.",
+      );
+      assertEqual(
+        SystemDefinitions.profiles.recurring_income.frozenColumns,
+        2,
+        "recurring_income preserva frozenColumns: 2 sin duplicación de claves.",
+      );
+    }
   }
 
   // ==========================================================================

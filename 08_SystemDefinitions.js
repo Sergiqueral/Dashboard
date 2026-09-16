@@ -390,6 +390,7 @@ const SystemDefinitions = (function () {
       formats: [],
       rows: 50,
       columns: SYSTEM_HEADER_SCHEMAS.fixed_expenses.length,
+      frozenColumns: 2,
     }),
     recurring_income: Object.freeze({
       headers: SYSTEM_HEADER_SCHEMAS.recurring_income,
@@ -398,6 +399,7 @@ const SystemDefinitions = (function () {
       formats: [],
       rows: 50,
       columns: SYSTEM_HEADER_SCHEMAS.recurring_income.length,
+      frozenColumns: 2,
     }),
     banks: Object.freeze({
       headers: SYSTEM_HEADER_SCHEMAS.banks,
@@ -456,24 +458,6 @@ const SystemDefinitions = (function () {
       rows: 10,
       columns: SYSTEM_HEADER_SCHEMAS.log.length,
     }),
-    fixed_expenses: Object.freeze({
-      headers: SYSTEM_HEADER_SCHEMAS.fixed_expenses,
-      format: "data",
-      gridlines: true,
-      formats: [],
-      rows: 50,
-      columns: SYSTEM_HEADER_SCHEMAS.fixed_expenses.length,
-      frozenColumns: 2,
-    }), // <-- AÑADIDO: frozenColumns: 2
-    recurring_income: Object.freeze({
-      headers: SYSTEM_HEADER_SCHEMAS.recurring_income,
-      format: "data",
-      gridlines: true,
-      formats: [],
-      rows: 50,
-      columns: SYSTEM_HEADER_SCHEMAS.recurring_income.length,
-      frozenColumns: 2,
-    }), // <-- AÑADIDO: frozenColumns: 2
   });
 
   // Obtenemos el catálogo base del módulo SystemCatalog
@@ -529,6 +513,20 @@ const SystemDefinitions = (function () {
       )
     )
       throw new Error("Cada hoja del sistema debe declarar cabeceras válidas.");
+
+    // Verificación de integridad entre esquemas de cabeceras y anchos de columna declarados
+    for (const [profile, widthsMap] of Object.entries(SYSTEM_COLUMN_WIDTHS)) {
+      const schemaHeaders = SYSTEM_HEADER_SCHEMAS[profile];
+      if (schemaHeaders && Array.isArray(schemaHeaders)) {
+        for (const headerKey of Object.keys(widthsMap)) {
+          if (!schemaHeaders.includes(headerKey)) {
+            throw new Error(
+              `Cabecera huérfana en SYSTEM_COLUMN_WIDTHS[${profile}]: "${headerKey}" no existe en SYSTEM_HEADER_SCHEMAS[${profile}].`,
+            );
+          }
+        }
+      }
+    }
     return true;
   }
 
