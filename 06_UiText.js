@@ -169,6 +169,8 @@ const UiText = (function () {
       uninstallTitle: "🛑 BORRAR TODO: ACCIÓN IRREVERSIBLE",
       uninstallPrompt:
         "Vas a eliminar el Dashboard completo. Esta acción no se puede deshacer.\n\n💥 Qué se destruye: Hojas del sistema, configuraciones, formatos y datos vinculados.\n🛡️ Qué se conserva: Únicamente las hojas y pestañas que hayas creado tú manualmente.\n\nSi entiendes las consecuencias, escribe exactamente: BORRAR TODO",
+      uninstallSecurityPrompt:
+        "Para desinstalar el sistema necesitas privilegios de Administrador.\nPor favor, introduce tu contraseña.",
       uninstallKeepLicenseTitle: "🔑 Conservar Licencia Comercial",
       uninstallKeepLicensePrompt:
         "Se ha detectado una licencia comercial de conector activa en este documento.\n\n¿Deseas CONSERVAR tu licencia para futuras instalaciones en este archivo?\n\n• Pulsa [SÍ] para conservarla (Recomendado). Si vuelves a instalar el Dashboard, tus conectores seguirán desbloqueados.\n• Pulsa [NO] para borrarla por completo junto con el resto del sistema.",

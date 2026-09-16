@@ -11,7 +11,7 @@ const Security = (function () {
    * Configuración general de seguridad (nombres de propiedades y valores por defecto).
    */
   const SETTINGS = Object.freeze({
-    superadminPasswordProperty: "SUPERADMIN_PASSWORD"
+    superadminPasswordProperty: "SUPERADMIN_PASSWORD",
   });
 
   /**
@@ -21,29 +21,72 @@ const Security = (function () {
    */
   const POLICIES = Object.freeze({
     RESET_DATA: Object.freeze({
-      label: "Limpiar datos",
-      destructive: true
+      get label() {
+        return (
+          (typeof UiText !== "undefined" && UiText.menu && UiText.menu.reset) ||
+          "Limpiar datos"
+        );
+      },
+      destructive: true,
     }),
     RESET_FORMATS: Object.freeze({
-      label: "Restablecer formato",
-      destructive: false
+      get label() {
+        return (
+          (typeof UiText !== "undefined" &&
+            UiText.menu &&
+            UiText.menu.resetFormats) ||
+          "Restablecer formato"
+        );
+      },
+      destructive: false,
     }),
     INSTALL: Object.freeze({
-      label: "🚀 Instalar dashboard",
-      destructive: true
+      get label() {
+        return (
+          (typeof UiText !== "undefined" &&
+            UiText.menu &&
+            UiText.menu.install) ||
+          "🚀 Instalar dashboard"
+        );
+      },
+      destructive: true,
     }),
     REPAIR: Object.freeze({
-      label: "Reparar hojas",
-      destructive: false
+      get label() {
+        return (
+          (typeof UiText !== "undefined" &&
+            UiText.menu &&
+            UiText.menu.repair) ||
+          "Reparar hojas"
+        );
+      },
+      destructive: false,
     }),
     RECONFIGURE: Object.freeze({
-      label: "Conectar / cambiar proveedor",
-      destructive: false
+      get label() {
+        return (
+          (typeof UiText !== "undefined" &&
+            UiText.menu &&
+            UiText.menu.reconfigure) ||
+          "Conectar / cambiar proveedor"
+        );
+      },
+      destructive: false,
     }),
     UNINSTALL: Object.freeze({
-      label: "Para desinstalar el sistema necesitas privilegios de Administrador. \nPor favor, introduce tu contraseña.",
-      destructive: true
-    })
+      get label() {
+        return (
+          (typeof UiText !== "undefined" &&
+            UiText.dialogs &&
+            UiText.dialogs.uninstallSecurityPrompt) ||
+          (typeof UiText !== "undefined" &&
+            UiText.menu &&
+            UiText.menu.uninstall) ||
+          "Para desinstalar el sistema necesitas privilegios de Administrador. \nPor favor, introduce tu contraseña."
+        );
+      },
+      destructive: true,
+    }),
   });
 
   // Exponemos la API protegida del módulo de seguridad
@@ -56,6 +99,10 @@ const Security = (function () {
      * @param {string} actionKey - El identificador de la acción protegida
      * @return {Object|undefined} La política de seguridad o undefined
      */
-    getAction: (actionKey) => POLICIES[actionKey]
+    getAction: (actionKey) => POLICIES[actionKey],
   });
 })();
+
+if (typeof globalThis !== "undefined") {
+  globalThis.Security = Security;
+}
