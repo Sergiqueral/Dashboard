@@ -3,19 +3,30 @@
  * @description Nivel: Configuración del Sistema e Infraestructura (Capa Base).
  * Responsabilidad: Parámetros constantes, límites de ejecución, convenciones de nomenclatura,
  * identidad de plataforma, resiliencia HTTP y puente dinámico al catálogo del sistema.
- * @version 2.3.0
+ * @version 2.3.2
  */
 
 /**
  * @namespace CONFIG
- * @description Patrón: Namespace inmutable (IIFE) con soporte de memoización y doble exportación.
+ * @description Patrón: Namespace inmutable (IIFE) con soporte de memoización y compatibilidad V8/globalThis.
  */
 const CONFIG = (function () {
   /**
    * @private
-   * @type {Object|null} Caché privada para optimización de memoria RAM y CPU.
+   * Cachés privadas para optimización de memoria RAM y ciclos de CPU.
    */
   let _cachedSheets = null;
+  let _cachedPartner = undefined; // 'undefined' permite cachear 'null' como respuesta válida
+
+  /**
+   * @private
+   * Límites técnicos estrictos de la plataforma Google Workspace.
+   */
+  const _quotas = Object.freeze({
+    scriptExecutionMaxMs: 300000, // 5 minutos (límite nativo de Google Apps Script)
+    batchChunkSize: 500,
+    cacheTtlSeconds: 1500,
+  });
 
   return Object.freeze({
     // ==========================================================================
@@ -23,16 +34,32 @@ const CONFIG = (function () {
     // ==========================================================================
 
     /** @property {string} version - Versión actual del núcleo del sistema. */
-    version: "2.3.0",
+    version: "2.3.2",
 
-    /** @property {string} activeProviderProperty - Clave de almacenamiento para el proveedor ERP activo. */
-    activeProviderProperty: "ACTIVE_PROVIDER",
+    /** @property {string} environment - Entorno de ejecución ("DEV" o "PROD"). */
+    environment: "PROD",
 
-    /** @property {string} installationModeProperty - Clave para registrar el modo de despliegue ("CLEAN", "PROVIDER:<id>", etc.). */
-    installationModeProperty: "INSTALLATION_MODE",
+    /** @property {boolean} debugMode - Bandera para auditoría en Storage y Gateway. */
+    debugMode: false,
 
     /**
-     * @property {Object} developer - Información inmutable de autoría y contacto del desarrollador.
+     * @property {Object} storageKeys - Claves normalizadas para PropertiesService y Caché.
+     */
+    storageKeys: Object.freeze({
+      activeProvider: "ACTIVE_PROVIDER",
+      installationMode: "INSTALLATION_MODE",
+    }),
+
+    // Getters de retrocompatibilidad para llamadas heredadas
+    get activeProviderProperty() {
+      return this.storageKeys.activeProvider;
+    },
+    get installationModeProperty() {
+      return this.storageKeys.installationMode;
+    },
+
+    /**
+     * @property {Object} developer - Información inmutable de autoría y contacto.
      */
     developer: Object.freeze({
       name: "Sergio Queral Tolos",
@@ -47,92 +74,66 @@ const CONFIG = (function () {
 
     /**
      * @function partner
-     * @description Identidad del Partner / ERP activo. En la versión limpia devuelve null.
-     * Si existe un conector externo, extrae sus datos dinámicamente desde su manifiesto.
-     * @returns {Object|null} Objeto con los metadatos del partner o null si no hay proveedor.
+     * @description Identidad del Partner / ERP activo. Utiliza memoización.
+     * En modo limpio cachea 'null'; con proveedor activo cachea sus metadatos.
+     * @returns {Object|null}
      */
     get partner() {
+      if (_cachedPartner !== undefined) {
+        return _cachedPartner;
+      }
+
+      _cachedPartner = null;
       if (
         typeof ProviderGateway !== "undefined" &&
         ProviderGateway.getActiveProvider
       ) {
         const prov = ProviderGateway.getActiveProvider();
         if (prov) {
-          if (prov.partner) return prov.partner;
-          if (
-            typeof prov.getManifest === "function" &&
-            prov.getManifest().partner
-          ) {
-            return prov.getManifest().partner;
-          }
+          _cachedPartner =
+            prov.partner ||
+            (typeof prov.getManifest === "function"
+              ? prov.getManifest().partner
+              : null);
         }
       }
-      return null;
+      return _cachedPartner;
     },
-
-    /** @property {string} environment - Entorno de ejecución ("DEV" o "PROD"). */
-    environment: "PROD",
-
-    /** @property {boolean} debugMode - Bandera para inyectar trazas masivas de auditoría en Storage y Gateway. */
-    debugMode: false,
 
     // ==========================================================================
     // 2. RED Y RESILIENCIA (HTTP & Apps Script Quotas)
     // ==========================================================================
 
-    /** @property {number} defaultPageSize - Registros por llamada API (Balance RAM vs Peticiones). */
     defaultPageSize: 100,
-
-    /** @property {number} defaultMaxPages - Salvaguarda contra bucles infinitos por sincronización. */
     defaultMaxPages: 100,
-
-    /** @property {number} httpAttempts - Reintentos máximos ante caídas del servidor ERP. */
     httpAttempts: 3,
-
-    /** @property {number} retryBaseMs - Espera inicial (ms) para el algoritmo de Backoff Exponencial. */
     retryBaseMs: 1000,
-
-    /** @property {number} retryMaxMs - Límite máximo de espera (ms) entre reintentos. */
     retryMaxMs: 10000,
 
-    /** @property {number} executionBudgetMs - Presupuesto de tiempo nativo de Google Apps Script (5 minutos). */
-    executionBudgetMs: 300000,
-
     /**
-     * @property {Object} quotas - Límites técnicos estrictos de la plataforma Google Workspace.
+     * Getter de retrocompatibilidad: apunta a la única fuente de verdad (_quotas).
      */
-    quotas: Object.freeze({
-      scriptExecutionMaxMs: 300000,
-      batchChunkSize: 500,
-      cacheTtlSeconds: 1500,
-    }),
+    get executionBudgetMs() {
+      return _quotas.scriptExecutionMaxMs;
+    },
+
+    /** @property {Object} quotas - Límites técnicos de Google Workspace. */
+    quotas: _quotas,
 
     // ==========================================================================
-    // 3. CONVENCIONES DE GOOGLE SHEETS Y PREVENCIÓN DE DEUDA TÉCNICA
+    // 3. CONVENCIONES DE GOOGLE SHEETS
     // ==========================================================================
 
-    /** @property {string} sheetPrefix - Namespace visual para evitar colisiones con hojas del usuario. */
     sheetPrefix: "[Sistema ",
-
-    /** @property {string} protectionSignature - Firma estricta de protección de rangos de la interfaz. */
     protectionSignature: "Hoja gestionada por el sistema",
-
-    /** @property {string} namedRangeNamespace - Prefijo lógico para proteger fórmulas del motor. */
     namedRangeNamespace: "SYS_",
-
-    /** @property {string} isoDateFormat - Formato estándar para normalización internacional de fechas. */
     isoDateFormat: "yyyy-MM-dd",
-
-    /** @property {boolean} trimEmptyCells - Política de rendimiento para fulminar columnas/filas vacías. */
     trimEmptyCells: true,
 
     // ==========================================================================
     // 4. VALORES PREESTABLECIDOS DEL SISTEMA
     // ==========================================================================
 
-    /**
-     * @property {Object} defaults - Parámetros por defecto de interfaz y modelo financiero.
-     */
     defaults: Object.freeze({
       dashboardColumns: 26,
       currency: "EUR",
@@ -144,14 +145,13 @@ const CONFIG = (function () {
     }),
 
     // ==========================================================================
-    // 5. PUENTE AL CATÁLOGO (Lazy Evaluation + Memoization)
+    // 5. PUENTE AL CATÁLOGO Y GESTIÓN DE CACHÉ
     // ==========================================================================
 
     /**
      * @function sheets
-     * @description Puente dinámico hacia el catálogo de hojas (SystemCatalog).
-     * Utiliza memoización para mitigar el coste de procesamiento tras la primera llamada.
-     * @returns {Object|null} Diccionario con el mapa de nombres de las hojas administradas.
+     * @description Puente dinámico memoizado hacia SystemCatalog.
+     * @returns {Object|null}
      */
     get sheets() {
       if (!_cachedSheets) {
@@ -165,15 +165,32 @@ const CONFIG = (function () {
 
     /**
      * @function invalidateSheetsCache
-     * @description Invalida y purga la caché del mapa de nombres de hojas.
-     * @returns {void}
+     * @description Invalida la caché del catálogo de hojas (mantiene retrocompatibilidad).
      */
     invalidateSheetsCache: function () {
       _cachedSheets = null;
     },
+
+    /**
+     * @function invalidatePartnerCache
+     * @description Invalida la caché del proveedor activo si cambia en tiempo de ejecución.
+     */
+    invalidatePartnerCache: function () {
+      _cachedPartner = undefined;
+    },
+
+    /**
+     * @function invalidateCaches
+     * @description Purga todas las cachés en memoria del sistema.
+     */
+    invalidateCaches: function () {
+      _cachedSheets = null;
+      _cachedPartner = undefined;
+    },
   });
 })();
 
+// Doble exportación: ámbito global de GAS y compatibilidad con V8 / pruebas unitarias
 if (typeof globalThis !== "undefined") {
   globalThis.CONFIG = CONFIG;
 }
