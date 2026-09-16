@@ -124,26 +124,31 @@ const Core = (function () {
         (id) => !existingNamedRangeNames.includes(id),
       );
 
-      const expectedConfigRanges = [
-        "CFG_FISCAL_MONTH_START",
-        "CFG_TAX_CORPORATE",
-        "CFG_TAX_IVA_PRORATA",
-        "CFG_TAX_IVA_REGIME",
-        "CFG_PENDING_IVA",
-        "CFG_PENDING_CORPORATE_TAX_BASE",
-        "CFG_PENDING_TAX_DEDUCTIONS",
-        "CFG_AVAILABLE_CREDIT",
-        "CFG_MIN_CASH",
-        "CFG_MIN_CASH_PROTECTED",
-        "CFG_ALERT_IVA_THRESHOLD",
-        "CFG_MARGIN_TARGET",
-        "CFG_MONTHLY_SALES_TARGET",
-        "CFG_STOCK_VALUATION",
-        "CFG_FIXED_ASSETS_VALUE",
-        "CFG_SHORT_TERM_LOANS",
-        "CFG_LONG_TERM_DEBT",
-        "CFG_ANNUAL_DEBT_SERVICE",
+      const configNamespace =
+        (typeof CONFIG !== "undefined" && CONFIG.namedRangeNamespace) || "CFG_";
+      const expectedConfigSettingIds = [
+        "FISCAL_MONTH_START",
+        "TAX_CORPORATE",
+        "TAX_IVA_PRORATA",
+        "TAX_IVA_REGIME",
+        "PENDING_IVA",
+        "PENDING_CORPORATE_TAX_BASE",
+        "PENDING_TAX_DEDUCTIONS",
+        "AVAILABLE_CREDIT",
+        "MIN_CASH",
+        "MIN_CASH_PROTECTED",
+        "ALERT_IVA_THRESHOLD",
+        "MARGIN_TARGET",
+        "MONTHLY_SALES_TARGET",
+        "STOCK_VALUATION",
+        "FIXED_ASSETS_VALUE",
+        "SHORT_TERM_LOANS",
+        "LONG_TERM_DEBT",
+        "ANNUAL_DEBT_SERVICE",
       ];
+      const expectedConfigRanges = expectedConfigSettingIds.map(
+        (id) => `${configNamespace}${id}`,
+      );
       const missingConfigRanges = expectedConfigRanges.filter(
         (name) => !existingNamedRangeNames.includes(name),
       );
@@ -592,9 +597,11 @@ const Core = (function () {
             const rowIndex = SettingsLayout.findIndex(
               (setting) => setting.id === settingId,
             );
-            if (rowIndex === -1) return;
+            const configNamespace =
+              (typeof CONFIG !== "undefined" && CONFIG.namedRangeNamespace) ||
+              "CFG_";
             ss.setNamedRange(
-              `CFG_${settingId.toUpperCase()}`,
+              `${configNamespace}${settingId.toUpperCase()}`,
               configSheet.getRange(rowIndex + 2, 2),
             );
           });

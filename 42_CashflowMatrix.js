@@ -12,6 +12,21 @@ const CashflowMatrix = (function () {
       CONFIG.defaults.syncHistoryMonths) ||
     24;
   const MIN_FORECAST_MONTHS = 12;
+
+  /**
+   * Resuelve el nombre dinámico de una hoja desde CONFIG.sheets (conectado a 01_SheetCatalog.js).
+   * Elimina magic strings cumpliendo con el principio DRY.
+   * @private
+   * @param {string} key - Clave canónica del catálogo (ej. "sales", "fixed_expenses", "cashflow_engine").
+   * @param {string} fallback - Nombre predeterminado de respaldo.
+   * @returns {string}
+   */
+  function getSheetName_(key, fallback) {
+    if (typeof CONFIG !== "undefined" && CONFIG.sheets && CONFIG.sheets[key]) {
+      return CONFIG.sheets[key];
+    }
+    return fallback;
+  }
   const METADATA_HEADERS = Object.freeze([
     "ID Métrica",
     "Grupo",
@@ -214,7 +229,8 @@ const CashflowMatrix = (function () {
   }
 
   function readBankBalances_(ss) {
-    const activeRows = readRows_(ss, "Bancos", 6).filter(
+    const banksSheetName = getSheetName_("banks", "Bancos");
+    const activeRows = readRows_(ss, banksSheetName, 6).filter(
       (row) => row[0] === "SÍ",
     );
     const hasValue = (value) =>
@@ -714,31 +730,40 @@ const CashflowMatrix = (function () {
 
   function buildMetrics_(ss, timeline, today) {
     const months = timeline.months;
-    const salesRows = readRows_(ss, "Ventas", 14);
-    const refundRows = readRows_(ss, "Abonos", 14);
-    const purchaseRows = readRows_(ss, "Compras", 14);
-    const expenseRows = readRows_(ss, "Gastos", 14);
+    const salesRows = readRows_(ss, getSheetName_("sales", "Ventas"), 14);
+    const refundRows = readRows_(ss, getSheetName_("refunds", "Abonos"), 14);
+    const purchaseRows = readRows_(
+      ss,
+      getSheetName_("purchases", "Compras"),
+      14,
+    );
+    const expenseRows = readRows_(ss, getSheetName_("expenses", "Gastos"), 14);
     const sales = accumulateTransactions_(salesRows, timeline, today);
     const refunds = accumulateTransactions_(refundRows, timeline, today);
     const purchases = accumulateTransactions_(purchaseRows, timeline, today);
     const expenses = accumulateTransactions_(expenseRows, timeline, today);
-    const fixedRows = readRows_(ss, "Gastos Fijos", 15, MASTER_COLS.CONCEPTO);
-    const recurringRows = readRows_(
+    const fixedRows = readRows_(
       ss,
-      "Ingresos Recurrentes",
+      getSheetName_("fixed_expenses", "Gastos Fijos"),
       15,
       MASTER_COLS.CONCEPTO,
     );
-    const teamRows = readRows_(ss, "Equipo", 26, 1);
+    const recurringRows = readRows_(
+      ss,
+      getSheetName_("recurring_income", "Ingresos Recurrentes"),
+      15,
+      MASTER_COLS.CONCEPTO,
+    );
+    const teamRows = readRows_(ss, getSheetName_("team", "Equipo"), 26, 1);
     const balanceRows = readRows_(
       ss,
-      "Ajustes de Saldo",
+      getSheetName_("balance_adjustments", "Ajustes de Saldo"),
       8,
       BALANCE_COLS.FECHA,
     );
     const inventoryRows = readRows_(
       ss,
-      "Inventario",
+      getSheetName_("inventory", "Inventario"),
       6,
       INVENTORY_COLS.FECHA_CIERRE,
     );
@@ -1938,8 +1963,12 @@ const CashflowMatrix = (function () {
   }
 
   function build(ss) {
-    const sheet = ss.getSheetByName("Matriz_Cashflow");
-    if (!sheet) throw new Error("No existe la hoja Matriz_Cashflow.");
+    const cashflowSheetName = getSheetName_(
+      "cashflow_engine",
+      "Matriz_Cashflow",
+    );
+    const sheet = ss.getSheetByName(cashflowSheetName);
+    if (!sheet) throw new Error(`No existe la hoja ${cashflowSheetName}.`);
 
     const now = new Date();
     const today = new Date(
@@ -2040,8 +2069,14 @@ const CashflowMatrix = (function () {
   function classifyFlowTypes(ss) {
     const spreadsheet = ss || SpreadsheetApp.getActiveSpreadsheet();
     return {
-      gastos: reclassifySheet_(spreadsheet, "Gastos Fijos"),
-      ingresos: reclassifySheet_(spreadsheet, "Ingresos Recurrentes"),
+      gastos: reclassifySheet_(
+        spreadsheet,
+        getSheetName_("fixed_expenses", "Gastos Fijos"),
+      ),
+      ingresos: reclassifySheet_(
+        spreadsheet,
+        getSheetName_("recurring_income", "Ingresos Recurrentes"),
+      ),
     };
   }
 

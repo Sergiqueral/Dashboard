@@ -722,9 +722,23 @@ const UiActions = (function () {
     const health = Core.getSystemHealth();
     const isOk = health.installed && !health.corrupted;
 
+    const activeCurrencySymbol =
+      (typeof SettingsReader !== "undefined" &&
+        SettingsReader.get("currency_symbol")) ||
+      (typeof CONFIG !== "undefined" &&
+        CONFIG.defaults &&
+        CONFIG.defaults.currencySymbol) ||
+      "€";
+
     const formatMoney = (val) => {
-      if (typeof val !== "number") return String(val || "0 €");
-      return Math.round(val).toLocaleString("es-ES") + " €";
+      if (typeof val !== "number")
+        return String(val || `0 ${activeCurrencySymbol}`);
+      const formattedNum =
+        typeof UiText !== "undefined" &&
+        typeof UiText.formatNumber === "function"
+          ? UiText.formatNumber(Math.round(val))
+          : Math.round(val).toLocaleString("es-ES");
+      return `${formattedNum} ${activeCurrencySymbol}`;
     };
 
     const lines = [

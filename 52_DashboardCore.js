@@ -1517,7 +1517,12 @@ const DashboardCore = (function () {
     const labelWidth = widget.width - totalWidth - colWidth * totalMonths;
 
     let matrizDatos = [];
-    const matrizSheet = ss.getSheetByName("Matriz_Cashflow");
+    const matrizSheetName =
+      (typeof CONFIG !== "undefined" &&
+        CONFIG.sheets &&
+        CONFIG.sheets.cashflow_engine) ||
+      "Matriz_Cashflow";
+    const matrizSheet = ss.getSheetByName(matrizSheetName);
     if (matrizSheet) matrizDatos = matrizSheet.getDataRange().getValues();
     const matrixHeaders = matrizDatos.length > 0 ? matrizDatos[0] : [];
     const currentYear = new Date().getFullYear();

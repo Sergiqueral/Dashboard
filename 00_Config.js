@@ -126,7 +126,7 @@ const CONFIG = (function () {
 
     sheetPrefix: "[Sistema ",
     protectionSignature: "Hoja gestionada por el sistema",
-    namedRangeNamespace: "SYS_",
+    namedRangeNamespace: "CFG_",
     isoDateFormat: "yyyy-MM-dd",
     trimEmptyCells: true,
 
@@ -135,6 +135,7 @@ const CONFIG = (function () {
     // ==========================================================================
 
     defaults: Object.freeze({
+      locale: "es-ES",
       dashboardColumns: 26,
       currency: "EUR",
       currencySymbol: "€",

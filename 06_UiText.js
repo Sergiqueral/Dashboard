@@ -244,35 +244,102 @@ const UiText = (function () {
   });
 
   /**
+   * Resuelve el locale dinámico y normalizado del entorno o configuración.
+   * Prioridad de resolución:
+   * 1. Session.getActiveUserLocale() de Google Apps Script.
+   * 2. SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetLocale().
+   * 3. CONFIG.defaults.locale.
+   * 4. Fallback estándar a "es-ES".
+   *
+   * @returns {string} Código de locale BCP 47 (ej. "es-ES", "es-MX", "en-US").
+   */
+  const resolveLocale = () => {
+    try {
+      if (
+        typeof Session !== "undefined" &&
+        typeof Session.getActiveUserLocale === "function"
+      ) {
+        const userLocale = Session.getActiveUserLocale();
+        if (userLocale) {
+          return String(userLocale).replace(/_/g, "-");
+        }
+      }
+    } catch (e) {}
+
+    try {
+      if (
+        typeof SpreadsheetApp !== "undefined" &&
+        typeof SpreadsheetApp.getActiveSpreadsheet === "function"
+      ) {
+        const ss = SpreadsheetApp.getActiveSpreadsheet();
+        if (ss && typeof ss.getSpreadsheetLocale === "function") {
+          const ssLocale = ss.getSpreadsheetLocale();
+          if (ssLocale) {
+            return String(ssLocale).replace(/_/g, "-");
+          }
+        }
+      }
+    } catch (e) {}
+
+    if (
+      typeof CONFIG !== "undefined" &&
+      CONFIG.defaults &&
+      CONFIG.defaults.locale
+    ) {
+      return String(CONFIG.defaults.locale).replace(/_/g, "-");
+    }
+
+    return "es-ES";
+  };
+
+  /**
+   * Formatea un número según las normas del locale activo.
+   *
+   * @param {number} value - Número a formatear.
+   * @param {Intl.NumberFormatOptions} [options] - Opciones de formateo.
+   * @returns {string}
+   */
+  const formatNumber = (value, options) => {
+    if (typeof value !== "number" || isNaN(value)) return String(value || "");
+    const locale = resolveLocale();
+    return value.toLocaleString(locale, options);
+  };
+
+  /**
    * Motor de plantillas avanzado para interpolar variables dinámicas en los textos.
-   * Aplica formato humano a los números (ej. 15000 -> 15.000) automáticamente.
+   * Aplica formato humano a los números automáticamente según el locale activo.
    *
    * @param {string} template - La cadena de texto original.
    * @param {Object} values - Diccionario de variables.
+   * @param {string} [customLocale] - Código de locale opcional para forzar formateo específico.
    * @return {string} Texto final inyectado.
    */
-  const formatText = (template, values) => {
+  const formatText = (template, values, customLocale) => {
     if (typeof template !== "string") return "";
+
+    const activeLocale = customLocale || resolveLocale();
 
     return Object.keys(values || {}).reduce((text, key) => {
       let value = values[key];
 
-      // Si la variable es un número, le aplicamos formato legible (con separador de miles)
+      // Si la variable es un número, le aplicamos formato legible con el locale activo
       if (typeof value === "number") {
-        value = value.toLocaleString("es-ES");
+        value = value.toLocaleString(activeLocale);
       }
 
       return text.replace(new RegExp(`\\{${key}\\}`, "g"), value);
     }, template);
   };
 
-  // Exponemos el diccionario y la función formateadora en un solo objeto global "UiText"
+  // Exponemos el diccionario y las funciones formateadoras en un solo objeto global "UiText"
   return Object.freeze({
     menu: DICTIONARY.menu,
     dialogs: DICTIONARY.dialogs,
     errors: DICTIONARY.errors,
     toasts: DICTIONARY.toasts,
     format: formatText,
+    formatNumber,
+    resolveLocale,
   });
 })();
 
