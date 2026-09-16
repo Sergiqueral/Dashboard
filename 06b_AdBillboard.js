@@ -393,6 +393,28 @@ const AdBillboard = (function () {
       .btn-secondary { background: ${p.neutralSurfaceAlt}; color: ${p.neutralDarkText}; border: 1px solid ${p.neutralDivider}; padding: 9px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; cursor: pointer; }
       .btn-secondary:hover { background: ${p.neutralBorder}; }
       .ad-disclaimer { margin-top: 10px; font-size: 0.7rem; color: ${p.neutralLightText}; line-height: 1.35; }
+
+      /* Tarjeta de Opciones Directas de Conexión (Manual / Pruebas) */
+      .quick-options-card { background: ${p.neutralSurface}; border: 1.5px solid ${p.brandPrimary}; border-radius: 10px; padding: 16px; margin-bottom: 20px; box-shadow: 0 2px 6px rgba(0, 125, 165, 0.08); }
+      .quick-options-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+      .quick-title { font-size: 0.95rem; font-weight: 700; color: ${p.neutralDarkText}; }
+      .quick-badge { font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 12px; background: ${p.brandPrimaryLight}; color: ${p.brandPrimary}; text-transform: uppercase; }
+      .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 500px) { .quick-grid { grid-template-columns: 1fr; } }
+      .quick-option { background: ${p.neutralCanvas}; border: 1px solid ${p.neutralBorder}; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; }
+      .quick-opt-title { font-size: 0.86rem; font-weight: 600; color: ${p.neutralDarkText}; margin-bottom: 6px; }
+      .quick-opt-desc { font-size: 0.76rem; color: ${p.neutralMutedText}; line-height: 1.35; margin-bottom: 12px; flex: 1; }
+      .quick-btn { width: 100%; font-size: 0.8rem; padding: 8px 12px; border-radius: 6px; text-align: center; box-sizing: border-box; }
+
+      /* Divisor de Sección */
+      .section-divider { display: flex; align-items: center; text-align: center; margin: 22px 0 16px; }
+      .section-divider::before, .section-divider::after { content: ''; flex: 1; border-bottom: 1px solid ${p.neutralDivider}; }
+      .divider-title { padding: 0 12px; font-size: 0.75rem; font-weight: 700; color: ${p.neutralMutedText}; text-transform: uppercase; letter-spacing: 0.5px; }
+
+      /* Overlay de Carga Asíncrona */
+      .loading-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.92); z-index: 9999; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+      .spinner { width: 34px; height: 34px; border: 3px solid ${p.brandPrimaryLight}; border-top-color: ${p.brandPrimary}; border-radius: 50%; animation: spin 0.8s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
     `;
   }
 
@@ -512,6 +534,9 @@ const AdBillboard = (function () {
           : { bg: "#fef3c7", fg: "#b45309" },
     };
 
+    const texts =
+      typeof UiText !== "undefined" && UiText.dialogs ? UiText.dialogs : {};
+
     const contentHtml =
       ads.length > 0
         ? ads.map((ad) => renderAdCard_(ad, p)).join("")
@@ -525,11 +550,92 @@ const AdBillboard = (function () {
           <style>${buildMarketplaceStyles_(p)}</style>
         </head>
         <body>
-          <div class="market-header">
-            <h2>🛒 Conectores ERP y Extensiones Oficiales</h2>
-            <p>Módulos de sincronización en tiempo real desarrollados por SERVEIX</p>
+          <div id="loading-overlay" class="loading-overlay">
+            <div class="spinner"></div>
+            <div id="loading-text" style="margin-top: 14px; font-weight: 600; font-size: 0.9rem; color: ${p.neutralDarkText};">Configurando...</div>
           </div>
+
+          <div class="market-header">
+            <h2>${texts.marketplaceHeaderTitle || "🚀 Conectores ERP y Opciones de Conexión"}</h2>
+            <p>${texts.marketplaceHeaderSubtitle || "Configura tu origen de datos o sincroniza tus facturas y cobros automáticamente"}</p>
+          </div>
+
+          <!-- Opciones directas de conexión (Modo Manual / Pruebas) -->
+          <div class="quick-options-card">
+            <div class="quick-options-header">
+              <h3 class="quick-title">${texts.marketplaceQuickOptionsTitle || "Opciones Directas de Conexión"}</h3>
+              <span class="quick-badge">${texts.marketplaceQuickBadge || "⚡ Inicio Rápido"}</span>
+            </div>
+            <div class="quick-grid">
+              <div class="quick-option">
+                <div>
+                  <div class="quick-opt-title">${texts.marketplaceManualTitle || "📝 Continuar sin proveedor (Datos Manuales)"}</div>
+                  <div class="quick-opt-desc">${texts.marketplaceManualDesc || "Gestiona tus transacciones contables manualmente en las pestañas del libro con total privacidad y sin conexiones externas."}</div>
+                </div>
+                <button class="btn-secondary quick-btn" onclick="continueManual()">${texts.marketplaceManualButton || "📝 Usar Datos Manuales"}</button>
+              </div>
+              <div class="quick-option">
+                <div>
+                  <div class="quick-opt-title">${texts.marketplaceTestTitle || "🧪 Conectar ERP de pruebas"}</div>
+                  <div class="quick-opt-desc">${texts.marketplaceTestDesc || "Simula sincronizaciones automáticas en tiempo real con datos de demostración para evaluar de inmediato el Dashboard."}</div>
+                </div>
+                <button class="btn-primary quick-btn" onclick="connectTestProvider()">${texts.marketplaceTestButton || "🧪 Conectar ERP de pruebas"}</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-divider">
+            <span class="divider-title">${texts.marketplaceCommercialSectionTitle || "🛒 Conectores ERP y Extensiones Oficiales"}</span>
+          </div>
+
           ${contentHtml}
+
+          <script>
+            function setLoading(visible, text) {
+              var el = document.getElementById('loading-overlay');
+              var txt = document.getElementById('loading-text');
+              if (el) el.style.display = visible ? 'flex' : 'none';
+              if (txt && text) txt.innerText = text;
+            }
+
+            function continueManual() {
+              setLoading(true, "Configurando modo manual...");
+              if (typeof google !== "undefined" && google.script && google.script.run) {
+                google.script.run
+                  .withSuccessHandler(function() {
+                    if (google.script.host && google.script.host.close) {
+                      google.script.host.close();
+                    }
+                  })
+                  .withFailureHandler(function(err) {
+                    setLoading(false);
+                    alert("Error: " + (err.message || err));
+                  })
+                  .uiContinueManual();
+              } else {
+                setLoading(false);
+              }
+            }
+
+            function connectTestProvider() {
+              setLoading(true, "Conectando ERP de pruebas...");
+              if (typeof google !== "undefined" && google.script && google.script.run) {
+                google.script.run
+                  .withSuccessHandler(function() {
+                    if (google.script.host && google.script.host.close) {
+                      google.script.host.close();
+                    }
+                  })
+                  .withFailureHandler(function(err) {
+                    setLoading(false);
+                    alert("Error: " + (err.message || err));
+                  })
+                  .uiConnectTestProvider();
+              } else {
+                setLoading(false);
+              }
+            }
+          </script>
         </body>
       </html>
     `;

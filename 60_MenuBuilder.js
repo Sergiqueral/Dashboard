@@ -8,20 +8,22 @@
  */
 
 const MenuBuilder = (function () {
-
   // Resolutor seguro para comprobar el estado de la instalación
-  const isInstalled = () => typeof Core !== "undefined" && Core.isSystemInstalled
-    ? Core.isSystemInstalled()
-    : false;
+  const isInstalled = () =>
+    typeof Core !== "undefined" && Core.isSystemInstalled
+      ? Core.isSystemInstalled()
+      : false;
 
-  const isCorrupted = () => typeof Core !== "undefined" && Core.isSystemCorrupted
-    ? Core.isSystemCorrupted()
-    : false;
+  const isCorrupted = () =>
+    typeof Core !== "undefined" && Core.isSystemCorrupted
+      ? Core.isSystemCorrupted()
+      : false;
 
   // Resolutor seguro para saber si hay un proveedor de datos conectado
-  const hasProvider = () => typeof Core !== "undefined" && Core.hasActiveProvider
-    ? Core.hasActiveProvider()
-    : false;
+  const hasProvider = () =>
+    typeof Core !== "undefined" && Core.hasActiveProvider
+      ? Core.hasActiveProvider()
+      : false;
 
   // Resuelve el proveedor activo sin lanzar excepciones
   const getActiveProvider_ = () => {
@@ -45,13 +47,13 @@ const MenuBuilder = (function () {
       type: "item",
       textKey: "install",
       handler: "uiInstallSystem",
-      condition: () => !isInstalled() && !isCorrupted()
+      condition: () => !isInstalled() && !isCorrupted(),
     }),
     Object.freeze({
       type: "item",
       textKey: "repairInstall",
       handler: "uiRepairSystem",
-      condition: () => !isInstalled() && isCorrupted()
+      condition: () => !isInstalled() && isCorrupted(),
     }),
 
     // ========================================================================
@@ -61,44 +63,49 @@ const MenuBuilder = (function () {
       type: "item",
       textKey: "dashboard",
       handler: "uiRefreshDashboard",
-      condition: () => isInstalled()
-    }),
-    Object.freeze({
-      type: "item",
-      textKey: "connectProvider",
-      handler: "uiReconfigureSystem",
-      // Instalación limpia: sistema activo pero sin ERP conectado
-      condition: () => isInstalled() && !hasProvider()
+      condition: () => isInstalled(),
     }),
     Object.freeze({
       type: "item",
       textKey: "sync",
       getLabel: (textDict) => {
         const prov = getActiveProvider_();
-        if (prov && prov.label && typeof UiText !== "undefined" && UiText.format) {
-          return UiText.format(textDict.syncDynamic || "🔁 Sincronizar {provider}", { provider: prov.label });
+        if (
+          prov &&
+          prov.label &&
+          typeof UiText !== "undefined" &&
+          UiText.format
+        ) {
+          return UiText.format(
+            textDict.syncDynamic || "🔁 Sincronizar {provider}",
+            { provider: prov.label },
+          );
         }
         return textDict.sync || "🔁 Sincronizar datos";
       },
       handler: "uiSyncProvider",
-      condition: () => isInstalled() && hasProvider()
+      condition: () => isInstalled() && hasProvider(),
     }),
     Object.freeze({
       type: "item",
       textKey: "classifyFlowTypes",
       handler: "uiClassifyFlowTypes",
-      condition: () => isInstalled()
+      condition: () => isInstalled(),
     }),
     Object.freeze({
       type: "item",
       textKey: "menuMarketplace",
       handler: "uiShowMarketplace",
-      condition: () => isInstalled() && (typeof AdBillboard !== "undefined" ? AdBillboard.getAvailableOffers().length > 0 : !hasProvider())
+      condition: () =>
+        isInstalled() &&
+        (typeof AdBillboard !== "undefined"
+          ? AdBillboard.getAvailableOffers().length > 0
+          : !hasProvider()),
     }),
     Object.freeze({
       type: "item",
       textKey: "infoModal",
-      handler: "uiShowInfoModal"
+      handler: "uiShowInfoModal",
     }),
 
     // ========================================================================
@@ -112,14 +119,28 @@ const MenuBuilder = (function () {
         Object.freeze({ textKey: "diagnose", handler: "uiDiagnoseSystem" }),
         Object.freeze({ textKey: "repair", handler: "uiRepairSystem" }),
         Object.freeze({ textKey: "resetFormats", handler: "uiResetFormats" }),
-        Object.freeze({ textKey: "configApiKey", handler: "uiConfigureApiKey", condition: () => hasProvider() }),
-        Object.freeze({ textKey: "installExternalModule", handler: "uiInstallExternalModule" }),
-        Object.freeze({ textKey: "reconfigure", handler: "uiReconfigureSystem" }),
-        Object.freeze({ textKey: "reset", handler: "uiResetData", condition: () => hasProvider() }),
+        Object.freeze({
+          textKey: "configApiKey",
+          handler: "uiConfigureApiKey",
+          condition: () => hasProvider(),
+        }),
+        Object.freeze({
+          textKey: "installExternalModule",
+          handler: "uiInstallExternalModule",
+        }),
+        Object.freeze({
+          textKey: "reconfigure",
+          handler: "uiReconfigureSystem",
+        }),
+        Object.freeze({
+          textKey: "reset",
+          handler: "uiResetData",
+          condition: () => hasProvider(),
+        }),
         Object.freeze({ textKey: "migrateData", handler: "uiMigrateData" }),
-        Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem" })
-      ])
-    })
+        Object.freeze({ textKey: "uninstall", handler: "uiUninstallSystem" }),
+      ]),
+    }),
   ]);
 
   /**
@@ -129,12 +150,13 @@ const MenuBuilder = (function () {
   function build() {
     try {
       const ui = SpreadsheetApp.getUi();
-      const textDict = typeof UiText !== "undefined" && UiText.menu ? UiText.menu : {};
+      const textDict =
+        typeof UiText !== "undefined" && UiText.menu ? UiText.menu : {};
 
       const mainLabel = textDict.mainLabel || "📊 Panel financiero";
       const menu = ui.createMenu(mainLabel);
 
-      MENU_CATALOG.forEach(node => {
+      MENU_CATALOG.forEach((node) => {
         // 1. Filtrado a nivel de nodo principal
         if (node.condition && !node.condition()) return;
 
@@ -142,18 +164,23 @@ const MenuBuilder = (function () {
           const subLabel = textDict[node.textKey] || node.textKey;
           const submenu = ui.createMenu(subLabel);
 
-          node.items.forEach(item => {
+          node.items.forEach((item) => {
             // 2. Filtrado a nivel de sub-ítem
             if (item.condition && !item.condition()) return;
-            const itemLabel = typeof item.getLabel === "function" ? item.getLabel(textDict) : (textDict[item.textKey] || item.textKey);
+            const itemLabel =
+              typeof item.getLabel === "function"
+                ? item.getLabel(textDict)
+                : textDict[item.textKey] || item.textKey;
             submenu.addItem(itemLabel, item.handler);
           });
 
           menu.addSubMenu(submenu);
-
         } else if (node.type === "item") {
           // 3. Pintado de ítem individual en la raíz
-          const itemLabel = typeof node.getLabel === "function" ? node.getLabel(textDict) : (textDict[node.textKey] || node.textKey);
+          const itemLabel =
+            typeof node.getLabel === "function"
+              ? node.getLabel(textDict)
+              : textDict[node.textKey] || node.textKey;
           menu.addItem(itemLabel, node.handler);
         }
       });
@@ -161,13 +188,20 @@ const MenuBuilder = (function () {
       menu.addToUi();
     } catch (error) {
       // Entorno sin interfaz interactiva (ej. Trigger ejecutado por el servidor)
-      console.warn("MenuBuilder.build ignorado: Entorno headless detectado.", error.message);
+      console.warn(
+        "MenuBuilder.build ignorado: Entorno headless detectado.",
+        error.message,
+      );
     }
   }
 
   // Revelamos únicamente el constructor del menú
   return Object.freeze({
     build,
-    triggerMenuRebuild: build
+    triggerMenuRebuild: build,
   });
 })();
+
+if (typeof globalThis !== "undefined") {
+  globalThis.MenuBuilder = MenuBuilder;
+}

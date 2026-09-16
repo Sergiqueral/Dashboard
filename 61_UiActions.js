@@ -48,6 +48,25 @@ const UiActions = (function () {
 
   /** Traduce el código de un SystemError a un título de diálogo comprensible. Sin código, usa un título genérico. */
   function describeErrorTitle_(error) {
+    const code = error && error.code;
+    if (
+      typeof UiText !== "undefined" &&
+      UiText.errors &&
+      UiText.errors.titles
+    ) {
+      const titles = UiText.errors.titles;
+      if (typeof ErrorCodes !== "undefined") {
+        if (code === ErrorCodes.AUTH) return titles.auth;
+        if (code === ErrorCodes.RATE_LIMIT) return titles.rateLimit;
+        if (code === ErrorCodes.SERVER) return titles.server;
+        if (code === ErrorCodes.NETWORK) return titles.network;
+        if (code === ErrorCodes.TIMEOUT) return titles.timeout;
+        if (code === ErrorCodes.VALIDATION) return titles.validation;
+        if (code === ErrorCodes.ROLLBACK_FAILED) return titles.rollbackFailed;
+      }
+      return titles.default || "Error de sincronización";
+    }
+
     const titlesByCode = {
       [ErrorCodes.AUTH]: "Acceso denegado",
       [ErrorCodes.RATE_LIMIT]: "Límite de la API alcanzado",
@@ -58,7 +77,7 @@ const UiActions = (function () {
       [ErrorCodes.ROLLBACK_FAILED]:
         "Error crítico: revisa los datos manualmente",
     };
-    return titlesByCode[error && error.code] || "Error de sincronización";
+    return titlesByCode[code] || "Error de sincronización";
   }
 
   /** Muestra un cuadro de diálogo solicitando texto al usuario. */
@@ -297,7 +316,493 @@ const UiActions = (function () {
     return true;
   }
 
-  function installSystem() {
+  // ==========================================================================
+  // ASISTENTES MODALES VISUALES (HTML SERVICE)
+  // ==========================================================================
+
+  /**
+   * Resuelve los colores semánticos para los asistentes modales interactivos.
+   * @private
+   */
+  function resolveModalPalette_() {
+    const palette =
+      typeof Styles !== "undefined" && Styles.palette ? Styles.palette : null;
+    return {
+      brandPrimary:
+        palette && palette.brand ? palette.brand.primary : "#007da5",
+      brandPrimaryDark:
+        palette && palette.brand ? palette.brand.primaryDark : "#005d7b",
+      brandPrimaryLight:
+        palette && palette.brand ? palette.brand.primaryLight : "#e6f2f6",
+      neutralCanvas:
+        palette && palette.neutral ? palette.neutral.canvas : "#f8fafc",
+      neutralSurface:
+        palette && palette.neutral ? palette.neutral.surface : "#ffffff",
+      neutralSurfaceAlt:
+        palette && palette.neutral ? palette.neutral.surfaceAlt : "#f1f5f9",
+      neutralBorder:
+        palette && palette.neutral ? palette.neutral.border : "#e2e8f0",
+      neutralDivider:
+        palette && palette.neutral ? palette.neutral.divider : "#cbd5e1",
+      neutralDarkText:
+        palette && palette.neutral ? palette.neutral.darkText : "#1e293b",
+      neutralMutedText:
+        palette && palette.neutral ? palette.neutral.mutedText : "#64748b",
+      neutralLightText:
+        palette && palette.neutral ? palette.neutral.lightText : "#94a3b8",
+      neutralWhite:
+        palette && palette.neutral ? palette.neutral.white : "#ffffff",
+      statusSuccess:
+        palette && palette.status
+          ? palette.status.success
+          : { bg: "#dcfce7", fg: "#15803d" },
+      statusWarning:
+        palette && palette.status
+          ? palette.status.warning
+          : { bg: "#fef3c7", fg: "#b45309" },
+    };
+  }
+
+  /**
+   * Estilos CSS comunes para los asistentes modales del sistema.
+   * @private
+   */
+  function buildModalBaseStyles_(p) {
+    return `
+      * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      body { background: ${p.neutralCanvas}; color: ${p.neutralDarkText}; padding: 18px 20px; }
+      .modal-header { margin-bottom: 14px; border-bottom: 1px solid ${p.neutralBorder}; padding-bottom: 10px; }
+      .modal-header h2 { font-size: 1.15rem; font-weight: 700; color: ${p.neutralDarkText}; display: flex; align-items: center; gap: 8px; }
+      .modal-header p { font-size: 0.82rem; color: ${p.neutralMutedText}; margin-top: 3px; line-height: 1.35; }
+      .cards-container { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; max-height: 380px; overflow-y: auto; padding-right: 2px; }
+      .opt-card { background: ${p.neutralSurface}; border-radius: 9px; padding: 12px 14px; border: 1px solid ${p.neutralBorder}; box-shadow: 0 1px 2px rgba(0,0,0,0.04); transition: border-color 0.2s, box-shadow 0.2s; }
+      .opt-card:hover { border-color: ${p.brandPrimary}; box-shadow: 0 2px 6px rgba(0,125,165,0.1); }
+      .opt-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+      .opt-card-title { display: flex; align-items: center; gap: 6px; font-size: 0.92rem; font-weight: 700; color: ${p.neutralDarkText}; }
+      .opt-symbol { font-size: 1.2rem; }
+      .badge-status { font-size: 0.68rem; font-weight: 600; padding: 2px 7px; border-radius: 10px; text-transform: uppercase; }
+      .badge-recommended { background: ${p.brandPrimaryLight}; color: ${p.brandPrimaryDark}; }
+      .badge-demo { background: ${p.statusWarning.bg}; color: ${p.statusWarning.fg}; }
+      .badge-marketplace { background: #f3e8ff; color: #7e22ce; }
+      .badge-success { background: ${p.statusSuccess.bg}; color: ${p.statusSuccess.fg}; }
+      .badge-locked { background: #fee2e2; color: #b91c1c; }
+      .opt-card-desc { font-size: 0.8rem; color: ${p.neutralMutedText}; line-height: 1.35; margin-bottom: 10px; }
+      .opt-card-footer { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+      .btn { padding: 7px 14px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 5px; text-decoration: none; transition: background 0.2s, opacity 0.2s; }
+      .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+      .btn-primary { background: ${p.brandPrimary}; color: ${p.neutralWhite}; }
+      .btn-primary:hover:not(:disabled) { background: ${p.brandPrimaryDark}; }
+      .btn-secondary { background: ${p.neutralSurfaceAlt}; color: ${p.neutralDarkText}; border: 1px solid ${p.neutralDivider}; }
+      .btn-secondary:hover:not(:disabled) { background: ${p.neutralBorder}; }
+      .btn-accent { background: #7e22ce; color: ${p.neutralWhite}; }
+      .btn-accent:hover:not(:disabled) { background: #6b21a8; }
+      .password-section { background: ${p.neutralSurface}; border-radius: 7px; padding: 9px 12px; border: 1px dashed ${p.neutralDivider}; margin-bottom: 12px; }
+      .password-label { font-size: 0.76rem; font-weight: 600; color: ${p.neutralDarkText}; display: block; margin-bottom: 3px; }
+      .password-input { width: 100%; padding: 5px 9px; border: 1px solid ${p.neutralBorder}; border-radius: 5px; font-size: 0.8rem; outline: none; }
+      .password-input:focus { border-color: ${p.brandPrimary}; }
+      .password-help { font-size: 0.7rem; color: ${p.neutralLightText}; margin-top: 2px; display: block; }
+      .loading-overlay { display: none; text-align: center; padding: 20px; background: rgba(255,255,255,0.92); border-radius: 10px; position: fixed; inset: 0; align-items: center; justify-content: center; flex-direction: column; gap: 10px; z-index: 100; }
+      .loading-overlay.active { display: flex; }
+      .spinner { width: 28px; height: 28px; border: 3px solid ${p.brandPrimaryLight}; border-top-color: ${p.brandPrimary}; border-radius: 50%; animation: spin 0.8s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .error-banner { display: none; background: #fee2e2; color: #991b1b; padding: 8px 12px; border-radius: 6px; font-size: 0.8rem; margin-bottom: 12px; border: 1px solid #f87171; }
+    `;
+  }
+
+  /**
+   * Genera el contenido HTML para el Asistente Modal de Instalación.
+   * @return {string}
+   */
+  function buildInstallModalHtml_() {
+    const p = resolveModalPalette_();
+
+    const providerOptions =
+      typeof ProviderGateway !== "undefined" &&
+      typeof ProviderGateway.getInstallationOptions === "function"
+        ? ProviderGateway.getInstallationOptions()
+        : [];
+
+    const availableOffers =
+      typeof AdBillboard !== "undefined" &&
+      typeof AdBillboard.getAvailableOffers === "function"
+        ? AdBillboard.getAvailableOffers()
+        : [];
+
+    let providerCardsHtml = "";
+    if (providerOptions.length > 0) {
+      providerCardsHtml = providerOptions
+        .map(function (opt) {
+          const isDemo =
+            opt.mode === "MOCK_ERP" ||
+            opt.mode === "MOCK" ||
+            (opt.label && opt.label.toLowerCase().includes("ejemplo"));
+          const badgeClass = isDemo ? "badge-demo" : "badge-recommended";
+          const badgeLabel = isDemo ? "Pruebas / Demo" : "Conector ERP";
+          const btnClass = isDemo ? "btn-secondary" : "btn-primary";
+          const symbol = isDemo ? "🧪" : "🔌";
+          return `
+            <div class="opt-card">
+              <div class="opt-card-header">
+                <div class="opt-card-title">
+                  <span class="opt-symbol">${symbol}</span>
+                  <span>${opt.label}</span>
+                </div>
+                <span class="badge-status ${badgeClass}">${badgeLabel}</span>
+              </div>
+              <p class="opt-card-desc">${opt.description || ""}</p>
+              <div class="opt-card-footer">
+                <button class="btn ${btnClass}" onclick="install('${opt.mode}')">
+                  ${symbol} Instalar ${opt.label}
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    let marketplaceCardHtml = "";
+    if (availableOffers.length > 0) {
+      const offerNames = availableOffers
+        .map(function (o) {
+          return o.name;
+        })
+        .join(", ");
+      marketplaceCardHtml = `
+        <div class="opt-card" style="border-left: 3px solid #7e22ce;">
+          <div class="opt-card-header">
+            <div class="opt-card-title">
+              <span class="opt-symbol">🚀</span>
+              <span>Conectores ERP y Extensiones Oficiales</span>
+            </div>
+            <span class="badge-status badge-marketplace">Sincronización</span>
+          </div>
+          <p class="opt-card-desc">
+            Sincroniza tus cobros, pagos y facturas en tiempo real con tu software de facturación (${offerNames}) mediante los conectores desarrollados por SERVEIX.
+          </p>
+          <div class="opt-card-footer">
+            <button class="btn btn-accent" onclick="openMarketplace()">
+              🛒 Explorar Catálogo de Conectores
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <base target="_top">
+          <style>${buildModalBaseStyles_(p)}</style>
+        </head>
+        <body>
+          <div class="modal-header">
+            <h2>🚀 ${UiText.dialogs.installModalTitle || "Asistente de Instalación del Dashboard"}</h2>
+            <p>${UiText.dialogs.installModalSubtitle || "Selecciona cómo deseas inicializar tu panel de control financiero:"}</p>
+          </div>
+
+          <div id="errorBanner" class="error-banner"></div>
+
+          <div class="cards-container">
+            <!-- Opción: Instalación Limpia -->
+            <div class="opt-card" style="border-left: 3px solid ${p.brandPrimary};">
+              <div class="opt-card-header">
+                <div class="opt-card-title">
+                  <span class="opt-symbol">🌱</span>
+                  <span>${UiText.dialogs.installModalCleanTitle || "Instalación en Blanco"}</span>
+                </div>
+                <span class="badge-status badge-recommended">${UiText.dialogs.installModalCleanBadge || "Comenzar desde cero"}</span>
+              </div>
+              <p class="opt-card-desc">
+                ${UiText.dialogs.installModalCleanDesc || "Estructura completa de tesorería y finanzas sin datos ficticios ni proveedor. Ideal para introducir tus datos manualmente o conectar tu software más adelante."}
+              </p>
+              <div class="opt-card-footer">
+                <button class="btn btn-primary" onclick="install('CLEAN')">
+                  ${UiText.dialogs.installModalCleanButton || "🌱 Comenzar en Blanco"}
+                </button>
+              </div>
+            </div>
+
+            ${providerCardsHtml}
+            ${marketplaceCardHtml}
+          </div>
+
+          <!-- Sección Contraseña Opcional -->
+          <div class="password-section">
+            <label class="password-label" for="masterPassword">
+              ${UiText.dialogs.installModalPasswordLabel || "🔒 Contraseña Maestra de Seguridad (Opcional):"}
+            </label>
+            <input type="password" id="masterPassword" class="password-input" placeholder="${UiText.dialogs.installModalPasswordPlaceholder || "Déjala en blanco si no deseas contraseña"}" />
+            <span class="password-help">
+              ${UiText.dialogs.installModalPasswordHelp || "Protege acciones críticas como desinstalación, reparación o reseteo de formatos."}
+            </span>
+          </div>
+
+          <!-- Spinner de carga -->
+          <div id="loadingOverlay" class="loading-overlay">
+            <div class="spinner"></div>
+            <div id="loadingText" style="font-size:0.9rem; font-weight:600; color:${p.neutralDarkText};">
+              ${UiText.dialogs.installModalInstalling || "Instalando sistema..."}
+            </div>
+            <small style="color:${p.neutralMutedText};">Por favor espera unos segundos mientras se crea la estructura.</small>
+          </div>
+
+          <script>
+            function install(mode) {
+              var pwdInput = document.getElementById("masterPassword");
+              var pwd = pwdInput ? pwdInput.value : "";
+              setLoading(true, "${UiText.dialogs.installModalInstalling || "Instalando sistema..."}");
+              google.script.run
+                .withSuccessHandler(function(res) {
+                  if (res === true) {
+                    google.script.host.close();
+                  } else {
+                    setLoading(false);
+                  }
+                })
+                .withFailureHandler(function(err) {
+                  setLoading(false);
+                  showError(err.message || String(err));
+                })
+                .uiExecuteInstallation(mode, pwd);
+            }
+
+            function openMarketplace() {
+              google.script.run.uiShowMarketplace();
+              google.script.host.close();
+            }
+
+            function setLoading(active, text) {
+              var ov = document.getElementById("loadingOverlay");
+              if (text) document.getElementById("loadingText").innerText = text;
+              if (active) ov.classList.add("active");
+              else ov.classList.remove("active");
+              var btns = document.querySelectorAll(".btn");
+              btns.forEach(function(b) { b.disabled = active; });
+            }
+
+            function showError(msg) {
+              var b = document.getElementById("errorBanner");
+              if (b) {
+                b.innerText = msg;
+                b.style.display = "block";
+              }
+            }
+          </script>
+        </body>
+      </html>
+    `;
+  }
+
+  /**
+   * Genera el contenido HTML para el Asistente Modal de Selección / Cambio de Proveedor.
+   * @return {string}
+   */
+  function buildProviderModalHtml_() {
+    const p = resolveModalPalette_();
+
+    const providerOptions =
+      typeof ProviderGateway !== "undefined" &&
+      typeof ProviderGateway.getAllAvailableOptions === "function"
+        ? ProviderGateway.getAllAvailableOptions()
+        : [];
+
+    const activeProvider =
+      typeof ProviderGateway !== "undefined" &&
+      typeof ProviderGateway.getActiveProvider === "function"
+        ? ProviderGateway.getActiveProvider()
+        : null;
+    const activeId = activeProvider ? activeProvider.id : "CLEAN";
+
+    const cardsHtml = providerOptions
+      .map(function (opt) {
+        const isActive = opt.id === activeId;
+        const isMock =
+          opt.seedSampleData || opt.id === "MOCK_ERP" || opt.id === "MOCK";
+        const isUnlocked =
+          typeof ProviderGateway !== "undefined" &&
+          typeof ProviderGateway.isProviderUnlocked === "function"
+            ? ProviderGateway.isProviderUnlocked(opt.id)
+            : !opt.requiresLicense;
+
+        let badgeClass = "badge-recommended";
+        let badgeText = "Disponible";
+
+        if (isActive) {
+          badgeClass = "badge-success";
+          badgeText = UiText.dialogs.providerModalActiveBadge || "Activo";
+        } else if (isMock) {
+          badgeClass = "badge-demo";
+          badgeText = "Datos Demo";
+        } else if (opt.requiresLicense && !isUnlocked) {
+          badgeClass = "badge-locked";
+          badgeText =
+            UiText.dialogs.providerModalLockedBadge || "Requiere Licencia";
+        } else if (isUnlocked && !isMock) {
+          badgeClass = "badge-success";
+          badgeText =
+            UiText.dialogs.providerModalLicensedBadge || "Licencia Activa";
+        }
+
+        let actionButton = "";
+        const symbol = isMock ? "🧪" : "🔌";
+
+        if (opt.requiresLicense && !isUnlocked) {
+          actionButton = `
+            <button class="btn btn-primary" onclick="activateLicense('${opt.id}')">
+              🔑 Activar Licencia
+            </button>
+          `;
+        } else {
+          const btnClass = isActive ? "btn-secondary" : "btn-primary";
+          const btnText = isActive
+            ? `✅ ${opt.label} (Ya Activo)`
+            : `${symbol} Conectar ${opt.label}`;
+          actionButton = `
+            <button class="btn ${btnClass}" onclick="reconfigure('${opt.id}')">
+              ${btnText}
+            </button>
+          `;
+        }
+
+        return `
+          <div class="opt-card" style="${isActive ? "border-color: " + p.brandPrimary + "; background: " + p.brandPrimaryLight + "15;" : ""}">
+            <div class="opt-card-header">
+              <div class="opt-card-title">
+                <span class="opt-symbol">${symbol}</span>
+                <span>${opt.label}</span>
+              </div>
+              <span class="badge-status ${badgeClass}">${badgeText}</span>
+            </div>
+            <p class="opt-card-desc">${opt.description || ""}</p>
+            <div class="opt-card-footer">
+              ${actionButton}
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <base target="_top">
+          <style>${buildModalBaseStyles_(p)}</style>
+        </head>
+        <body>
+          <div class="modal-header">
+            <h2>🔌 ${UiText.dialogs.providerModalTitle || "Conectar o Cambiar Proveedor"}</h2>
+            <p>${UiText.dialogs.providerModalSubtitle || "Selecciona el origen de transacciones para tu Dashboard financiero:"}</p>
+          </div>
+
+          <div id="errorBanner" class="error-banner"></div>
+
+          <div class="cards-container">
+            <!-- Opción: Sistema Vacío (Desconectar) -->
+            <div class="opt-card">
+              <div class="opt-card-header">
+                <div class="opt-card-title">
+                  <span class="opt-symbol">🌱</span>
+                  <span>${UiText.dialogs.providerModalCleanTitle || "Sistema Vacío (Sin Conector)"}</span>
+                </div>
+                <span class="badge-status ${activeId === "CLEAN" ? "badge-success" : "badge-recommended"}">
+                  ${activeId === "CLEAN" ? "Activo" : "Manual"}
+                </span>
+              </div>
+              <p class="opt-card-desc">
+                ${UiText.dialogs.providerModalCleanDesc || "Desconecta el proveedor activo y gestiona tus transacciones manualmente sin sincronización externa."}
+              </p>
+              <div class="opt-card-footer">
+                <button class="btn btn-secondary" onclick="reconfigure('CLEAN')">
+                  ${UiText.dialogs.providerModalCleanButton || "🌱 Desconectar Proveedor"}
+                </button>
+              </div>
+            </div>
+
+            ${cardsHtml}
+
+            <!-- Tarjeta Marketplace -->
+            <div class="opt-card" style="border-left: 3px solid #7e22ce;">
+              <div class="opt-card-header">
+                <div class="opt-card-title">
+                  <span class="opt-symbol">🚀</span>
+                  <span>Catálogo de Conectores ERP y Extensiones</span>
+                </div>
+                <span class="badge-status badge-marketplace">SERVEIX</span>
+              </div>
+              <p class="opt-card-desc">
+                Explora los conectores disponibles en SERVEIX para integrar automáticamente tu software de facturación.
+              </p>
+              <div class="opt-card-footer">
+                <button class="btn btn-accent" onclick="openMarketplace()">
+                  🛒 Explorar Catálogo
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Spinner de carga -->
+          <div id="loadingOverlay" class="loading-overlay">
+            <div class="spinner"></div>
+            <div id="loadingText" style="font-size:0.9rem; font-weight:600; color:${p.neutralDarkText};">
+              ${UiText.dialogs.providerModalConfiguring || "Configurando proveedor..."}
+            </div>
+            <small style="color:${p.neutralMutedText};">Por favor espera unos segundos.</small>
+          </div>
+
+          <script>
+            function reconfigure(providerId) {
+              setLoading(true, "${UiText.dialogs.providerModalConfiguring || "Configurando proveedor..."}");
+              google.script.run
+                .withSuccessHandler(function(res) {
+                  google.script.host.close();
+                })
+                .withFailureHandler(function(err) {
+                  setLoading(false);
+                  showError(err.message || String(err));
+                })
+                .uiExecuteReconfigure(providerId);
+            }
+
+            function activateLicense(providerId) {
+              google.script.run.uiInstallExternalModule(undefined, providerId);
+              google.script.host.close();
+            }
+
+            function openMarketplace() {
+              google.script.run.uiShowMarketplace();
+              google.script.host.close();
+            }
+
+            function setLoading(active, text) {
+              var ov = document.getElementById("loadingOverlay");
+              if (text) document.getElementById("loadingText").innerText = text;
+              if (active) ov.classList.add("active");
+              else ov.classList.remove("active");
+              var btns = document.querySelectorAll(".btn");
+              btns.forEach(function(b) { b.disabled = active; });
+            }
+
+            function showError(msg) {
+              var b = document.getElementById("errorBanner");
+              if (b) {
+                b.innerText = msg;
+                b.style.display = "block";
+              }
+            }
+          </script>
+        </body>
+      </html>
+    `;
+  }
+
+  /**
+   * Abre la ventana modal interactiva del Asistente de Instalación del Dashboard.
+   * @return {boolean}
+   */
+  function showInstallModal() {
     if (Core.isSystemInstalled()) {
       triggerMenuRebuild();
       showInfo(
@@ -307,6 +812,138 @@ const UiActions = (function () {
       return false;
     }
 
+    const ui = getSafeUi();
+    if (!ui) return false;
+
+    if (
+      typeof HtmlService === "undefined" ||
+      typeof HtmlService.createHtmlOutput !== "function"
+    ) {
+      return installSystem();
+    }
+
+    const htmlOutput = HtmlService.createHtmlOutput(buildInstallModalHtml_())
+      .setWidth(580)
+      .setHeight(620)
+      .setTitle(
+        UiText.dialogs.installModalTitle || "🚀 Asistente de Instalación",
+      );
+
+    ui.showModalDialog(
+      htmlOutput,
+      UiText.dialogs.installModalTitle || "🚀 Asistente de Instalación",
+    );
+    return true;
+  }
+
+  /**
+   * Abre la ventana modal interactiva para seleccionar o cambiar de proveedor ERP.
+   * @return {boolean}
+   */
+  function showProviderModal() {
+    const ui = getSafeUi();
+    if (!ui) return false;
+
+    if (
+      typeof HtmlService === "undefined" ||
+      typeof HtmlService.createHtmlOutput !== "function"
+    ) {
+      return reconfigureSystem();
+    }
+
+    const htmlOutput = HtmlService.createHtmlOutput(buildProviderModalHtml_())
+      .setWidth(580)
+      .setHeight(600)
+      .setTitle(UiText.dialogs.providerModalTitle || "🔌 Conectar Proveedor");
+
+    ui.showModalDialog(
+      htmlOutput,
+      UiText.dialogs.providerModalTitle || "🔌 Conectar Proveedor",
+    );
+    return true;
+  }
+
+  /**
+   * Rutina técnica de ejecución de instalación.
+   * @private
+   */
+  function executeInstallation_(installMode, password) {
+    if (Core.isSystemInstalled()) {
+      triggerMenuRebuild();
+      showInfo(
+        UiText.dialogs.alreadyInstalledTitle,
+        UiText.dialogs.alreadyInstalledMessage,
+      );
+      return false;
+    }
+
+    const trimmedPassword =
+      password && typeof password === "string" ? password.trim() : "";
+    if (trimmedPassword) {
+      SystemProperties.set({
+        [Security.settings.superadminPasswordProperty]: trimmedPassword,
+      });
+    }
+
+    try {
+      const isDone = Installation.performInstallation("INSTALL", installMode);
+      if (!isDone) {
+        if (trimmedPassword) {
+          SystemProperties.remove([
+            Security.settings.superadminPasswordProperty,
+          ]);
+        }
+        return false;
+      }
+      triggerMenuRebuild();
+      if (typeof showToast === "function") {
+        showToast(
+          UiText.dialogs.installCleanDoneTitle || "Instalación completada",
+          "SERVEIX",
+          5,
+        );
+      }
+      return true;
+    } catch (error) {
+      if (trimmedPassword) {
+        SystemProperties.remove([Security.settings.superadminPasswordProperty]);
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Orquestador de instalación del sistema.
+   * Soporta invocación directa (explicitMode), modal HTML interactivo o fallback CLI.
+   *
+   * @param {string} [explicitMode] Modo de instalación opcional.
+   * @param {string} [password] Contraseña maestra opcional.
+   * @return {boolean}
+   */
+  function installSystem(explicitMode, password) {
+    if (Core.isSystemInstalled()) {
+      triggerMenuRebuild();
+      showInfo(
+        UiText.dialogs.alreadyInstalledTitle,
+        UiText.dialogs.alreadyInstalledMessage,
+      );
+      return false;
+    }
+
+    // 1. Invocación con modo explícito (ej. desde el modal HTML interactivo o tests)
+    if (explicitMode) {
+      return executeInstallation_(explicitMode, password);
+    }
+
+    // 2. Si HtmlService está disponible en el entorno interactivo de Google Apps Script, abrir modal visual
+    if (
+      typeof HtmlService !== "undefined" &&
+      typeof HtmlService.createHtmlOutput === "function"
+    ) {
+      return showInstallModal();
+    }
+
+    // 3. Fallback retrocompatible para entornos sin HtmlService (CLI / tests)
     const ui = getSafeUi();
     if (!ui) return false;
 
@@ -339,24 +976,7 @@ const UiActions = (function () {
       }
     }
 
-    if (newPassword) {
-      SystemProperties.set({
-        [Security.settings.superadminPasswordProperty]: newPassword,
-      });
-    }
-
-    try {
-      const isDone = Installation.performInstallation("INSTALL", installMode);
-      if (!isDone) {
-        SystemProperties.remove([Security.settings.superadminPasswordProperty]);
-        return false;
-      }
-      triggerMenuRebuild();
-      return true;
-    } catch (error) {
-      SystemProperties.remove([Security.settings.superadminPasswordProperty]);
-      throw error;
-    }
+    return executeInstallation_(installMode, newPassword);
   }
 
   function repairSystem() {
@@ -367,7 +987,32 @@ const UiActions = (function () {
     return isDone;
   }
 
-  function reconfigureSystem() {
+  /**
+   * Orquestador de reconfiguración y cambio de proveedor.
+   * Soporta invocación directa (explicitProviderId), modal HTML interactivo o fallback CLI.
+   *
+   * @param {string|Object} [explicitProviderId] Opción o ID del proveedor opcional.
+   * @return {boolean}
+   */
+  function reconfigureSystem(explicitProviderId) {
+    // 1. Invocación con proveedor explícito (ej. desde el modal HTML interactivo o tests)
+    if (explicitProviderId) {
+      const isDone = withSuperadmin("RECONFIGURE", () =>
+        Installation.performReconfiguration(explicitProviderId),
+      );
+      if (isDone === true) triggerMenuRebuild();
+      return isDone;
+    }
+
+    // 2. Si HtmlService está disponible en el entorno interactivo de Google Apps Script, abrir modal visual
+    if (
+      typeof HtmlService !== "undefined" &&
+      typeof HtmlService.createHtmlOutput === "function"
+    ) {
+      return showProviderModal();
+    }
+
+    // 3. Fallback retrocompatible (prompt)
     const isDone = withSuperadmin("RECONFIGURE", () =>
       Installation.performReconfiguration(),
     );
@@ -983,15 +1628,75 @@ const UiActions = (function () {
   }
 
   /**
+   * Resuelve el proveedor objetivo para gestión o activación de licencias de forma agnóstica.
+   * Prioriza el id explícito, luego el proveedor activo actual (excluyendo MOCK/CLEAN),
+   * luego el primer proveedor instalado, y por último el proveedor por defecto.
+   */
+  function resolveLicensableProvider_(explicitProviderId) {
+    if (typeof ProviderGateway !== "undefined") {
+      if (
+        explicitProviderId &&
+        typeof ProviderGateway.hasProvider === "function" &&
+        ProviderGateway.hasProvider(explicitProviderId)
+      ) {
+        return ProviderGateway.getProvider(explicitProviderId);
+      }
+      const active =
+        typeof ProviderGateway.getActiveProvider === "function"
+          ? ProviderGateway.getActiveProvider()
+          : null;
+      const mockId =
+        typeof MockProvider !== "undefined" && MockProvider.id
+          ? MockProvider.id
+          : "MOCK_ERP";
+      if (
+        active &&
+        active.id !== mockId &&
+        active.id !== "MOCK" &&
+        active.id !== "CLEAN"
+      ) {
+        return active;
+      }
+      const installed =
+        typeof ProviderGateway.getInstalledProviders === "function"
+          ? ProviderGateway.getInstalledProviders()
+          : [];
+      if (installed.length > 0) {
+        return installed[0];
+      }
+      if (
+        typeof ProviderGateway.hasProvider === "function" &&
+        ProviderGateway.hasProvider("STEL_ORDER")
+      ) {
+        return ProviderGateway.getProvider("STEL_ORDER");
+      }
+    }
+    return {
+      id: "STEL_ORDER",
+      label: "STEL Order",
+      licenseProperty: "STEL_ORDER_LICENSE_KEY",
+      unlockedFlagProperty: "STEL_ORDER_UNLOCKED",
+    };
+  }
+
+  /**
    * Descarga, valida e inyecta dinámicamente un módulo conector ERP externo
    * consultando el Servidor de Licencias de SERVEIX vía HTTPS (UrlFetchApp),
    * o desbloquea inmediatamente si se introduce un atajo de test (STEL-0000-0000-0000).
    *
    * @param {string} [prefilledKey] Clave predefinida opcional.
+   * @param {string} [targetProviderId] Identificador opcional del proveedor a activar.
    */
-  function installExternalModule(prefilledKey) {
+  function installExternalModule(prefilledKey, targetProviderId) {
     const ui = getSafeUi();
     if (!ui) return false;
+
+    const targetProvider = resolveLicensableProvider_(targetProviderId);
+    const targetModuleId = targetProvider ? targetProvider.id : "STEL_ORDER";
+    let modLabel =
+      targetProvider && targetProvider.label
+        ? targetProvider.label
+        : targetModuleId;
 
     let licenseKey = prefilledKey ? prefilledKey.trim().toUpperCase() : "";
 
@@ -1016,7 +1721,7 @@ const UiActions = (function () {
       return false;
     }
 
-    // Atajo rápido de test / desarrollo para STEL Order
+    // Atajo rápido de test / desarrollo
     const isTestKey =
       (typeof ProviderGateway !== "undefined" &&
         ProviderGateway.isTestLicenseKey &&
@@ -1024,12 +1729,12 @@ const UiActions = (function () {
       licenseKey === "STEL-0000-0000-0000";
 
     if (isTestKey) {
-      const moduleId = "STEL_ORDER";
-      let modLabel = "STEL Order";
+      const moduleId = targetModuleId;
 
       if (typeof ProviderGateway !== "undefined") {
         const fallbackCode =
-          typeof DynamicModulesFallback !== "undefined"
+          typeof DynamicModulesFallback !== "undefined" &&
+          typeof DynamicModulesFallback.getModuleCode === "function"
             ? DynamicModulesFallback.getModuleCode(moduleId)
             : typeof getStelOrderAdapterCode_ === "function"
               ? getStelOrderAdapterCode_()
@@ -1047,9 +1752,15 @@ const UiActions = (function () {
         }
         ProviderGateway.unlockProvider(moduleId, licenseKey);
       } else {
+        const licenseProp =
+          (targetProvider && targetProvider.licenseProperty) ||
+          `${moduleId}_LICENSE_KEY`;
+        const unlockedProp =
+          (targetProvider && targetProvider.unlockedFlagProperty) ||
+          `${moduleId}_UNLOCKED`;
         SystemProperties.set({
-          STEL_ORDER_LICENSE_KEY: licenseKey,
-          STEL_ORDER_UNLOCKED: "true",
+          [licenseProp]: licenseKey,
+          [unlockedProp]: "true",
           [CONFIG.storageKeys.activeProvider]: moduleId,
         });
       }
@@ -1167,12 +1878,14 @@ const UiActions = (function () {
       }
 
       // Registrar dinámicamente el módulo e inyectar su código
-      const moduleId = payload.moduleId || "ERP_CONNECTOR";
+      const moduleId = payload.moduleId || targetModuleId || "ERP_CONNECTOR";
       const adapter = ProviderGateway.registerDynamicModule(
         moduleId,
         payload.code,
       );
-      const modLabel = adapter ? adapter.label : "Conector ERP";
+      const modLabel = adapter
+        ? adapter.label
+        : (targetProvider && targetProvider.label) || "Conector ERP";
 
       // Desbloquear licencia para este proveedor
       ProviderGateway.unlockProvider(moduleId, licenseKey);
@@ -1261,7 +1974,13 @@ const UiActions = (function () {
         ? disclaimer.clauses.join("\n\n")
         : disclaimer.summary;
 
-    const promptMessage = `${clauses}\n\n──────────────────────────────────────\n¿Aceptas estos términos legales y de deslinde de responsabilidad para continuar con la conexión API?`;
+    const promptMessage =
+      `${clauses}\n\n──────────────────────────────────────\n` +
+      (typeof UiText !== "undefined" &&
+      UiText.dialogs &&
+      UiText.dialogs.legalDisclaimerAcceptPrompt
+        ? UiText.dialogs.legalDisclaimerAcceptPrompt
+        : "¿Aceptas estos términos legales y de deslinde de responsabilidad para continuar con la conexión API?");
 
     const response = ui.alert(
       disclaimer.title || "🛑 AVISO LEGAL Y CONDICIONES DE CONEXIÓN API",
@@ -1270,11 +1989,19 @@ const UiActions = (function () {
     );
 
     if (response !== ui.Button.YES) {
-      showToast(
-        "Sincronización cancelada. Debes aceptar las condiciones legales para conectar mediante API.",
-        "Aviso Legal",
-        5,
-      );
+      const toastMsg =
+        typeof UiText !== "undefined" &&
+        UiText.toasts &&
+        UiText.toasts.legalDisclaimerCancelled
+          ? UiText.toasts.legalDisclaimerCancelled
+          : "Sincronización cancelada. Debes aceptar las condiciones legales para conectar mediante API.";
+      const toastTitle =
+        typeof UiText !== "undefined" &&
+        UiText.toasts &&
+        UiText.toasts.legalDisclaimerCancelledTitle
+          ? UiText.toasts.legalDisclaimerCancelledTitle
+          : "Aviso Legal";
+      showToast(toastMsg, toastTitle, 5);
       return false;
     }
 
@@ -1310,12 +2037,85 @@ const UiActions = (function () {
     const htmlOutput = HtmlService.createHtmlOutput(
       AdBillboard.buildMarketplaceHtml(),
     )
-      .setWidth(560)
-      .setHeight(540)
-      .setTitle("🚀 Conectores ERP y Extensiones · SERVEIX");
+      .setWidth(580)
+      .setHeight(620)
+      .setTitle("🚀 Conectores ERP y Opciones de Conexión · SERVEIX");
 
-    ui.showModalDialog(htmlOutput, "🚀 Conectores ERP y Extensiones");
+    ui.showModalDialog(htmlOutput, "🚀 Conectores ERP y Opciones de Conexión");
     return true;
+  }
+
+  /**
+   * Acción para continuar en modo manual sin proveedor externo.
+   * Si el sistema tenía un proveedor activo, reconfigura hacia el modo limpio.
+   * Si ya estaba en modo limpio, notifica al usuario con un toast informativo.
+   */
+  function continueManual() {
+    const hasActive =
+      typeof Core !== "undefined" &&
+      Core.hasActiveProvider &&
+      Core.hasActiveProvider();
+    if (hasActive) {
+      return reconfigureSystem("CLEAN");
+    }
+    const toastMsg =
+      (typeof UiText !== "undefined" &&
+        UiText.toasts &&
+        UiText.toasts.manualModeActive) ||
+      "Modo manual activo: introduce tus ventas, gastos y finanzas directamente en las pestañas del libro.";
+    const toastTitle =
+      (typeof UiText !== "undefined" &&
+        UiText.toasts &&
+        UiText.toasts.manualModeTitle) ||
+      "Modo Manual";
+    showToast(toastMsg, toastTitle, 5);
+    return true;
+  }
+
+  /**
+   * Conecta de forma inmediata el adaptador de pruebas/simulación (MOCK_ERP).
+   */
+  function connectTestProvider() {
+    const mockId =
+      (typeof MockProvider !== "undefined" && MockProvider.id) ||
+      (typeof ProviderGateway !== "undefined" &&
+        ProviderGateway.DEFAULT_PROVIDER_ID) ||
+      "MOCK_ERP";
+
+    const activeProv =
+      typeof Core !== "undefined" && Core.getActiveProvider
+        ? Core.getActiveProvider()
+        : null;
+    if (activeProv && (activeProv.id === mockId || activeProv.id === "MOCK")) {
+      const toastMsg =
+        (typeof UiText !== "undefined" &&
+          UiText.toasts &&
+          UiText.toasts.testProviderAlreadyActive) ||
+        "El ERP de pruebas ya está activo. Pulsa «Sincronizar datos» en el menú.";
+      const toastTitle =
+        (typeof UiText !== "undefined" &&
+          UiText.toasts &&
+          UiText.toasts.testProviderTitle) ||
+        "ERP de Pruebas";
+      showToast(toastMsg, toastTitle, 5);
+      return true;
+    }
+
+    const result = reconfigureSystem(mockId);
+    if (result) {
+      const toastMsg =
+        (typeof UiText !== "undefined" &&
+          UiText.toasts &&
+          UiText.toasts.testProviderConnected) ||
+        "Conectado al ERP de pruebas. Ya puedes sincronizar transacciones simuladas.";
+      const toastTitle =
+        (typeof UiText !== "undefined" &&
+          UiText.toasts &&
+          UiText.toasts.testProviderTitle) ||
+        "ERP de Pruebas";
+      showToast(toastMsg, toastTitle, 5);
+    }
+    return result;
   }
 
   function activateLicense() {
@@ -1326,18 +2126,29 @@ const UiActions = (function () {
     return installExternalModule("STEL-0000-0000-0000");
   }
 
-  function manageLicense() {
-    const currentKey = SystemProperties.get("STEL_ORDER_LICENSE_KEY");
+  function manageLicense(providerId) {
+    const provider = resolveLicensableProvider_(providerId);
+    const moduleId = provider ? provider.id : "STEL_ORDER";
+    const licenseProp =
+      (provider && provider.licenseProperty) || `${moduleId}_LICENSE_KEY`;
+    const unlockedProp =
+      (provider && provider.unlockedFlagProperty) || `${moduleId}_UNLOCKED`;
+
+    const currentKey =
+      typeof SystemProperties !== "undefined"
+        ? SystemProperties.get(licenseProp)
+        : "";
     const isUnlocked =
       typeof ProviderGateway !== "undefined" &&
-      ProviderGateway.isProviderUnlocked
-        ? ProviderGateway.isProviderUnlocked("STEL_ORDER")
-        : SystemProperties.get("STEL_ORDER_UNLOCKED") === "true";
+      typeof ProviderGateway.isProviderUnlocked === "function"
+        ? ProviderGateway.isProviderUnlocked(moduleId)
+        : typeof SystemProperties !== "undefined" &&
+          SystemProperties.get(unlockedProp) === "true";
 
     if (isUnlocked && currentKey) {
       const isTest =
         (typeof ProviderGateway !== "undefined" &&
-          ProviderGateway.isTestLicenseKey &&
+          typeof ProviderGateway.isTestLicenseKey === "function" &&
           ProviderGateway.isTestLicenseKey(currentKey)) ||
         currentKey === "STEL-0000-0000-0000";
       const statusTemplate = isTest
@@ -1346,7 +2157,10 @@ const UiActions = (function () {
         : UiText.dialogs.licenseStatusActiveMessage ||
           "Estado: ✅ ACTIVADA DE POR VIDA\nClave: {key}\nDesarrollador: SERVEIX\nDerecho a actualizaciones: SÍ\n\nSi deseas reemplazar tu clave de licencia por otra, escríbela a continuación:";
 
-      const message = UiText.format(statusTemplate, { key: currentKey });
+      const message = UiText.format(statusTemplate, {
+        key: currentKey,
+        provider: (provider && provider.label) || moduleId,
+      });
 
       const ui = getSafeUi();
       if (!ui) return false;
@@ -1361,15 +2175,16 @@ const UiActions = (function () {
       const newKey = changeResp.getResponseText().trim().toUpperCase();
       if (!newKey || newKey === currentKey) {
         showInfo(
-          "Licencia sin cambios",
-          "Se conserva tu licencia activa actual.",
+          UiText.dialogs.licenseUnchangedTitle || "Licencia sin cambios",
+          UiText.dialogs.licenseUnchangedMessage ||
+            "Se conserva tu licencia activa actual.",
         );
         return true;
       }
-      return installExternalModule(newKey);
+      return installExternalModule(newKey, moduleId);
     }
 
-    return installExternalModule();
+    return installExternalModule(undefined, moduleId);
   }
 
   // Revelamos la API pública de UiActions
@@ -1389,8 +2204,15 @@ const UiActions = (function () {
     manageLicense,
     installExternalModule,
     showMarketplace,
+    showInstallModal,
+    showProviderModal,
+    buildInstallModalHtml: buildInstallModalHtml_,
+    buildProviderModalHtml: buildProviderModalHtml_,
+    continueManual,
+    connectTestProvider,
     confirm,
     showInfo,
+    showToast,
     selectProvider,
     selectInstallMode,
     activateLicense,
@@ -1471,6 +2293,24 @@ function uiInstallExternalModule() {
 function uiShowMarketplace() {
   return UiActions.showMarketplace();
 }
+function uiShowInstallModal() {
+  return UiActions.showInstallModal();
+}
+function uiShowProviderModal() {
+  return UiActions.showProviderModal();
+}
+function uiExecuteInstallation(mode, password) {
+  return UiActions.installSystem(mode, password);
+}
+function uiExecuteReconfigure(providerId) {
+  return UiActions.reconfigureSystem(providerId);
+}
+function uiContinueManual() {
+  return UiActions.continueManual();
+}
+function uiConnectTestProvider() {
+  return UiActions.connectTestProvider();
+}
 
 // Delegados para uso cruzado en 53_Installation.js (Compatibilidad)
 function uiConfirm(title, prompt) {
@@ -1504,11 +2344,19 @@ function onEdit(e) {
         typeof UiActions !== "undefined" &&
         typeof UiActions.showToast === "function"
       ) {
-        UiActions.showToast(
-          "Visibilidad actualizada. Pulsa «📈 Actualizar Dashboard» en el menú para aplicar los cambios visuales.",
-          "Ajustes",
-          5,
-        );
+        const message =
+          typeof UiText !== "undefined" &&
+          UiText.toasts &&
+          UiText.toasts.settingsVisibilityChanged
+            ? UiText.toasts.settingsVisibilityChanged
+            : "Visibilidad actualizada. Pulsa «📈 Actualizar Dashboard» en el menú para aplicar los cambios visuales.";
+        const title =
+          typeof UiText !== "undefined" &&
+          UiText.toasts &&
+          UiText.toasts.settingsVisibilityChangedTitle
+            ? UiText.toasts.settingsVisibilityChangedTitle
+            : "Ajustes";
+        UiActions.showToast(message, title, 5);
       }
     }
   }

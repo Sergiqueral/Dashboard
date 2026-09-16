@@ -41,9 +41,23 @@ const Installation = (function () {
         ProviderGateway.DEFAULT_PROVIDER_ID) ||
       "MOCK_ERP";
 
-    // Compatibilidad con instalaciones iniciadas desde versiones anteriores.
-    const normalizedMode =
-      installMode === "DEMO" ? `PROVIDER:${mockId}` : installMode;
+    // Compatibilidad con instalaciones iniciadas desde versiones anteriores o modales
+    let normalizedMode = installMode;
+    if (
+      installMode === "DEMO" ||
+      installMode === "MOCK" ||
+      installMode === mockId
+    ) {
+      normalizedMode = `PROVIDER:${mockId}`;
+    } else if (
+      normalizedMode &&
+      normalizedMode.indexOf("PROVIDER:") !== 0 &&
+      typeof ProviderGateway !== "undefined" &&
+      ProviderGateway.adapters &&
+      ProviderGateway.adapters[normalizedMode]
+    ) {
+      normalizedMode = `PROVIDER:${normalizedMode}`;
+    }
 
     if (normalizedMode.indexOf("PROVIDER:") === 0) {
       const providerId = normalizedMode.substring("PROVIDER:".length);
@@ -567,7 +581,7 @@ const Installation = (function () {
     }, {});
   }
 
-  function performReconfiguration() {
+  function performReconfiguration(explicitOption) {
     const selectProvider =
       typeof uiSelectProvider !== "undefined" ? uiSelectProvider : () => null;
     const confirm = typeof uiConfirm !== "undefined" ? uiConfirm : () => true;
@@ -576,13 +590,41 @@ const Installation = (function () {
     // ------------------------------------------------------------------------
     // COMPUERTA 0: Selección del usuario y normalización
     // ------------------------------------------------------------------------
-    const chosenRaw = selectProvider();
+    const chosenRaw = explicitOption || selectProvider();
     if (!chosenRaw) return false;
 
-    const option =
-      typeof chosenRaw === "string"
-        ? { id: chosenRaw, label: chosenRaw, source: "registry" }
-        : chosenRaw;
+    let option = null;
+    if (typeof chosenRaw === "string") {
+      if (chosenRaw === "CLEAN") {
+        option = {
+          id: "CLEAN",
+          label: "Sistema vacío",
+          description: "Desconecta el proveedor y vacía los datos importados.",
+          source: "builtin",
+          requiresLicense: false,
+          seedSampleData: false,
+          provider: null,
+        };
+      } else if (
+        typeof ProviderGateway !== "undefined" &&
+        typeof ProviderGateway.getProvider === "function" &&
+        ProviderGateway.hasProvider(chosenRaw)
+      ) {
+        const prov = ProviderGateway.getProvider(chosenRaw);
+        option = {
+          id: prov.id,
+          label: prov.label,
+          source: "registry",
+          requiresLicense: false,
+          seedSampleData: false,
+          provider: prov,
+        };
+      } else {
+        option = { id: chosenRaw, label: chosenRaw, source: "registry" };
+      }
+    } else {
+      option = chosenRaw;
+    }
 
     if (!option || !option.id) return false;
 

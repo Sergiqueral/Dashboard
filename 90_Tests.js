@@ -1158,6 +1158,113 @@ const DevTests = (function () {
         "refreshDashboard existe como puente global para menús y botones.",
       );
     }
+
+    if (typeof UiActions !== "undefined") {
+      assertEqual(
+        typeof UiActions.showToast,
+        "function",
+        "UiActions exporta showToast como función pública.",
+      );
+      assertEqual(
+        typeof UiActions.manageLicense,
+        "function",
+        "UiActions exporta manageLicense como función pública.",
+      );
+      assertEqual(
+        typeof UiActions.showInstallModal,
+        "function",
+        "UiActions exporta showInstallModal como función pública.",
+      );
+      assertEqual(
+        typeof UiActions.showProviderModal,
+        "function",
+        "UiActions exporta showProviderModal como función pública.",
+      );
+      assertEqual(
+        typeof UiActions.buildInstallModalHtml,
+        "function",
+        "UiActions exporta buildInstallModalHtml como función pública.",
+      );
+      assertEqual(
+        typeof UiActions.buildProviderModalHtml,
+        "function",
+        "UiActions exporta buildProviderModalHtml como función pública.",
+      );
+      assertEqual(
+        typeof UiActions.continueManual,
+        "function",
+        "UiActions exporta continueManual como función pública.",
+      );
+      assertEqual(
+        typeof UiActions.connectTestProvider,
+        "function",
+        "UiActions exporta connectTestProvider como función pública.",
+      );
+    }
+
+    if (typeof uiShowInstallModal !== "undefined") {
+      assertEqual(
+        typeof uiShowInstallModal,
+        "function",
+        "uiShowInstallModal existe como puente global para HTML Service.",
+      );
+    }
+    if (typeof uiExecuteInstallation !== "undefined") {
+      assertEqual(
+        typeof uiExecuteInstallation,
+        "function",
+        "uiExecuteInstallation existe como puente global para HTML Service.",
+      );
+    }
+    if (typeof uiContinueManual !== "undefined") {
+      assertEqual(
+        typeof uiContinueManual,
+        "function",
+        "uiContinueManual existe como puente global para HTML Service.",
+      );
+    }
+    if (typeof uiConnectTestProvider !== "undefined") {
+      assertEqual(
+        typeof uiConnectTestProvider,
+        "function",
+        "uiConnectTestProvider existe como puente global para HTML Service.",
+      );
+    }
+
+    if (typeof UiText !== "undefined") {
+      assert(
+        Boolean(UiText.errors && UiText.errors.titles),
+        "UiText define el catálogo centralizado errors.titles.",
+      );
+      assert(
+        Boolean(UiText.toasts && UiText.toasts.settingsVisibilityChanged),
+        "UiText define settingsVisibilityChanged en toasts.",
+      );
+      assert(
+        Boolean(UiText.dialogs && UiText.dialogs.installModalTitle),
+        "UiText define installModalTitle en dialogs.",
+      );
+      assert(
+        Boolean(UiText.dialogs && UiText.dialogs.providerModalTitle),
+        "UiText define providerModalTitle en dialogs.",
+      );
+      assert(
+        Boolean(UiText.dialogs && UiText.dialogs.marketplaceManualTitle),
+        "UiText define marketplaceManualTitle en dialogs.",
+      );
+      assert(
+        Boolean(UiText.dialogs && UiText.dialogs.marketplaceTestTitle),
+        "UiText define marketplaceTestTitle en dialogs.",
+      );
+      assert(
+        Boolean(UiText.toasts && UiText.toasts.manualModeTitle),
+        "UiText define manualModeTitle en toasts.",
+      );
+      assert(
+        Boolean(UiText.toasts && UiText.toasts.testProviderTitle),
+        "UiText define testProviderTitle en toasts.",
+      );
+    }
   }
 
   // ==========================================================================

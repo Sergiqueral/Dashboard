@@ -60,6 +60,62 @@ const UiText = (function () {
       installCleanDoneMessage:
         "El Dashboard está instalado y listo para usar.\n\n💡 ¿Utilizas un software de facturación o ERP? Puedes conectar tus facturas y cobros automáticamente consultando los conectores disponibles en el menú «🚀 Conectores ERP y Ofertas» o en https://www.serveix.me.",
 
+      // Asistentes Modales Visuales en HTML (Onboarding y Proveedores)
+      installModalTitle: "🚀 Asistente de Instalación del Dashboard",
+      installModalSubtitle:
+        "Selecciona cómo deseas inicializar tu panel de control de tesorería y finanzas:",
+      installModalInstalling: "Instalando sistema...",
+      installModalCleanBadge: "Comenzar desde cero",
+      installModalCleanTitle: "Instalación en Blanco",
+      installModalCleanDesc:
+        "Estructura completa de tesorería y finanzas sin datos ficticios ni proveedor. Ideal para introducir tus datos manualmente o conectar tu software más adelante.",
+      installModalCleanButton: "🌱 Comenzar en Blanco",
+      installModalDemoBadge: "Pruebas y Evaluación",
+      installModalDemoTitle: "Datos de Demostración",
+      installModalDemoDesc:
+        "Carga datos financieros simulados de prueba (ventas, compras, préstamos, nóminas) para evaluar de inmediato todos los gráficos, widgets CFO y matrices de cashflow.",
+      installModalDemoButton: "🧪 Cargar Demo",
+      installModalMarketplaceBadge: "Sincronización Automática",
+      installModalMarketplaceTitle: "Conectores ERP y Extensiones Oficiales",
+      installModalMarketplaceDesc:
+        "Conecta tu software de facturación (STEL Order, Holded, etc.) para descargar tus facturas y cobros en tiempo real.",
+      installModalMarketplaceButton: "🛒 Explorar Catálogo de Conectores",
+      installModalPasswordLabel: "Contraseña Maestra de Seguridad (Opcional):",
+      installModalPasswordPlaceholder:
+        "Déjala en blanco si no deseas contraseña",
+      installModalPasswordHelp:
+        "Protege acciones críticas como desinstalación, reparación o reseteo de formatos.",
+
+      providerModalTitle: "🔌 Conectar o Cambiar Proveedor de Datos",
+      providerModalSubtitle:
+        "Selecciona el origen de transacciones para tu Dashboard financiero:",
+      providerModalConfiguring: "Configurando proveedor...",
+      providerModalCleanBadge: "Modo Manual",
+      providerModalCleanTitle: "Sistema Vacío (Sin Conector)",
+      providerModalCleanDesc:
+        "Desconecta el proveedor activo y gestiona tus transacciones manualmente sin sincronización externa.",
+      providerModalCleanButton: "🌱 Desconectar Proveedor",
+      providerModalActiveBadge: "Activo Actualmente",
+      providerModalLicensedBadge: "Licencia Activa",
+      providerModalLockedBadge: "Requiere Licencia",
+
+      // Marketplace y Opciones de Conexión Unificadas
+      marketplaceHeaderTitle: "🚀 Conectores ERP y Opciones de Conexión",
+      marketplaceHeaderSubtitle:
+        "Configura tu origen de datos o sincroniza tus facturas y cobros automáticamente.",
+      marketplaceQuickOptionsTitle: "Opciones Directas de Conexión",
+      marketplaceQuickBadge: "⚡ Inicio Rápido",
+      marketplaceManualTitle: "📝 Continuar sin proveedor (Datos Manuales)",
+      marketplaceManualDesc:
+        "Gestiona tus transacciones contables manualmente en las pestañas del libro con total privacidad y sin conexiones externas.",
+      marketplaceManualButton: "📝 Usar Datos Manuales",
+      marketplaceTestTitle: "🧪 Conectar ERP de pruebas",
+      marketplaceTestDesc:
+        "Simula sincronizaciones automáticas en tiempo real con datos de demostración para evaluar de inmediato el Dashboard.",
+      marketplaceTestButton: "🧪 Conectar ERP de pruebas",
+      marketplaceCommercialSectionTitle:
+        "🛒 Conectores ERP y Extensiones Oficiales",
+
       // Instalación y entrega de módulos externos (Connectors / Marketplace)
       installModuleTitle: "🔑 Activar Licencia de Conector ERP",
       installModulePrompt:
@@ -95,6 +151,10 @@ const UiText = (function () {
         "Estado: ✅ ACTIVADA DE POR VIDA\nClave: {key}\nDesarrollador: SERVEIX\nDerecho a actualizaciones: SÍ\n\nSi deseas reemplazar tu clave de licencia por otra, escríbela a continuación:",
       licenseStatusTestActiveMessage:
         "Estado: ✅ ACTIVA (MODO TEST / DESARROLLO)\nClave: {key}\nDesarrollador: SERVEIX\nDerecho a actualizaciones: SÍ\n\nSi deseas reemplazar tu clave de test por una clave comercial definitiva, escríbela a continuación:",
+      licenseUnchangedTitle: "Licencia sin cambios",
+      licenseUnchangedMessage: "Se conserva tu licencia activa actual.",
+      legalDisclaimerAcceptPrompt:
+        "¿Aceptas estos términos legales y de deslinde de responsabilidad para continuar con la conexión API?",
 
       // Configuración de API Key
       apiKeyConfigTitle: "🔑 Configuración de API Key",
@@ -230,6 +290,16 @@ const UiText = (function () {
         "❌ Modo de instalación no reconocido ({mode}). Por favor, elige una de las opciones del menú.",
       unknownProtectedAction:
         "❌ Acción protegida no reconocida ({action}). Si el problema persiste, contacta con soporte.",
+      titles: Object.freeze({
+        auth: "Acceso denegado",
+        rateLimit: "Límite de la API alcanzado",
+        server: "El proveedor no responde",
+        network: "Error de conexión",
+        timeout: "Tiempo de ejecución agotado",
+        validation: "Datos inesperados del proveedor",
+        rollbackFailed: "Error crítico: revisa los datos manualmente",
+        default: "Error de sincronización",
+      }),
     }),
 
     /** Notificaciones efímeras que aparecen en la esquina inferior de la pantalla. */
@@ -242,6 +312,20 @@ const UiText = (function () {
       syncDownloading: "Descargando transacciones y actualizando panel...",
       dashboardTitle: "📈 Dashboard actualizado",
       dashboardRefreshed: "El panel ya muestra los datos más recientes.",
+      settingsVisibilityChangedTitle: "Ajustes",
+      settingsVisibilityChanged:
+        "Visibilidad actualizada. Pulsa «📈 Actualizar Dashboard» en el menú para aplicar los cambios visuales.",
+      manualModeTitle: "📝 Modo Manual",
+      manualModeActive:
+        "Modo manual activo: introduce tus ventas, gastos y finanzas directamente en las pestañas del libro.",
+      testProviderTitle: "🧪 ERP de Pruebas",
+      testProviderAlreadyActive:
+        "El ERP de pruebas ya está activo. Pulsa «Sincronizar datos» en el menú para actualizar.",
+      testProviderConnected:
+        "Conectado al ERP de pruebas. Ya puedes sincronizar transacciones simuladas.",
+      legalDisclaimerCancelledTitle: "Aviso Legal",
+      legalDisclaimerCancelled:
+        "Sincronización cancelada. Debes aceptar las condiciones legales para conectar mediante API.",
     }),
   });
 
