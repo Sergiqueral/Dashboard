@@ -5,8 +5,7 @@
  * Patrón: Namespace (IIFE) para ocultar las funciones auxiliares de cálculo y parseo.
  */
 
-const Http = (function() {
-
+const Http = (function () {
   /**
    * PRIVADA: Extrae y valida el JSON de forma segura.
    */
@@ -14,7 +13,10 @@ const Http = (function() {
     try {
       return JSON.parse(response.getContentText());
     } catch (error) {
-      throw new SystemError("La respuesta HTTP no contiene JSON válido.", ErrorCodes.VALIDATION);
+      throw new SystemError(
+        "La respuesta HTTP no contiene JSON válido.",
+        ErrorCodes.VALIDATION,
+      );
     }
   }
 
@@ -75,21 +77,26 @@ const Http = (function() {
 
       const attempts = options.attempts || CONFIG.httpAttempts;
       const startedAt = options.startedAt || Date.now();
-      const deadlineMs = options.deadlineMs || CONFIG.executionBudgetMs;
+      const deadlineMs =
+        options.deadlineMs || CONFIG.quotas.scriptExecutionMaxMs;
 
       const results = new Array(requests.length);
       let pending = requests.map((req, index) => ({ index, req }));
 
-      for (let attempt = 1; attempt <= attempts && pending.length > 0; attempt++) {
+      for (
+        let attempt = 1;
+        attempt <= attempts && pending.length > 0;
+        attempt++
+      ) {
         if (typeof enforceExecutionBudget === "function") {
           enforceExecutionBudget(startedAt, deadlineMs);
         }
 
-        const fetchRequests = pending.map(item => ({
+        const fetchRequests = pending.map((item) => ({
           url: item.req.url,
           method: item.req.method || "get",
           headers: item.req.headers || {},
-          muteHttpExceptions: true
+          muteHttpExceptions: true,
         }));
 
         const responses = UrlFetchApp.fetchAll(fetchRequests);
@@ -107,13 +114,20 @@ const Http = (function() {
           }
 
           if (attempt < attempts && isRetryableStatus_(status)) {
-            maxDelayMs = Math.max(maxDelayMs, calculateBackoffDelay_(attempt, response));
+            maxDelayMs = Math.max(
+              maxDelayMs,
+              calculateBackoffDelay_(attempt, response),
+            );
             nextPending.push(item);
             return;
           }
 
           if (!firstError) {
-            firstError = new SystemError(`La petición HTTP respondió con estado ${status}.`, classifyHttpStatus_(status), { status, url: item.req.url });
+            firstError = new SystemError(
+              `La petición HTTP respondió con estado ${status}.`,
+              classifyHttpStatus_(status),
+              { status, url: item.req.url },
+            );
           }
         });
 
@@ -133,7 +147,10 @@ const Http = (function() {
       }
 
       if (pending.length > 0) {
-        throw new SystemError("La petición HTTP agotó sus reintentos.", ErrorCodes.NETWORK);
+        throw new SystemError(
+          "La petición HTTP agotó sus reintentos.",
+          ErrorCodes.NETWORK,
+        );
       }
 
       return results;
@@ -148,12 +165,13 @@ const Http = (function() {
     fetchJson: (url, options = {}) => {
       const attempts = options.attempts || CONFIG.httpAttempts;
       const startedAt = options.startedAt || Date.now();
-      const deadlineMs = options.deadlineMs || CONFIG.executionBudgetMs;
+      const deadlineMs =
+        options.deadlineMs || CONFIG.quotas.scriptExecutionMaxMs;
 
       const request = {
         method: options.method || "get",
         headers: options.headers || {},
-        muteHttpExceptions: true
+        muteHttpExceptions: true,
       };
 
       for (let attempt = 1; attempt <= attempts; attempt++) {
@@ -182,10 +200,17 @@ const Http = (function() {
           continue;
         }
 
-        throw new SystemError(`La petición HTTP respondió con estado ${status}.`, classifyHttpStatus_(status), { status });
+        throw new SystemError(
+          `La petición HTTP respondió con estado ${status}.`,
+          classifyHttpStatus_(status),
+          { status },
+        );
       }
 
-      throw new SystemError("La petición HTTP agotó sus reintentos.", ErrorCodes.NETWORK);
-    }
+      throw new SystemError(
+        "La petición HTTP agotó sus reintentos.",
+        ErrorCodes.NETWORK,
+      );
+    },
   });
 })();

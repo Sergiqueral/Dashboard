@@ -10,7 +10,7 @@
 const Installation = (function () {
   /** Devuelve el proveedor activo si existe y sigue registrado; si no, null. */
   function getActiveProviderOrNull_() {
-    const providerId = SystemProperties.get(CONFIG.activeProviderProperty);
+    const providerId = SystemProperties.get(CONFIG.storageKeys.activeProvider);
     if (!providerId) return null;
     const provider = ProviderGateway.adapters[providerId];
     return provider || null;
@@ -128,7 +128,7 @@ const Installation = (function () {
       seedSampleData = false;
 
       // Reparar es una operación local: no debe pedir API Key ni depender de que el ERP esté disponible.
-      if (SystemProperties.has(CONFIG.activeProviderProperty)) {
+      if (SystemProperties.has(CONFIG.storageKeys.activeProvider)) {
         provider = getActiveProviderOrNull_();
       }
     } else if (intent === "RECONFIGURE") {
@@ -140,9 +140,9 @@ const Installation = (function () {
         SystemProperties.remove([
           oldProvider.apiKeyProperty,
           oldProvider.baseUrlProperty,
-          CONFIG.activeProviderProperty,
+          CONFIG.storageKeys.activeProvider,
         ]);
-      else SystemProperties.remove([CONFIG.activeProviderProperty]);
+      else SystemProperties.remove([CONFIG.storageKeys.activeProvider]);
 
       const chosenRaw = selectProvider();
       if (!chosenRaw) return false;
@@ -205,10 +205,14 @@ const Installation = (function () {
     // Guardamos el modo de instalación elegido y, si existe, el proveedor y sus credenciales.
     // En modo limpio ("CLEAN") no hay proveedor: se configurará más adelante desde "Conectar proveedor".
     if (intent === "INSTALL") {
-      SystemProperties.set({ [CONFIG.installationModeProperty]: installMode });
+      SystemProperties.set({
+        [CONFIG.storageKeys.installationMode]: installMode,
+      });
     }
     if (provider && credentials) {
-      SystemProperties.set({ [CONFIG.activeProviderProperty]: provider.id });
+      SystemProperties.set({
+        [CONFIG.storageKeys.activeProvider]: provider.id,
+      });
       ProviderGateway.persistCredentials(provider, credentials);
     }
 
@@ -321,8 +325,8 @@ const Installation = (function () {
           : [];
         SystemProperties.remove(
           [
-            CONFIG.activeProviderProperty,
-            CONFIG.installationModeProperty,
+            CONFIG.storageKeys.activeProvider,
+            CONFIG.storageKeys.installationMode,
             Security.settings.superadminPasswordProperty,
           ].concat(credentialProperties),
         );
@@ -639,12 +643,14 @@ const Installation = (function () {
         SystemProperties.remove([
           previousProvider.apiKeyProperty,
           previousProvider.baseUrlProperty,
-          CONFIG.activeProviderProperty,
+          CONFIG.storageKeys.activeProvider,
         ]);
       } else {
-        SystemProperties.remove([CONFIG.activeProviderProperty]);
+        SystemProperties.remove([CONFIG.storageKeys.activeProvider]);
       }
-      SystemProperties.set({ [CONFIG.installationModeProperty]: "CLEAN" });
+      SystemProperties.set({
+        [CONFIG.storageKeys.installationMode]: "CLEAN",
+      });
 
       Core.clearManagedData({ lock: false, reprotect: false });
       refreshConfigSheet_();
@@ -830,8 +836,8 @@ const Installation = (function () {
       ]);
     }
     SystemProperties.set({
-      [CONFIG.activeProviderProperty]: provider.id,
-      [CONFIG.installationModeProperty]: `PROVIDER:${provider.id}`,
+      [CONFIG.storageKeys.activeProvider]: provider.id,
+      [CONFIG.storageKeys.installationMode]: `PROVIDER:${provider.id}`,
     });
     ProviderGateway.persistCredentials(provider, credentials);
 
@@ -996,8 +1002,8 @@ const Installation = (function () {
     // Limpieza total de estado sin depender de getProvider():
     // credenciales de TODOS los proveedores registrados, marcas de instalación y contraseña de superadmin.
     const propertiesToRemove = [
-      CONFIG.activeProviderProperty,
-      CONFIG.installationModeProperty,
+      CONFIG.storageKeys.activeProvider,
+      CONFIG.storageKeys.installationMode,
       Security.settings.superadminPasswordProperty,
     ];
     Object.keys(ProviderGateway.adapters).forEach((adapterId) => {

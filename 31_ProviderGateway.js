@@ -295,7 +295,7 @@ const ProviderGateway = (function () {
       typeof SystemProperties !== "undefined"
         ? SystemProperties.get
         : getSysProperty;
-    const configuredId = propGet(CONFIG.activeProviderProperty);
+    const configuredId = propGet(CONFIG.storageKeys.activeProvider);
 
     if (configuredId && _registry[configuredId]) {
       return _registry[configuredId];
@@ -325,7 +325,7 @@ const ProviderGateway = (function () {
           ? SystemProperties.get
           : getSysProperty;
       const configuredId =
-        propGet(CONFIG.activeProviderProperty) || DEFAULT_PROVIDER_ID;
+        propGet(CONFIG.storageKeys.activeProvider) || DEFAULT_PROVIDER_ID;
       const prov = resolveAdapter(configuredId);
       if (prov) return prov;
 
@@ -487,7 +487,7 @@ const ProviderGateway = (function () {
     propSet({
       [licenseProp]: licenseKey,
       [unlockedProp]: "true",
-      [CONFIG.activeProviderProperty]: providerId,
+      [CONFIG.storageKeys.activeProvider]: providerId,
     });
     return true;
   }

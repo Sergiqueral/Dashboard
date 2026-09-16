@@ -123,7 +123,7 @@ const Storage = (function () {
 
       // --- CAPTURA DE CONTEXTO ESTRUCTURADO ---
       const activeProvider = resolveSysProperty(
-        CONFIG.activeProviderProperty,
+        CONFIG.storageKeys.activeProvider,
         "Ninguno",
       );
 

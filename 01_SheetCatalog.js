@@ -31,6 +31,13 @@ const SystemCatalog = (function () {
     DATA: "data",
     LOG: "log",
     ENGINE: "engine",
+    FIXED_EXPENSES: "fixed_expenses",
+    RECURRING_INCOME: "recurring_income",
+    BANKS: "banks",
+    TEAM: "team",
+    BALANCE_ADJUSTMENTS: "balance_adjustments",
+    INVENTORY: "inventory",
+    CASHFLOW_ENGINE: "cashflow_engine",
   });
 
   /** @enum {string} Plantillas arquitectónicas de cabecera */
@@ -140,7 +147,7 @@ const SystemCatalog = (function () {
       key: "fixed_expenses",
       name: "Gastos Fijos",
       order: 8,
-      profile: "fixed_expenses",
+      profile: SHEET_PROFILES.FIXED_EXPENSES,
       tabColorKey: "expenses",
       headerTemplate: HEADER_TEMPLATES.TABLE,
       bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE,
@@ -151,7 +158,7 @@ const SystemCatalog = (function () {
       key: "recurring_income",
       name: "Ingresos Recurrentes",
       order: 9,
-      profile: "recurring_income",
+      profile: SHEET_PROFILES.RECURRING_INCOME,
       tabColorKey: "sales",
       headerTemplate: HEADER_TEMPLATES.TABLE,
       bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE,
@@ -162,7 +169,7 @@ const SystemCatalog = (function () {
       key: "banks",
       name: "Bancos",
       order: 10,
-      profile: "banks",
+      profile: SHEET_PROFILES.BANKS,
       tabColorKey: "dashboard",
       headerTemplate: HEADER_TEMPLATES.TABLE,
       bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE,
@@ -173,7 +180,7 @@ const SystemCatalog = (function () {
       key: "team",
       name: "Equipo",
       order: 11,
-      profile: "team",
+      profile: SHEET_PROFILES.TEAM,
       tabColorKey: "expenses",
       headerTemplate: HEADER_TEMPLATES.TABLE,
       bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE,
@@ -184,7 +191,7 @@ const SystemCatalog = (function () {
       key: "balance_adjustments",
       name: "Ajustes de Saldo",
       order: 12,
-      profile: "balance_adjustments",
+      profile: SHEET_PROFILES.BALANCE_ADJUSTMENTS,
       tabColorKey: "dashboard",
       headerTemplate: HEADER_TEMPLATES.TABLE,
       bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE,
@@ -195,7 +202,7 @@ const SystemCatalog = (function () {
       key: "inventory",
       name: "Inventario",
       order: 13,
-      profile: "inventory",
+      profile: SHEET_PROFILES.INVENTORY,
       tabColorKey: "dashboard",
       headerTemplate: HEADER_TEMPLATES.TABLE,
       bodyTemplate: BODY_TEMPLATES.SEEDED_TABLE,
@@ -217,7 +224,7 @@ const SystemCatalog = (function () {
       key: "cashflow_engine",
       name: "Matriz_Cashflow",
       order: 15,
-      profile: "cashflow_engine",
+      profile: SHEET_PROFILES.CASHFLOW_ENGINE,
       tabColorKey: "log",
       headerTemplate: HEADER_TEMPLATES.NONE,
       bodyTemplate: BODY_TEMPLATES.DERIVED,
@@ -228,6 +235,15 @@ const SystemCatalog = (function () {
 
   // 3. API de Consulta (Repositorio/Registry)
   return Object.freeze({
+    /** @property {Object} PROFILES - Enums de perfiles estructurales de hoja */
+    PROFILES: SHEET_PROFILES,
+
+    /** @property {Object} HEADER_TEMPLATES - Enums de plantillas de cabecera */
+    HEADER_TEMPLATES: HEADER_TEMPLATES,
+
+    /** @property {Object} BODY_TEMPLATES - Enums de plantillas de cuerpo */
+    BODY_TEMPLATES: BODY_TEMPLATES,
+
     /**
      * @function getAll
      * @description Devuelve el catálogo completo (Inmutable).
@@ -268,3 +284,8 @@ const SystemCatalog = (function () {
       }, {}),
   });
 })();
+
+// Doble exportación: ámbito global de GAS y compatibilidad con V8 / pruebas unitarias
+if (typeof globalThis !== "undefined") {
+  globalThis.SystemCatalog = SystemCatalog;
+}

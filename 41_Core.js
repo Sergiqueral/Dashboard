@@ -49,8 +49,8 @@ const Core = (function () {
      */
     isSystemInstalled: function () {
       const hasProp =
-        SystemProperties.has(CONFIG.installationModeProperty) ||
-        SystemProperties.has(CONFIG.activeProviderProperty);
+        SystemProperties.has(CONFIG.storageKeys.installationMode) ||
+        SystemProperties.has(CONFIG.storageKeys.activeProvider);
       if (!hasProp) return false;
       try {
         const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -67,8 +67,8 @@ const Core = (function () {
      */
     isSystemCorrupted: function () {
       const hasProp =
-        SystemProperties.has(CONFIG.installationModeProperty) ||
-        SystemProperties.has(CONFIG.activeProviderProperty);
+        SystemProperties.has(CONFIG.storageKeys.installationMode) ||
+        SystemProperties.has(CONFIG.storageKeys.activeProvider);
       if (!hasProp) return false;
       try {
         const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -84,7 +84,9 @@ const Core = (function () {
      * @return {boolean} True si existe un proveedor activo registrado.
      */
     hasActiveProvider: function () {
-      const providerId = SystemProperties.get(CONFIG.activeProviderProperty);
+      const providerId = SystemProperties.get(
+        CONFIG.storageKeys.activeProvider,
+      );
       if (!providerId) return false;
       return (
         typeof ProviderGateway !== "undefined" &&
@@ -153,7 +155,9 @@ const Core = (function () {
         (name) => !existingNamedRangeNames.includes(name),
       );
 
-      const providerId = SystemProperties.get(CONFIG.activeProviderProperty);
+      const providerId = SystemProperties.get(
+        CONFIG.storageKeys.activeProvider,
+      );
       let providerInfo = {
         id: providerId || "CLEAN",
         label: "Modo Limpio (Sin ERP)",
@@ -174,7 +178,7 @@ const Core = (function () {
       }
 
       const rawInstallMode =
-        SystemProperties.get(CONFIG.installationModeProperty) || "CLEAN";
+        SystemProperties.get(CONFIG.storageKeys.installationMode) || "CLEAN";
       let installModeLabel = "Modo Limpio (Plantilla Autónoma)";
       if (rawInstallMode === "PROVIDER")
         installModeLabel = `Conector ERP (${providerInfo.label})`;

@@ -50,14 +50,6 @@ const CONFIG = (function () {
       installationMode: "INSTALLATION_MODE",
     }),
 
-    // Getters de retrocompatibilidad para llamadas heredadas
-    get activeProviderProperty() {
-      return this.storageKeys.activeProvider;
-    },
-    get installationModeProperty() {
-      return this.storageKeys.installationMode;
-    },
-
     /**
      * @property {Object} developer - Información inmutable de autoría y contacto.
      */
@@ -109,13 +101,6 @@ const CONFIG = (function () {
     httpAttempts: 3,
     retryBaseMs: 1000,
     retryMaxMs: 10000,
-
-    /**
-     * Getter de retrocompatibilidad: apunta a la única fuente de verdad (_quotas).
-     */
-    get executionBudgetMs() {
-      return _quotas.scriptExecutionMaxMs;
-    },
 
     /** @property {Object} quotas - Límites técnicos de Google Workspace. */
     quotas: _quotas,

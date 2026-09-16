@@ -558,3 +558,8 @@ const SystemDefinitions = (function () {
     getSystemSheetByKey,
   });
 })();
+
+// Doble exportación: ámbito global de GAS y compatibilidad con V8 / pruebas unitarias
+if (typeof globalThis !== "undefined") {
+  globalThis.SystemDefinitions = SystemDefinitions;
+}

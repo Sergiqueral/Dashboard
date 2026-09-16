@@ -1054,7 +1054,7 @@ const UiActions = (function () {
         propSet({
           STEL_ORDER_LICENSE_KEY: licenseKey,
           STEL_ORDER_UNLOCKED: "true",
-          [CONFIG.activeProviderProperty]: moduleId,
+          [CONFIG.storageKeys.activeProvider]: moduleId,
         });
       }
 
