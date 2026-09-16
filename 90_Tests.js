@@ -1181,6 +1181,17 @@ const DevTests = (function () {
           "AdBillboard.getAd('STEL_ORDER') reconoce el conector como licenciado con la clave de test.",
         );
       }
+
+      if (typeof AdBillboard.buildMarketplaceHtml === "function") {
+        const html = AdBillboard.buildMarketplaceHtml();
+        assertEqual(
+          typeof html === "string" &&
+            html.includes("<!DOCTYPE html>") &&
+            html.includes("<style>"),
+          true,
+          "AdBillboard.buildMarketplaceHtml() genera un documento HTML válido con estilos.",
+        );
+      }
     }
   }
 

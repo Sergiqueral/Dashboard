@@ -7,6 +7,67 @@
 
 const Engine = (function () {
   // --------------------------------------------------------------------------
+  // RESOLUCIÓN DINÁMICA DE HOJAS
+  // --------------------------------------------------------------------------
+
+  /**
+   * Resuelve el nombre visual de una hoja consultando el catálogo central (SystemCatalog)
+   * o utilizando el fallback especificado si se ejecuta en aislamiento.
+   * @param {string} key - Clave canónica de la hoja (ej. "banks", "sales").
+   * @param {string} fallbackName - Nombre por defecto.
+   * @returns {string} Nombre visual de la hoja.
+   */
+  function resolveSheetName_(key, fallbackName) {
+    if (
+      typeof SystemCatalog !== "undefined" &&
+      typeof SystemCatalog.getSheetName === "function"
+    ) {
+      return SystemCatalog.getSheetName(key, fallbackName);
+    }
+    if (
+      typeof SystemCatalog !== "undefined" &&
+      typeof SystemCatalog.getNamesMap === "function"
+    ) {
+      const map = SystemCatalog.getNamesMap();
+      if (map && map[key]) return map[key];
+    }
+    return fallbackName;
+  }
+
+  /**
+   * Sanitiza y entrecomilla un nombre de hoja para fórmulas de Google Sheets
+   * si contiene espacios o caracteres especiales no alfanuméricos.
+   * @param {string} name - Nombre de la hoja a entrecomillar.
+   * @returns {string} Referencia segura para fórmulas (ej. 'Gastos Fijos' o Bancos).
+   */
+  function quoteSheet_(name) {
+    if (!name) return "''";
+    const cleaned = String(name).replace(/^'+|'+$/g, "");
+    return /^[a-zA-Z0-9_]+$/.test(cleaned)
+      ? cleaned
+      : `'${cleaned.replace(/'/g, "''")}'`;
+  }
+
+  // Referencias canónicas resueltas a nivel de catálogo
+  const S_BANKS = quoteSheet_(resolveSheetName_("banks", "Bancos"));
+  const S_SALES = quoteSheet_(resolveSheetName_("sales", "Ventas"));
+  const S_PURCHASES = quoteSheet_(resolveSheetName_("purchases", "Compras"));
+  const S_REFUNDS = quoteSheet_(resolveSheetName_("refunds", "Abonos"));
+  const S_EXPENSES = quoteSheet_(resolveSheetName_("expenses", "Gastos"));
+  const S_FIXED_EXPENSES = quoteSheet_(
+    resolveSheetName_("fixed_expenses", "Gastos Fijos"),
+  );
+  const S_RECURRING_INCOME = quoteSheet_(
+    resolveSheetName_("recurring_income", "Ingresos Recurrentes"),
+  );
+  const S_TEAM = quoteSheet_(resolveSheetName_("team", "Equipo"));
+  const S_ADJUSTMENTS = quoteSheet_(
+    resolveSheetName_("balance_adjustments", "Ajustes de Saldo"),
+  );
+  const S_INVENTORY = quoteSheet_(resolveSheetName_("inventory", "Inventario"));
+  const S_LOGS = quoteSheet_(resolveSheetName_("log", "Logs"));
+
+  // --------------------------------------------------------------------------
   // CONSTANTES Y FUNCIONES AUXILIARES (Helpers)
   // --------------------------------------------------------------------------
 
@@ -19,13 +80,16 @@ const Engine = (function () {
    * Helper: Calcula el coste/ingreso mensual equivalente de partidas con distintas periodicidades.
    * Divide el importe anualizado entre 12 para extraer la prorrata mensual exacta.
    */
-  function monthlyEquivalentFormula_(sheetName, flowType, valueExpression) {
-    const active = `'${sheetName}'!$A$2:$A="SÍ"`;
-    const periodicity = `'${sheetName}'!$F$2:$F`;
-    const value = valueExpression || `'${sheetName}'!$L$2:$L`;
-    const flowFilter = flowType
-      ? `*('${sheetName}'!$D$2:$D="${flowType}")`
-      : "";
+  function monthlyEquivalentFormula_(
+    sheetRefOrName,
+    flowType,
+    valueExpression,
+  ) {
+    const sheetRef = quoteSheet_(sheetRefOrName);
+    const active = `${sheetRef}!$A$2:$A="SÍ"`;
+    const periodicity = `${sheetRef}!$F$2:$F`;
+    const value = valueExpression || `${sheetRef}!$L$2:$L`;
+    const flowFilter = flowType ? `*(${sheetRef}!$D$2:$D="${flowType}")` : "";
     return `=SUMPRODUCT((${active})${flowFilter}*(${value})*((${periodicity}="Mensual")+(${periodicity}="Bimestral")/2+(${periodicity}="Trimestral")/3+(${periodicity}="Anual")/12+(${periodicity}="Bienal")/24))`;
   }
 
@@ -33,7 +97,7 @@ const Engine = (function () {
    * Helper: Suma los ajustes manuales de tesorería del mes en curso, filtrando por Tipo de Flujo.
    */
   function balanceAdjustmentFormula_(flowType) {
-    const sheet = "'Ajustes de Saldo'";
+    const sheet = S_ADJUSTMENTS;
     const monthStart = "EOMONTH(TODAY(),-1)+1";
     const monthEnd = "EOMONTH(TODAY(),0)";
     return `=SUMIFS(${sheet}!$G$2:$G,${sheet}!$D$2:$D,"${flowType}",${sheet}!$A$2:$A,">="&(${monthStart}),${sheet}!$A$2:$A,"<="&${monthEnd})-SUMIFS(${sheet}!$G$2:$G,${sheet}!$D$2:$D,"${flowType}",${sheet}!$A$2:$A,">="&(${monthStart}),${sheet}!$A$2:$A,"<="&${monthEnd},${sheet}!$E$2:$E,"<>",${sheet}!$F$2:$F,"<>")`;
@@ -41,19 +105,25 @@ const Engine = (function () {
 
   /**
    * Helper: Previene fórmulas "espagueti". Genera dinámicamente un SUMIFS filtrado por el mes actual.
-   * @param {string} sheetName - Hoja destino (ej. "Ventas").
+   * @param {string} sheetRefOrName - Hoja destino (ej. S_SALES o "Ventas").
    * @param {string} sumCol - Columna de valores a sumar (ej. "G" Total, "E" Base).
    * @param {string} dateCol - Columna de fecha a filtrar (ej. "H" Pago, "C" Documento).
    * @param {boolean} requirePaid - Si es true, exige que la columna J (Pagado) sea "SÍ".
    */
-  function currentMonthSumFormula_(sheetName, sumCol, dateCol, requirePaid) {
+  function currentMonthSumFormula_(
+    sheetRefOrName,
+    sumCol,
+    dateCol,
+    requirePaid,
+  ) {
+    const sheetRef = quoteSheet_(sheetRefOrName);
     const monthStart = '">="&(EOMONTH(TODAY(),-1)+1)';
     const monthEnd = '"<="&EOMONTH(TODAY(),0)';
 
     if (requirePaid) {
-      return `=SUMIFS(${sheetName}!${sumCol}2:${sumCol}, ${sheetName}!J2:J, "SÍ", ${sheetName}!${dateCol}2:${dateCol}, ${monthStart}, ${sheetName}!${dateCol}2:${dateCol}, ${monthEnd})`;
+      return `=SUMIFS(${sheetRef}!${sumCol}2:${sumCol}, ${sheetRef}!J2:J, "SÍ", ${sheetRef}!${dateCol}2:${dateCol}, ${monthStart}, ${sheetRef}!${dateCol}2:${dateCol}, ${monthEnd})`;
     } else {
-      return `=SUMIFS(${sheetName}!${sumCol}2:${sumCol}, ${sheetName}!${dateCol}2:${dateCol}, ${monthStart}, ${sheetName}!${dateCol}2:${dateCol}, ${monthEnd})`;
+      return `=SUMIFS(${sheetRef}!${sumCol}2:${sumCol}, ${sheetRef}!${dateCol}2:${dateCol}, ${monthStart}, ${sheetRef}!${dateCol}2:${dateCol}, ${monthEnd})`;
     }
   }
 
@@ -69,7 +139,7 @@ const Engine = (function () {
     Object.freeze({
       id: "SALDO_BANCARIO",
       label: "Saldo total de tesorería",
-      formula: '=SUMIFS(Bancos!F2:F, Bancos!A2:A, "SÍ")',
+      formula: `=SUMIFS(${S_BANKS}!F2:F, ${S_BANKS}!A2:A, "SÍ")`,
       format: "currency",
       notas:
         "Suma de los saldos actuales de las cuentas activas en la hoja Bancos. Constituye la base bruta para calcular la CAJA_DISPONIBLE.",
@@ -105,8 +175,7 @@ const Engine = (function () {
     Object.freeze({
       id: "GASTO_MENSUAL_PROMEDIO",
       label: "Consumo medio mensual de caja / Burn Rate",
-      formula:
-        '=(SUMIFS(Compras!G2:G,Compras!J2:J,"SÍ",Compras!H2:H,">="&(TODAY()-90),Compras!H2:H,"<="&TODAY())+SUMIFS(Gastos!G2:G,Gastos!J2:J,"SÍ",Gastos!H2:H,">="&(TODAY()-90),Gastos!H2:H,"<="&TODAY()))/3 + GASTOS_FIJOS_MES_OPERATIVO + NOMINAS_MES',
+      formula: `=(SUMIFS(${S_PURCHASES}!G2:G,${S_PURCHASES}!J2:J,"SÍ",${S_PURCHASES}!H2:H,">="&(TODAY()-90),${S_PURCHASES}!H2:H,"<="&TODAY())+SUMIFS(${S_EXPENSES}!G2:G,${S_EXPENSES}!J2:J,"SÍ",${S_EXPENSES}!H2:H,">="&(TODAY()-90),${S_EXPENSES}!H2:H,"<="&TODAY()))/3 + GASTOS_FIJOS_MES_OPERATIVO + NOMINAS_MES`,
       format: "currency",
       notas:
         "Ritmo de quema de caja (Burn Rate). Promedia los pagos reales a proveedores/gastos de los últimos 90 días, sumando GASTOS_FIJOS_MES_OPERATIVO y NOMINAS_MES (Bloque 6).",
@@ -381,8 +450,7 @@ const Engine = (function () {
     Object.freeze({
       id: "VENTAS_NETAS",
       label: "Importe neto de cifra de negocios (YTD)",
-      formula:
-        '=SUMIFS(Ventas!E2:E, Ventas!C2:C, ">="&INICIO_EJERCICIO, Ventas!C2:C, "<="&TODAY()) + SUMIFS(Abonos!E2:E, Abonos!C2:C, ">="&INICIO_EJERCICIO, Abonos!C2:C, "<="&TODAY())',
+      formula: `=SUMIFS(${S_SALES}!E2:E, ${S_SALES}!C2:C, ">="&INICIO_EJERCICIO, ${S_SALES}!C2:C, "<="&TODAY()) + SUMIFS(${S_REFUNDS}!E2:E, ${S_REFUNDS}!C2:C, ">="&INICIO_EJERCICIO, ${S_REFUNDS}!C2:C, "<="&TODAY())`,
       format: "currency",
       notas:
         "Facturación acumulada del año (Devengo, base imponible). Resta los abonos a las ventas desde el INICIO_EJERCICIO hasta hoy.",
@@ -391,8 +459,7 @@ const Engine = (function () {
     Object.freeze({
       id: "AJUSTE_EXISTENCIAS_EJERCICIO",
       label: "Variación de existencias (YTD)",
-      formula:
-        '=SUMIFS(Inventario!C2:C, Inventario!A2:A, ">="&INICIO_EJERCICIO, Inventario!A2:A, "<="&TODAY())',
+      formula: `=SUMIFS(${S_INVENTORY}!C2:C, ${S_INVENTORY}!A2:A, ">="&INICIO_EJERCICIO, ${S_INVENTORY}!A2:A, "<="&TODAY())`,
       format: "currency",
       notas:
         "Variación contable del inventario acumulada en el año. Cruza con la hoja Inventario para corregir el coste en el RESULTADO_OPERATIVO.",
@@ -401,8 +468,7 @@ const Engine = (function () {
     Object.freeze({
       id: "RESULTADO_OPERATIVO",
       label: "Resultado operativo / EBITDA (YTD)",
-      formula:
-        '=VENTAS_NETAS - SUMIFS(Compras!E2:E, Compras!C2:C, ">="&INICIO_EJERCICIO, Compras!C2:C, "<="&TODAY()) - SUMIFS(Gastos!E2:E, Gastos!C2:C, ">="&INICIO_EJERCICIO, Gastos!C2:C, "<="&TODAY()) + AJUSTE_EXISTENCIAS_EJERCICIO',
+      formula: `=VENTAS_NETAS - SUMIFS(${S_PURCHASES}!E2:E, ${S_PURCHASES}!C2:C, ">="&INICIO_EJERCICIO, ${S_PURCHASES}!C2:C, "<="&TODAY()) - SUMIFS(${S_EXPENSES}!E2:E, ${S_EXPENSES}!C2:C, ">="&INICIO_EJERCICIO, ${S_EXPENSES}!C2:C, "<="&TODAY()) + AJUSTE_EXISTENCIAS_EJERCICIO`,
       format: "currency",
       notas:
         "EBITDA del ejercicio (Devengo). Resta compras y gastos (base imponible) a las VENTAS_NETAS, sumando el AJUSTE_EXISTENCIAS_EJERCICIO.",
@@ -442,8 +508,7 @@ const Engine = (function () {
     Object.freeze({
       id: "PENDIENTE_COBRO",
       label: "Cuentas por cobrar (Total)",
-      formula:
-        '=SUMIFS(Ventas!G2:G, Ventas!J2:J, "NO") + SUMIFS(Abonos!G2:G, Abonos!J2:J, "NO")',
+      formula: `=SUMIFS(${S_SALES}!G2:G, ${S_SALES}!J2:J, "NO") + SUMIFS(${S_REFUNDS}!G2:G, ${S_REFUNDS}!J2:J, "NO")`,
       format: "currency",
       notas:
         "Derechos comerciales pendientes (incluye IVA). Cruza hojas Ventas y Abonos donde el estado sea 'NO' pagado.",
@@ -452,8 +517,7 @@ const Engine = (function () {
     Object.freeze({
       id: "PENDIENTE_PAGO",
       label: "Cuentas por pagar (Total)",
-      formula:
-        '=SUMIFS(Compras!G2:G, Compras!J2:J, "NO") + SUMIFS(Gastos!G2:G, Gastos!J2:J, "NO")',
+      formula: `=SUMIFS(${S_PURCHASES}!G2:G, ${S_PURCHASES}!J2:J, "NO") + SUMIFS(${S_EXPENSES}!G2:G, ${S_EXPENSES}!J2:J, "NO")`,
       format: "currency",
       notas:
         "Obligaciones comerciales pendientes (incluye IVA). Cruza hojas Compras y Gastos donde el estado sea 'NO' pagado. Alimenta la COBERTURA_DEUDAS (Bloque 1).",
@@ -480,8 +544,7 @@ const Engine = (function () {
     Object.freeze({
       id: "MOROSIDAD_CLIENTES",
       label: "Deuda de clientes vencida (Morosidad)",
-      formula:
-        '=SUMIFS(Ventas!G2:G, Ventas!J2:J, "NO", Ventas!I2:I, "<"&TODAY())',
+      formula: `=SUMIFS(${S_SALES}!G2:G, ${S_SALES}!J2:J, "NO", ${S_SALES}!I2:I, "<"&TODAY())`,
       format: "currency",
       notas:
         "Riesgo de liquidez. Suma las facturas de la hoja Ventas pendientes de cobro cuyo vencimiento es anterior a hoy.",
@@ -501,7 +564,8 @@ const Engine = (function () {
       label: "Caja Teórica + Cobros (Clientes)",
       formula: "=SALDO_BANCARIO + PENDIENTE_COBRO",
       format: "currency",
-      notas: "Suma del saldo disponible en banco y las facturas pendientes de cobrar a clientes."
+      notas:
+        "Suma del saldo disponible en banco y las facturas pendientes de cobrar a clientes.",
     }),
 
     Object.freeze({
@@ -509,7 +573,8 @@ const Engine = (function () {
       label: "Pagos (Proveedores) + Impuestos",
       formula: "=PENDIENTE_PAGO + IMPUESTOS_PENDIENTES",
       format: "currency",
-      notas: "Suma de los pagos pendientes a proveedores/gastos y la provisión de impuestos."
+      notas:
+        "Suma de los pagos pendientes a proveedores/gastos y la provisión de impuestos.",
     }),
 
     Object.freeze({
@@ -517,7 +582,8 @@ const Engine = (function () {
       label: "Posición líquida global",
       formula: "=TOTAL_DISPONIBLE_COBROS - TOTAL_PAGOS_IMPUESTOS",
       format: "currency",
-      notas: "Capacidad de liquidación. Diferencia entre el capital total a favor (saldo bancario calculado más deudas de clientes) y la suma de todos los compromisos (pagos pendientes e impuestos). Indica el saldo neto definitivo con el que contaría la empresa tras saldar absolutamente todas sus operaciones a corto plazo."
+      notas:
+        "Capacidad de liquidación. Diferencia entre el capital total a favor (saldo bancario calculado más deudas de clientes) y la suma de todos los compromisos (pagos pendientes e impuestos). Indica el saldo neto definitivo con el que contaría la empresa tras saldar absolutamente todas sus operaciones a corto plazo.",
     }),
 
     Object.freeze({
@@ -535,8 +601,7 @@ const Engine = (function () {
     Object.freeze({
       id: "IVA_NETO",
       label: "Saldo de IVA estimado (Trimestre en curso)",
-      formula:
-        '=IF(CFG_TAX_IVA_REGIME="Exento",0,SUMIFS(Ventas!F2:F,Ventas!C2:C,">="&(EOMONTH(TODAY(),-MOD(MONTH(TODAY())-1,3)-1)+1),Ventas!C2:C,"<="&TODAY())+SUMIFS(Abonos!F2:F,Abonos!C2:C,">="&(EOMONTH(TODAY(),-MOD(MONTH(TODAY())-1,3)-1)+1),Abonos!C2:C,"<="&TODAY())-(SUMIFS(Compras!F2:F,Compras!C2:C,">="&(EOMONTH(TODAY(),-MOD(MONTH(TODAY())-1,3)-1)+1),Compras!C2:C,"<="&TODAY())+SUMIFS(Gastos!F2:F,Gastos!C2:C,">="&(EOMONTH(TODAY(),-MOD(MONTH(TODAY())-1,3)-1)+1),Gastos!C2:C,"<="&TODAY()))*CFG_TAX_IVA_PRORATA)',
+      formula: `=IF(CFG_TAX_IVA_REGIME="Exento",0,SUMIFS(${S_SALES}!F2:F,${S_SALES}!C2:C,">="&(EOMONTH(TODAY(),-MOD(MONTH(TODAY())-1,3)-1)+1),${S_SALES}!C2:C,"<="&TODAY())+SUMIFS(${S_REFUNDS}!F2:F,${S_REFUNDS}!C2:C,">="&(EOMONTH(TODAY(),-MOD(MONTH(TODAY())-1,3)-1)+1),${S_REFUNDS}!C2:C,"<="&TODAY())-(SUMIFS(${S_PURCHASES}!F2:F,${S_PURCHASES}!C2:C,">="&(EOMONTH(TODAY(),-MOD(MONTH(TODAY())-1,3)-1)+1),${S_PURCHASES}!C2:C,"<="&TODAY())+SUMIFS(${S_EXPENSES}!F2:F,${S_EXPENSES}!C2:C,">="&(EOMONTH(TODAY(),-MOD(MONTH(TODAY())-1,3)-1)+1),${S_EXPENSES}!C2:C,"<="&TODAY()))*CFG_TAX_IVA_PRORATA)`,
       format: "currency",
       notas:
         "Estimación Modelo 303. Calcula el IVA repercutido menos el soportado del trimestre en curso aplicando la prorrata de Ajustes.",
@@ -546,9 +611,9 @@ const Engine = (function () {
       id: "RETENCIONES_IRPF_MES",
       label: "Retenciones de IRPF estimadas (Media mensual)",
       formula: monthlyEquivalentFormula_(
-        "Gastos Fijos",
+        S_FIXED_EXPENSES,
         null,
-        "'Gastos Fijos'!$I$2:$I*'Gastos Fijos'!$K$2:$K",
+        `${S_FIXED_EXPENSES}!$I$2:$I*${S_FIXED_EXPENSES}!$K$2:$K`,
       ),
       format: "currency",
       notas:
@@ -597,8 +662,7 @@ const Engine = (function () {
     Object.freeze({
       id: "FONDO_IMPUESTOS_APARTADO",
       label: "Fondos fiscales en reserva (Cuentas protegidas)",
-      formula:
-        '=SUMIFS(Bancos!F2:F, Bancos!A2:A, "SÍ", Bancos!G2:G, "*Impuestos*") + SUMIFS(Bancos!F2:F, Bancos!A2:A, "SÍ", Bancos!G2:G, "*Reserva*")',
+      formula: `=SUMIFS(${S_BANKS}!F2:F, ${S_BANKS}!A2:A, "SÍ", ${S_BANKS}!G2:G, "*Impuestos*") + SUMIFS(${S_BANKS}!F2:F, ${S_BANKS}!A2:A, "SÍ", ${S_BANKS}!G2:G, "*Reserva*")`,
       format: "currency",
       notas:
         "Saldo total disponible en cuentas bancarias clasificadas con uso 'Impuestos' o 'Reserva'. Evita mezclar el dinero de Hacienda con la tesorería de operaciones.",
@@ -617,8 +681,7 @@ const Engine = (function () {
     Object.freeze({
       id: "IVA_REPERCUTIDO_MES",
       label: "IVA repercutido neto facturado (Mes actual)",
-      formula:
-        '=SUMIFS(Ventas!F2:F, Ventas!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Ventas!C2:C, "<="&EOMONTH(TODAY(),0)) + SUMIFS(Abonos!F2:F, Abonos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Abonos!C2:C, "<="&EOMONTH(TODAY(),0))',
+      formula: `=SUMIFS(${S_SALES}!F2:F, ${S_SALES}!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), ${S_SALES}!C2:C, "<="&EOMONTH(TODAY(),0)) + SUMIFS(${S_REFUNDS}!F2:F, ${S_REFUNDS}!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), ${S_REFUNDS}!C2:C, "<="&EOMONTH(TODAY(),0))`,
       format: "currency",
       notas:
         "Total de IVA facturado a clientes en el mes actual descontando abonos comerciales (criterio de devengo).",
@@ -627,8 +690,7 @@ const Engine = (function () {
     Object.freeze({
       id: "IVA_SOPORTADO_MES",
       label: "IVA soportado en compras y gastos (Mes actual)",
-      formula:
-        '=SUMIFS(Compras!F2:F, Compras!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Compras!C2:C, "<="&EOMONTH(TODAY(),0)) + SUMIFS(Gastos!F2:F, Gastos!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), Gastos!C2:C, "<="&EOMONTH(TODAY(),0))',
+      formula: `=SUMIFS(${S_PURCHASES}!F2:F, ${S_PURCHASES}!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), ${S_PURCHASES}!C2:C, "<="&EOMONTH(TODAY(),0)) + SUMIFS(${S_EXPENSES}!F2:F, ${S_EXPENSES}!C2:C, ">="&(EOMONTH(TODAY(),-1)+1), ${S_EXPENSES}!C2:C, "<="&EOMONTH(TODAY(),0))`,
       format: "currency",
       notas:
         "Total de cuotas de IVA devengadas en facturas de proveedores y acreedores recibidas durante el mes actual.",
@@ -688,7 +750,7 @@ const Engine = (function () {
     Object.freeze({
       id: "VENTAS_COBRADAS_BASE",
       label: "Ventas históricas cobradas (Base Imponible)",
-      formula: '=SUMIFS(Ventas!E2:E, Ventas!J2:J, "SÍ")',
+      formula: `=SUMIFS(${S_SALES}!E2:E, ${S_SALES}!J2:J, "SÍ")`,
       format: "currency",
       notas: "Acumulador bruto sin filtros de fecha. Uso interno.",
     }),
@@ -696,7 +758,7 @@ const Engine = (function () {
     Object.freeze({
       id: "COMPRAS_PAGADAS_BASE",
       label: "Compras históricas pagadas (Base Imponible)",
-      formula: '=-SUMIFS(Compras!E2:E, Compras!J2:J, "SÍ")',
+      formula: `=-SUMIFS(${S_PURCHASES}!E2:E, ${S_PURCHASES}!J2:J, "SÍ")`,
       format: "currency",
       notas:
         "Acumulador bruto sin filtros de fecha (signo negativo). Uso interno.",
@@ -705,7 +767,7 @@ const Engine = (function () {
     Object.freeze({
       id: "ABONOS_PAGADOS_BASE",
       label: "Devoluciones históricas pagadas (Base Imponible)",
-      formula: '=SUMIFS(Abonos!E2:E, Abonos!J2:J, "SÍ")',
+      formula: `=SUMIFS(${S_REFUNDS}!E2:E, ${S_REFUNDS}!J2:J, "SÍ")`,
       format: "currency",
       notas: "Acumulador bruto sin filtros de fecha. Uso interno.",
     }),
@@ -713,7 +775,7 @@ const Engine = (function () {
     Object.freeze({
       id: "GASTOS_PAGADOS_BASE",
       label: "Gastos operativos históricos pagados (Base Imponible)",
-      formula: '=-SUMIFS(Gastos!E2:E, Gastos!J2:J, "SÍ")',
+      formula: `=-SUMIFS(${S_EXPENSES}!E2:E, ${S_EXPENSES}!J2:J, "SÍ")`,
       format: "currency",
       notas:
         "Acumulador bruto sin filtros de fecha (signo negativo). Uso interno.",
@@ -722,7 +784,7 @@ const Engine = (function () {
     Object.freeze({
       id: "VENTAS_COBRADAS_TOTAL",
       label: "Cobros históricos por ventas (Total con IVA)",
-      formula: '=SUMIFS(Ventas!G2:G, Ventas!J2:J, "SÍ")',
+      formula: `=SUMIFS(${S_SALES}!G2:G, ${S_SALES}!J2:J, "SÍ")`,
       format: "currency",
       notas:
         "Acumulador total de caja. Alimenta la fórmula de FLUJO_CAJA histórico (Bloque 2).",
@@ -731,7 +793,7 @@ const Engine = (function () {
     Object.freeze({
       id: "COMPRAS_PAGADAS_TOTAL",
       label: "Pagos históricos a proveedores (Total con IVA)",
-      formula: '=-SUMIFS(Compras!G2:G, Compras!J2:J, "SÍ")',
+      formula: `=-SUMIFS(${S_PURCHASES}!G2:G, ${S_PURCHASES}!J2:J, "SÍ")`,
       format: "currency",
       notas:
         "Acumulador total de salidas (signo negativo). Alimenta la fórmula de FLUJO_CAJA histórico (Bloque 2).",
@@ -740,7 +802,7 @@ const Engine = (function () {
     Object.freeze({
       id: "ABONOS_PAGADOS_TOTAL",
       label: "Pagos históricos por devoluciones (Total con IVA)",
-      formula: '=SUMIFS(Abonos!G2:G, Abonos!J2:J, "SÍ")',
+      formula: `=SUMIFS(${S_REFUNDS}!G2:G, ${S_REFUNDS}!J2:J, "SÍ")`,
       format: "currency",
       notas:
         "Acumulador total de salidas negativas. Alimenta la fórmula de FLUJO_CAJA histórico (Bloque 2).",
@@ -749,7 +811,7 @@ const Engine = (function () {
     Object.freeze({
       id: "GASTOS_PAGADOS_TOTAL",
       label: "Pagos históricos por gastos operativos (Total con IVA)",
-      formula: '=-SUMIFS(Gastos!G2:G, Gastos!J2:J, "SÍ")',
+      formula: `=-SUMIFS(${S_EXPENSES}!G2:G, ${S_EXPENSES}!J2:J, "SÍ")`,
       format: "currency",
       notas:
         "Acumulador total de salidas de gasto (signo negativo). Alimenta la fórmula de FLUJO_CAJA histórico (Bloque 2).",
@@ -766,7 +828,7 @@ const Engine = (function () {
     Object.freeze({
       id: "TOTAL_COMPRAS",
       label: "Volumen histórico de compras (Base Imponible)",
-      formula: "=SUM(Compras!E2:E)",
+      formula: `=SUM(${S_PURCHASES}!E2:E)`,
       format: "currency",
       notas:
         "Total devengado en compras desde el origen de datos. Uso interno.",
@@ -775,7 +837,7 @@ const Engine = (function () {
     Object.freeze({
       id: "TOTAL_GASTOS",
       label: "Volumen histórico de gastos (Base Imponible)",
-      formula: "=SUM(Gastos!E2:E)",
+      formula: `=SUM(${S_EXPENSES}!E2:E)`,
       format: "currency",
       notas:
         "Total devengado en gastos operativos desde el origen de datos. Uso interno.",
@@ -788,8 +850,7 @@ const Engine = (function () {
     Object.freeze({
       id: "NOMINAS_MES",
       label: "Coste de personal vigente (Media mensual)",
-      formula:
-        '=SUMIFS(Equipo!L2:L,Equipo!A2:A,"SÍ",Equipo!G2:G,"<="&TODAY(),Equipo!H2:H,"")+SUMIFS(Equipo!L2:L,Equipo!A2:A,"SÍ",Equipo!G2:G,"<="&TODAY(),Equipo!H2:H,">="&TODAY())',
+      formula: `=SUMIFS(${S_TEAM}!L2:L,${S_TEAM}!A2:A,"SÍ",${S_TEAM}!G2:G,"<="&TODAY(),${S_TEAM}!H2:H,"")+SUMIFS(${S_TEAM}!L2:L,${S_TEAM}!A2:A,"SÍ",${S_TEAM}!G2:G,"<="&TODAY(),${S_TEAM}!H2:H,">="&TODAY())`,
       format: "currency",
       notas:
         "Cruza la hoja Equipo. Suma coste empresa total de empleados activos. Base para el COSTE_ESTRUCTURA_MES.",
@@ -798,7 +859,7 @@ const Engine = (function () {
     Object.freeze({
       id: "GASTOS_FIJOS_MES_OPERATIVO",
       label: "Gastos fijos operativos (Media mensual)",
-      formula: monthlyEquivalentFormula_("Gastos Fijos", "Operativo"),
+      formula: monthlyEquivalentFormula_(S_FIXED_EXPENSES, "Operativo"),
       format: "currency",
       notas:
         "Base recurrente de gastos operativos (hoja Gastos Fijos). Componente principal del COSTE_ESTRUCTURA_MES.",
@@ -807,7 +868,7 @@ const Engine = (function () {
     Object.freeze({
       id: "GASTOS_FIJOS_MES_INVERSION",
       label: "Gastos fijos de inversión (Media mensual)",
-      formula: monthlyEquivalentFormula_("Gastos Fijos", "Inversión"),
+      formula: monthlyEquivalentFormula_(S_FIXED_EXPENSES, "Inversión"),
       format: "currency",
       notas:
         "Compromisos recurrentes clasificados como inversión. Se deducirán para hallar el FCI.",
@@ -816,7 +877,7 @@ const Engine = (function () {
     Object.freeze({
       id: "GASTOS_FIJOS_MES_FINANCIACION",
       label: "Gastos fijos de financiación (Media mensual)",
-      formula: monthlyEquivalentFormula_("Gastos Fijos", "Financiación"),
+      formula: monthlyEquivalentFormula_(S_FIXED_EXPENSES, "Financiación"),
       format: "currency",
       notas:
         "Compromisos recurrentes de deudas/préstamos. Se deducirán para hallar el FCF.",
@@ -825,7 +886,7 @@ const Engine = (function () {
     Object.freeze({
       id: "INGRESOS_FIJOS_MES_OPERATIVO",
       label: "Ingresos recurrentes operativos (Media mensual)",
-      formula: monthlyEquivalentFormula_("Ingresos Recurrentes", "Operativo"),
+      formula: monthlyEquivalentFormula_(S_RECURRING_INCOME, "Operativo"),
       format: "currency",
       notas:
         "Base de ingresos seguros. Sirve para calcular el RESULTADO_RECURRENTE_MES y la COBERTURA_ESTRUCTURA.",
@@ -834,7 +895,7 @@ const Engine = (function () {
     Object.freeze({
       id: "INGRESOS_FIJOS_MES_INVERSION",
       label: "Ingresos recurrentes de inversión (Media mensual)",
-      formula: monthlyEquivalentFormula_("Ingresos Recurrentes", "Inversión"),
+      formula: monthlyEquivalentFormula_(S_RECURRING_INCOME, "Inversión"),
       format: "currency",
       notas: "Ingresos pasivos/desinversiones. Componente sumatorio del FCI.",
     }),
@@ -842,10 +903,7 @@ const Engine = (function () {
     Object.freeze({
       id: "INGRESOS_FIJOS_MES_FINANCIACION",
       label: "Ingresos recurrentes de financiación (Media mensual)",
-      formula: monthlyEquivalentFormula_(
-        "Ingresos Recurrentes",
-        "Financiación",
-      ),
+      formula: monthlyEquivalentFormula_(S_RECURRING_INCOME, "Financiación"),
       format: "currency",
       notas:
         "Inyecciones recurrentes de liquidez externa. Componente sumatorio del FCF.",
@@ -963,7 +1021,7 @@ const Engine = (function () {
     Object.freeze({
       id: "COBROS_VENTAS_MES",
       label: "Cobros por ventas (Mes actual)",
-      formula: currentMonthSumFormula_("Ventas", "G", "H", true),
+      formula: currentMonthSumFormula_(S_SALES, "G", "H", true),
       format: "currency",
       notas:
         "Dinero real ingresado este mes (columna H 'Fecha pago'). Componente positivo del COBROS_TOTALES_MES.",
@@ -972,7 +1030,7 @@ const Engine = (function () {
     Object.freeze({
       id: "PAGOS_DEVOLUCIONES_MES",
       label: "Devoluciones a clientes (Mes actual)",
-      formula: currentMonthSumFormula_("Abonos", "G", "H", true),
+      formula: currentMonthSumFormula_(S_REFUNDS, "G", "H", true),
       format: "currency",
       notas:
         "Dinero real devuelto este mes (columna H 'Fecha pago'). Componente negativo del COBROS_TOTALES_MES.",
@@ -990,7 +1048,7 @@ const Engine = (function () {
     Object.freeze({
       id: "PAGOS_PROVEEDORES_MES",
       label: "Pagos a proveedores (Mes actual)",
-      formula: currentMonthSumFormula_("Compras", "G", "H", true),
+      formula: currentMonthSumFormula_(S_PURCHASES, "G", "H", true),
       format: "currency",
       notas:
         "Salidas reales de tesorería por compras (columna H 'Fecha pago'). Componente de PAGOS_TOTALES_MES.",
@@ -999,7 +1057,7 @@ const Engine = (function () {
     Object.freeze({
       id: "PAGOS_GASTOS_MES",
       label: "Pagos por gastos operativos (Mes actual)",
-      formula: currentMonthSumFormula_("Gastos", "G", "H", true),
+      formula: currentMonthSumFormula_(S_EXPENSES, "G", "H", true),
       format: "currency",
       notas:
         "Salidas reales de tesorería por gastos (columna H 'Fecha pago'). Componente de PAGOS_TOTALES_MES.",
@@ -1028,7 +1086,7 @@ const Engine = (function () {
     Object.freeze({
       id: "INGRESOS_VENTAS_MES",
       label: "Ingresos por ventas (Mes actual)",
-      formula: currentMonthSumFormula_("Ventas", "E", "C", false),
+      formula: currentMonthSumFormula_(S_SALES, "E", "C", false),
       format: "currency",
       notas:
         "Facturación comercial del mes (columna C 'Fecha documento'). Componente positivo del INCN_MES.",
@@ -1037,7 +1095,7 @@ const Engine = (function () {
     Object.freeze({
       id: "INGRESOS_ABONOS_MES",
       label: "Abonos emitidos (Mes actual)",
-      formula: currentMonthSumFormula_("Abonos", "E", "C", false),
+      formula: currentMonthSumFormula_(S_REFUNDS, "E", "C", false),
       format: "currency",
       notas:
         "Reducciones comerciales del mes (columna C 'Fecha documento'). Componente negativo del INCN_MES.",
@@ -1055,7 +1113,7 @@ const Engine = (function () {
     Object.freeze({
       id: "APROVISIONAMIENTOS_MES",
       label: "Aprovisionamientos (Mes actual)",
-      formula: currentMonthSumFormula_("Compras", "E", "C", false),
+      formula: currentMonthSumFormula_(S_PURCHASES, "E", "C", false),
       format: "currency",
       notas:
         "Coste devengado en compras de mercaderías (columna C 'Fecha documento'). Componente de TOTAL_GASTOS_DEVENGADOS_MES.",
@@ -1064,7 +1122,7 @@ const Engine = (function () {
     Object.freeze({
       id: "GASTOS_EXPLOTACION_MES",
       label: "Gastos de explotación (Mes actual)",
-      formula: currentMonthSumFormula_("Gastos", "E", "C", false),
+      formula: currentMonthSumFormula_(S_EXPENSES, "E", "C", false),
       format: "currency",
       notas:
         "Coste devengado en servicios exteriores (columna C 'Fecha documento'). Componente de TOTAL_GASTOS_DEVENGADOS_MES.",
@@ -1082,7 +1140,7 @@ const Engine = (function () {
     Object.freeze({
       id: "AJUSTE_EXISTENCIAS_MES",
       label: "Variación de existencias (Mes actual)",
-      formula: currentMonthSumFormula_("Inventario", "C", "A", false),
+      formula: currentMonthSumFormula_(S_INVENTORY, "C", "A", false),
       format: "currency",
       notas:
         "Regula el margen bruto contabilizando los cierres de inventario (hoja Inventario). Corrige el RESULTADO_OPERATIVO_MES sumando stock acumulado.",
@@ -1228,8 +1286,7 @@ const Engine = (function () {
     Object.freeze({
       id: "PLANTILLA_ACTIVA",
       label: "Plantilla activa de trabajadores",
-      formula:
-        '=MAX(1, COUNTIFS(Equipo!A2:A, "SÍ", Equipo!G2:G, "<="&TODAY(), Equipo!H2:H, "") + COUNTIFS(Equipo!A2:A, "SÍ", Equipo!G2:G, "<="&TODAY(), Equipo!H2:H, ">="&TODAY()))',
+      formula: `=MAX(1, COUNTIFS(${S_TEAM}!A2:A, "SÍ", ${S_TEAM}!G2:G, "<="&TODAY(), ${S_TEAM}!H2:H, "") + COUNTIFS(${S_TEAM}!A2:A, "SÍ", ${S_TEAM}!G2:G, "<="&TODAY(), ${S_TEAM}!H2:H, ">="&TODAY()))`,
       format: "number",
       notas:
         "Recuento total de empleados activos con fecha de alta válida y sin baja en la hoja Equipo.",
@@ -1276,11 +1333,10 @@ const Engine = (function () {
     Object.freeze({
       id: "INCN_MES_ANTERIOR",
       label: "Ventas netas mes anterior (Devengo)",
-      formula:
-        '=SUMIFS(Ventas!E2:E, Ventas!C2:C, ">="&(EOMONTH(TODAY(),-2)+1), Ventas!C2:C, "<="&EOMONTH(TODAY(),-1)) + SUMIFS(Abonos!E2:E, Abonos!C2:C, ">="&(EOMONTH(TODAY(),-2)+1), Abonos!C2:C, "<="&EOMONTH(TODAY(),-1))',
+      formula: `=SUMIFS(${S_SALES}!E2:E, ${S_SALES}!C2:C, ">="&(EOMONTH(TODAY(),-2)+1), ${S_SALES}!C2:C, "<="&EOMONTH(TODAY(),-1)) + SUMIFS(${S_REFUNDS}!E2:E, ${S_REFUNDS}!C2:C, ">="&(EOMONTH(TODAY(),-2)+1), ${S_REFUNDS}!C2:C, "<="&EOMONTH(TODAY(),-1))`,
       format: "currency",
       notas:
-        "Facturación neta devengada en el mes calendario anterior para cálculo MoM.",
+        "Facturación net devengada en el mes calendario anterior para cálculo MoM.",
     }),
 
     Object.freeze({
@@ -1296,8 +1352,7 @@ const Engine = (function () {
     Object.freeze({
       id: "INCN_MES_ANO_ANTERIOR",
       label: "Ventas netas mismo mes año anterior (Devengo)",
-      formula:
-        '=SUMIFS(Ventas!E2:E, Ventas!C2:C, ">="&EDATE(EOMONTH(TODAY(),-1)+1,-12), Ventas!C2:C, "<="&EDATE(EOMONTH(TODAY(),0),-12)) + SUMIFS(Abonos!E2:E, Abonos!C2:C, ">="&EDATE(EOMONTH(TODAY(),-1)+1,-12), Abonos!C2:C, "<="&EDATE(EOMONTH(TODAY(),0),-12))',
+      formula: `=SUMIFS(${S_SALES}!E2:E, ${S_SALES}!C2:C, ">="&EDATE(EOMONTH(TODAY(),-1)+1,-12), ${S_SALES}!C2:C, "<="&EDATE(EOMONTH(TODAY(),0),-12)) + SUMIFS(${S_REFUNDS}!E2:E, ${S_REFUNDS}!C2:C, ">="&EDATE(EOMONTH(TODAY(),-1)+1,-12), ${S_REFUNDS}!C2:C, "<="&EDATE(EOMONTH(TODAY(),0),-12))`,
       format: "currency",
       notas:
         "Facturación neta devengada en el mismo mes del año anterior para cálculo YoY sin estacionalidad.",
@@ -1361,8 +1416,7 @@ const Engine = (function () {
     Object.freeze({
       id: "ULTIMA_SYNC_FECHA",
       label: "Fecha de última sincronización exitosa",
-      formula:
-        "=IFERROR(LOOKUP(2, 1/(('Logs'!$B$2:$B=\"OK\")*('Logs'!$A$2:$A<>\"\")), 'Logs'!$A$2:$A), \"\")",
+      formula: `=IFERROR(LOOKUP(2, 1/((${S_LOGS}!$B$2:$B="OK")*(${S_LOGS}!$A$2:$A<>"")), ${S_LOGS}!$A$2:$A), "")`,
       format: "date",
       notas:
         "Fecha y hora de la sincronización más reciente registrada en Logs con resultado OK.",
@@ -1371,8 +1425,7 @@ const Engine = (function () {
     Object.freeze({
       id: "ULTIMA_SYNC_USUARIO",
       label: "Usuario de última sincronización",
-      formula:
-        '=IFERROR(REGEXEXTRACT(LOOKUP(2, 1/((\'Logs\'!$B$2:$B="OK")*(\'Logs\'!$A$2:$A<>"")), \'Logs\'!$F$2:$F), "\\|\\s*Usuari[oa]:\\s*([^|\\]]+)"), "Sistema")',
+      formula: `=IFERROR(REGEXEXTRACT(LOOKUP(2, 1/((${S_LOGS}!$B$2:$B="OK")*(${S_LOGS}!$A$2:$A<>"")), ${S_LOGS}!$F$2:$F), "\\|\\s*Usuari[oa]:\\s*([^|\\]]+)"), "Sistema")`,
       format: "text",
       notas:
         "Identificador del usuario que ejecutó la última sincronización registrado en los detalles de Logs.",
@@ -1400,3 +1453,8 @@ const Engine = (function () {
     getById: (id) => METRICS.find((metric) => metric.id === id),
   });
 })();
+
+// Doble exportación: ámbito global de GAS y compatibilidad con V8 / pruebas unitarias
+if (typeof globalThis !== "undefined") {
+  globalThis.Engine = Engine;
+}

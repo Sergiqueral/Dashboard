@@ -245,17 +245,22 @@ const UiText = (function () {
     }),
   });
 
+  const DEFAULT_LOCALE = "es-ES";
+  const TEMPLATE_VAR_REGEX = /\{([a-zA-Z0-9_]+)\}/g;
+
   /**
    * Resuelve el locale dinámico y normalizado del entorno o configuración.
    * Prioridad de resolución:
    * 1. Session.getActiveUserLocale() de Google Apps Script.
    * 2. SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetLocale().
-   * 3. CONFIG.defaults.locale.
-   * 4. Fallback estándar a "es-ES".
+   * 3. Fallback inyectado explícitamente como argumento.
+   * 4. CONFIG.defaults.locale (si CONFIG está disponible en el entorno global).
+   * 5. Fallback estándar a DEFAULT_LOCALE ("es-ES").
    *
+   * @param {string} [fallbackLocale] - Locale opcional para fallback en caso de no resolverse del entorno.
    * @returns {string} Código de locale BCP 47 (ej. "es-ES", "es-MX", "en-US").
    */
-  const resolveLocale = () => {
+  const resolveLocale = (fallbackLocale) => {
     try {
       if (
         typeof Session !== "undefined" &&
@@ -283,6 +288,10 @@ const UiText = (function () {
       }
     } catch (e) {}
 
+    if (fallbackLocale) {
+      return String(fallbackLocale).replace(/_/g, "-");
+    }
+
     if (
       typeof CONFIG !== "undefined" &&
       CONFIG.defaults &&
@@ -291,7 +300,7 @@ const UiText = (function () {
       return String(CONFIG.defaults.locale).replace(/_/g, "-");
     }
 
-    return "es-ES";
+    return DEFAULT_LOCALE;
   };
 
   /**
@@ -299,16 +308,18 @@ const UiText = (function () {
    *
    * @param {number} value - Número a formatear.
    * @param {Intl.NumberFormatOptions} [options] - Opciones de formateo.
+   * @param {string} [customLocale] - Código de locale opcional para forzar formateo específico.
    * @returns {string}
    */
-  const formatNumber = (value, options) => {
+  const formatNumber = (value, options, customLocale) => {
     if (typeof value !== "number" || isNaN(value)) return String(value || "");
-    const locale = resolveLocale();
+    const locale = customLocale || resolveLocale();
     return value.toLocaleString(locale, options);
   };
 
   /**
-   * Motor de plantillas avanzado para interpolar variables dinámicas en los textos.
+   * Motor de plantillas optimizado en una sola pasada (Single-pass Regex O(N))
+   * para interpolar variables dinámicas en los textos.
    * Aplica formato humano a los números automáticamente según el locale activo.
    *
    * @param {string} template - La cadena de texto original.
@@ -318,19 +329,21 @@ const UiText = (function () {
    */
   const formatText = (template, values, customLocale) => {
     if (typeof template !== "string") return "";
+    if (!values || typeof values !== "object") return template;
 
-    const activeLocale = customLocale || resolveLocale();
+    let activeLocale = null;
 
-    return Object.keys(values || {}).reduce((text, key) => {
-      let value = values[key];
-
-      // Si la variable es un número, le aplicamos formato legible con el locale activo
-      if (typeof value === "number") {
-        value = value.toLocaleString(activeLocale);
+    return template.replace(TEMPLATE_VAR_REGEX, (match, key) => {
+      if (Object.prototype.hasOwnProperty.call(values, key)) {
+        let value = values[key];
+        if (typeof value === "number") {
+          if (!activeLocale) activeLocale = customLocale || resolveLocale();
+          return value.toLocaleString(activeLocale);
+        }
+        return value !== undefined && value !== null ? String(value) : "";
       }
-
-      return text.replace(new RegExp(`\\{${key}\\}`, "g"), value);
-    }, template);
+      return match;
+    });
   };
 
   // Exponemos el diccionario y las funciones formateadoras en un solo objeto global "UiText"

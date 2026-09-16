@@ -60,6 +60,25 @@ const SystemCatalog = (function () {
     CANVAS: "canvas",
   });
 
+  /** @enum {string} Claves internas inmutables de las hojas */
+  const SHEET_KEYS = Object.freeze({
+    CONFIG: "config",
+    DASHBOARD: "dashboard",
+    SALES: "sales",
+    PURCHASES: "purchases",
+    REFUNDS: "refunds",
+    EXPENSES: "expenses",
+    LOG: "log",
+    FIXED_EXPENSES: "fixed_expenses",
+    RECURRING_INCOME: "recurring_income",
+    BANKS: "banks",
+    TEAM: "team",
+    BALANCE_ADJUSTMENTS: "balance_adjustments",
+    INVENTORY: "inventory",
+    ENGINE: "engine",
+    CASHFLOW_ENGINE: "cashflow_engine",
+  });
+
   /**
    * @private
    * @type {Array<SheetDefinition>}
@@ -282,6 +301,21 @@ const SystemCatalog = (function () {
         map[def.key] = def.name;
         return map;
       }, {}),
+
+    /** @property {Object} SHEET_KEYS - Enums de claves internas de hoja */
+    SHEET_KEYS: SHEET_KEYS,
+
+    /**
+     * @function getSheetName
+     * @description Devuelve el nombre visual configurado para una clave de hoja.
+     * @param {string} key - Clave interna de la hoja (ej. "sales", "banks").
+     * @param {string} [fallback] - Nombre fallback si la clave no existiera en el catálogo.
+     * @returns {string} Nombre visual de la pestaña.
+     */
+    getSheetName: (key, fallback = "") => {
+      const sheet = SHEET_CATALOG.find((s) => s.key === key);
+      return sheet ? sheet.name : fallback || key;
+    },
   });
 })();
 

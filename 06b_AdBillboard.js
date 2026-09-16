@@ -20,6 +20,50 @@ const AdBillboard = (function () {
   "use strict";
 
   /**
+   * Determina si un conector o anuncio tiene una licencia activa.
+   * Centraliza la verificación para cumplir con DRY y delega prioritariamente
+   * en ProviderGateway.isProviderUnlocked sin duplicar ni hardcodear claves de prueba.
+   *
+   * @param {string} id - Identificador del conector/proveedor.
+   * @param {string} [licenseProp] - Nombre de la propiedad de clave de licencia.
+   * @param {string} [unlockedProp] - Nombre de la propiedad de bandera de desbloqueo.
+   * @return {boolean}
+   */
+  function isAdLicensed_(id, licenseProp, unlockedProp) {
+    try {
+      if (
+        typeof ProviderGateway !== "undefined" &&
+        typeof ProviderGateway.isProviderUnlocked === "function"
+      ) {
+        if (
+          typeof ProviderGateway.hasProvider === "function" &&
+          ProviderGateway.hasProvider(id)
+        ) {
+          return ProviderGateway.isProviderUnlocked(id);
+        }
+        if (ProviderGateway.isProviderUnlocked(id)) {
+          return true;
+        }
+      }
+      if (typeof SystemProperties !== "undefined") {
+        const propKey = licenseProp || `${id}_LICENSE_KEY`;
+        const key = SystemProperties.get(propKey);
+
+        if (
+          typeof ProviderGateway !== "undefined" &&
+          typeof ProviderGateway.isTestLicenseKey === "function"
+        ) {
+          if (ProviderGateway.isTestLicenseKey(key)) return true;
+        }
+
+        const propUnlocked = unlockedProp || `${id}_UNLOCKED`;
+        return SystemProperties.get(propUnlocked) === "true";
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  /**
    * Construye un modelo de anuncio a partir de un adaptador de proveedor instalado.
    * @param {Object} provider Adaptador registrado.
    * @return {Object|null}
@@ -66,29 +110,11 @@ const AdBillboard = (function () {
       },
 
       isLicensed: function () {
-        try {
-          if (
-            typeof ProviderGateway !== "undefined" &&
-            ProviderGateway.isProviderUnlocked
-          ) {
-            return ProviderGateway.isProviderUnlocked(id);
-          }
-          if (typeof SystemProperties !== "undefined") {
-            const key = SystemProperties.get(`${id}_LICENSE_KEY`);
-            if (
-              key === "STEL-0000-0000-0000" ||
-              (typeof ProviderGateway !== "undefined" &&
-                ProviderGateway.isTestLicenseKey &&
-                ProviderGateway.isTestLicenseKey(key))
-            ) {
-              return true;
-            }
-            return (
-              SystemProperties.get(`${id}_UNLOCKED`) === "true" || Boolean(key)
-            );
-          }
-        } catch (e) {}
-        return false;
+        return isAdLicensed_(
+          id,
+          provider.licenseProperty || `${id}_LICENSE_KEY`,
+          provider.unlockedFlagProperty || `${id}_UNLOCKED`,
+        );
       },
 
       legalDisclaimer: Object.freeze({
@@ -142,33 +168,11 @@ const AdBillboard = (function () {
       },
 
       isLicensed: function () {
-        try {
-          if (
-            typeof ProviderGateway !== "undefined" &&
-            ProviderGateway.isProviderUnlocked
-          ) {
-            return ProviderGateway.isProviderUnlocked(id);
-          }
-          if (typeof SystemProperties !== "undefined") {
-            const key = SystemProperties.get(
-              provider.licenseProperty || `${id}_LICENSE_KEY`,
-            );
-            if (
-              key === "STEL-0000-0000-0000" ||
-              (typeof ProviderGateway !== "undefined" &&
-                ProviderGateway.isTestLicenseKey &&
-                ProviderGateway.isTestLicenseKey(key))
-            ) {
-              return true;
-            }
-            return (
-              SystemProperties.get(
-                provider.unlockedFlagProperty || `${id}_UNLOCKED`,
-              ) === "true" || Boolean(key)
-            );
-          }
-        } catch (e) {}
-        return false;
+        return isAdLicensed_(
+          id,
+          remote.licenseKeyProperty || `${id}_LICENSE_KEY`,
+          remote.unlockedFlagProperty || `${id}_UNLOCKED`,
+        );
       },
 
       legalDisclaimer: Object.freeze({
@@ -356,6 +360,116 @@ const AdBillboard = (function () {
   }
 
   /**
+   * Genera las reglas CSS de la interfaz modal del Marketplace.
+   * @private
+   * @param {Object} p - Paleta de colores resuelta.
+   * @return {string}
+   */
+  function buildMarketplaceStyles_(p) {
+    return `
+      * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      body { background: ${p.neutralCanvas}; color: ${p.neutralDarkText}; padding: 20px; }
+      .market-header { margin-bottom: 20px; border-bottom: 1px solid ${p.neutralBorder}; padding-bottom: 12px; }
+      .market-header h2 { font-size: 1.25rem; font-weight: 700; color: ${p.neutralDarkText}; }
+      .market-header p { font-size: 0.85rem; color: ${p.neutralMutedText}; margin-top: 4px; }
+      .ad-card { background: ${p.neutralSurface}; border-radius: 10px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid ${p.neutralBorder}; }
+      .ad-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+      .ad-symbol { font-size: 1.8rem; }
+      .ad-titles { flex: 1; }
+      .ad-name { font-size: 1.05rem; font-weight: 700; color: ${p.neutralDarkText}; }
+      .ad-claim { font-size: 0.8rem; color: ${p.neutralMutedText}; }
+      .badge-status { font-size: 0.7rem; font-weight: 600; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; }
+      .badge-active { background: ${p.statusSuccess.bg}; color: ${p.statusSuccess.fg}; }
+      .badge-pending { background: ${p.statusWarning.bg}; color: ${p.statusWarning.fg}; }
+      .badge-available { background: ${p.brandPrimaryLight}; color: ${p.brandPrimary}; }
+      .ad-pitch { font-size: 0.85rem; color: ${p.neutralDarkText}; line-height: 1.45; margin-bottom: 12px; }
+      .ad-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 14px; padding-top: 8px; border-top: 1px solid ${p.neutralSurfaceAlt}; }
+      .ad-rating { font-weight: 600; color: #d97706; }
+      .ad-price { font-weight: 700; color: ${p.neutralDarkText}; font-size: 1rem; }
+      .ad-price small { font-weight: 400; font-size: 0.75rem; color: ${p.neutralMutedText}; }
+      .ad-actions { display: flex; gap: 10px; }
+      .btn-primary { background: ${p.brandPrimary}; color: ${p.neutralWhite}; border: none; padding: 9px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+      .btn-primary:hover { background: ${p.brandPrimaryDark}; }
+      .btn-secondary { background: ${p.neutralSurfaceAlt}; color: ${p.neutralDarkText}; border: 1px solid ${p.neutralDivider}; padding: 9px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; cursor: pointer; }
+      .btn-secondary:hover { background: ${p.neutralBorder}; }
+      .ad-disclaimer { margin-top: 10px; font-size: 0.7rem; color: ${p.neutralLightText}; line-height: 1.35; }
+    `;
+  }
+
+  /**
+   * Renderiza el bloque HTML para una tarjeta de anuncio individual.
+   * @private
+   * @param {Object} ad - Modelo de anuncio.
+   * @param {Object} p - Paleta de colores.
+   * @return {string}
+   */
+  function renderAdCard_(ad, p) {
+    const isInstalled = ad.isInstalled();
+    const isLicensed = ad.isLicensed();
+
+    let statusBadge = "";
+    let actionButton = "";
+
+    if (isLicensed) {
+      statusBadge = `<span class="badge-status badge-active">✅ Licencia Comercial Activa</span>`;
+      actionButton = `<button class="btn-secondary" onclick="google.script.run.uiConfigureApiKey(); google.script.host.close();">⚙️ Configurar API Key</button>`;
+    } else if (isInstalled) {
+      statusBadge = `<span class="badge-status badge-pending">⚡ Módulo Instalado (Licencia Pendiente)</span>`;
+      actionButton = `<a class="btn-primary" href="${ad.buyUrl}" target="_blank">🛒 Adquirir Licencia (${ad.price})</a>
+                <button class="btn-secondary" onclick="google.script.run.uiInstallExternalModule(); google.script.host.close();">🔑 Introducir Clave</button>`;
+    } else {
+      statusBadge = `<span class="badge-status badge-available">✨ Conector Disponible</span>`;
+      actionButton = `<a class="btn-primary" href="${ad.buyUrl}" target="_blank">🛒 Comprar Conector (${ad.price})</a>
+                <button class="btn-secondary" onclick="google.script.run.uiInstallExternalModule(); google.script.host.close();">🔑 Ya tengo mi clave</button>`;
+    }
+
+    return `
+      <div class="ad-card" style="border-left: 4px solid ${ad.brandColor || p.brandPrimary};">
+        <div class="ad-header">
+          <span class="ad-symbol">${ad.symbol || "🔌"}</span>
+          <div class="ad-titles">
+            <h3 class="ad-name">${ad.name}</h3>
+            <span class="ad-claim">${ad.claim}</span>
+          </div>
+          ${statusBadge}
+        </div>
+        <p class="ad-pitch">${ad.pitch}</p>
+        <div class="ad-meta">
+          <span class="ad-rating">${ad.rating}</span>
+          <span class="ad-price">${ad.price} <small>(${ad.priceType})</small></span>
+        </div>
+        <div class="ad-actions">
+          ${actionButton}
+        </div>
+        <div class="ad-disclaimer">
+          ⚖️ <strong>Aviso legal:</strong> ${ad.legalDisclaimer ? ad.legalDisclaimer.summary : "Desarrollo independiente de SERVEIX."}
+        </div>
+      </div>
+    `;
+  }
+
+  /**
+   * Renderiza el estado vacío cuando no existen anuncios o conectores disponibles.
+   * @private
+   * @param {Object} p - Paleta de colores.
+   * @return {string}
+   */
+  function renderEmptyState_(p) {
+    return `
+      <div style="text-align: center; padding: 40px 20px; background: ${p.neutralSurface}; border-radius: 12px; border: 1px dashed ${p.neutralDivider};">
+        <div style="font-size: 2.2rem; margin-bottom: 12px;">🔌</div>
+        <h3 style="font-size: 1.1rem; color: ${p.neutralDarkText}; margin-bottom: 6px;">Catálogo de Conectores ERP</h3>
+        <p style="font-size: 0.85rem; color: ${p.neutralMutedText}; line-height: 1.4; max-width: 360px; margin: 0 auto 16px;">
+          Conecta tu Dashboard con tu software de facturación y sincroniza tus cobros, pagos y facturas en tiempo real.
+        </p>
+        <a class="btn-primary" href="https://www.serveix.me" target="_blank" style="display: inline-block; padding: 8px 18px; border-radius: 8px; text-decoration: none; font-size: 0.85rem;">
+          🌐 Explorar Conectores en www.serveix.me
+        </a>
+      </div>
+    `;
+  }
+
+  /**
    * Renderiza el contenido HTML de la ventana modal de ofertas y extensiones.
    * @return {string}
    */
@@ -363,140 +477,59 @@ const AdBillboard = (function () {
     const ads = getAllAds();
     const palette =
       typeof Styles !== "undefined" && Styles.palette ? Styles.palette : null;
-    const brandPrimary =
-      palette && palette.brand ? palette.brand.primary : "#007da5";
-    const brandPrimaryDark =
-      palette && palette.brand ? palette.brand.primaryDark : "#005d7b";
-    const brandPrimaryLight =
-      palette && palette.brand ? palette.brand.primaryLight : "#e6f2f6";
-    const neutralCanvas =
-      palette && palette.neutral ? palette.neutral.canvas : "#f8fafc";
-    const neutralSurface =
-      palette && palette.neutral ? palette.neutral.surface : "#ffffff";
-    const neutralSurfaceAlt =
-      palette && palette.neutral ? palette.neutral.surfaceAlt : "#f1f5f9";
-    const neutralBorder =
-      palette && palette.neutral ? palette.neutral.border : "#e2e8f0";
-    const neutralDivider =
-      palette && palette.neutral ? palette.neutral.divider : "#cbd5e1";
-    const neutralDarkText =
-      palette && palette.neutral ? palette.neutral.darkText : "#1e293b";
-    const neutralMutedText =
-      palette && palette.neutral ? palette.neutral.mutedText : "#64748b";
-    const neutralLightText =
-      palette && palette.neutral ? palette.neutral.lightText : "#94a3b8";
-    const neutralWhite =
-      palette && palette.neutral ? palette.neutral.white : "#ffffff";
-    const statusSuccess =
-      palette && palette.status
-        ? palette.status.success
-        : { bg: "#dcfce7", fg: "#15803d" };
-    const statusWarning =
-      palette && palette.status
-        ? palette.status.warning
-        : { bg: "#fef3c7", fg: "#b45309" };
+    const p = {
+      brandPrimary:
+        palette && palette.brand ? palette.brand.primary : "#007da5",
+      brandPrimaryDark:
+        palette && palette.brand ? palette.brand.primaryDark : "#005d7b",
+      brandPrimaryLight:
+        palette && palette.brand ? palette.brand.primaryLight : "#e6f2f6",
+      neutralCanvas:
+        palette && palette.neutral ? palette.neutral.canvas : "#f8fafc",
+      neutralSurface:
+        palette && palette.neutral ? palette.neutral.surface : "#ffffff",
+      neutralSurfaceAlt:
+        palette && palette.neutral ? palette.neutral.surfaceAlt : "#f1f5f9",
+      neutralBorder:
+        palette && palette.neutral ? palette.neutral.border : "#e2e8f0",
+      neutralDivider:
+        palette && palette.neutral ? palette.neutral.divider : "#cbd5e1",
+      neutralDarkText:
+        palette && palette.neutral ? palette.neutral.darkText : "#1e293b",
+      neutralMutedText:
+        palette && palette.neutral ? palette.neutral.mutedText : "#64748b",
+      neutralLightText:
+        palette && palette.neutral ? palette.neutral.lightText : "#94a3b8",
+      neutralWhite:
+        palette && palette.neutral ? palette.neutral.white : "#ffffff",
+      statusSuccess:
+        palette && palette.status
+          ? palette.status.success
+          : { bg: "#dcfce7", fg: "#15803d" },
+      statusWarning:
+        palette && palette.status
+          ? palette.status.warning
+          : { bg: "#fef3c7", fg: "#b45309" },
+    };
 
-    const cardsHtml =
+    const contentHtml =
       ads.length > 0
-        ? ads
-            .map((ad) => {
-              const isInstalled = ad.isInstalled();
-              const isLicensed = ad.isLicensed();
-
-              let statusBadge = "";
-              let actionButton = "";
-
-              if (isLicensed) {
-                statusBadge = `<span class="badge-status badge-active">✅ Licencia Comercial Activa</span>`;
-                actionButton = `<button class="btn-secondary" onclick="google.script.run.uiConfigureApiKey(); google.script.host.close();">⚙️ Configurar API Key</button>`;
-              } else if (isInstalled) {
-                statusBadge = `<span class="badge-status badge-pending">⚡ Módulo Instalado (Licencia Pendiente)</span>`;
-                actionButton = `<a class="btn-primary" href="${ad.buyUrl}" target="_blank">🛒 Adquirir Licencia (${ad.price})</a>
-                          <button class="btn-secondary" onclick="google.script.run.uiInstallExternalModule(); google.script.host.close();">🔑 Introducir Clave</button>`;
-              } else {
-                statusBadge = `<span class="badge-status badge-available">✨ Conector Disponible</span>`;
-                actionButton = `<a class="btn-primary" href="${ad.buyUrl}" target="_blank">🛒 Comprar Conector (${ad.price})</a>
-                          <button class="btn-secondary" onclick="google.script.run.uiInstallExternalModule(); google.script.host.close();">🔑 Ya tengo mi clave</button>`;
-              }
-
-              return `
-          <div class="ad-card" style="border-left: 4px solid ${ad.brandColor || brandPrimary};">
-            <div class="ad-header">
-              <span class="ad-symbol">${ad.symbol || "🔌"}</span>
-              <div class="ad-titles">
-                <h3 class="ad-name">${ad.name}</h3>
-                <span class="ad-claim">${ad.claim}</span>
-              </div>
-              ${statusBadge}
-            </div>
-            <p class="ad-pitch">${ad.pitch}</p>
-            <div class="ad-meta">
-              <span class="ad-rating">${ad.rating}</span>
-              <span class="ad-price">${ad.price} <small>(${ad.priceType})</small></span>
-            </div>
-            <div class="ad-actions">
-              ${actionButton}
-            </div>
-            <div class="ad-disclaimer">
-              ⚖️ <strong>Aviso legal:</strong> ${ad.legalDisclaimer ? ad.legalDisclaimer.summary : "Desarrollo independiente de SERVEIX."}
-            </div>
-          </div>
-        `;
-            })
-            .join("")
-        : `
-        <div style="text-align: center; padding: 40px 20px; background: ${neutralSurface}; border-radius: 12px; border: 1px dashed ${neutralDivider};">
-          <div style="font-size: 2.2rem; margin-bottom: 12px;">🔌</div>
-          <h3 style="font-size: 1.1rem; color: ${neutralDarkText}; margin-bottom: 6px;">Catálogo de Conectores ERP</h3>
-          <p style="font-size: 0.85rem; color: ${neutralMutedText}; line-height: 1.4; max-width: 360px; margin: 0 auto 16px;">
-            Conecta tu Dashboard con tu software de facturación y sincroniza tus cobros, pagos y facturas en tiempo real.
-          </p>
-          <a class="btn-primary" href="https://www.serveix.me" target="_blank" style="display: inline-block; padding: 8px 18px; border-radius: 8px; text-decoration: none; font-size: 0.85rem;">
-            🌐 Explorar Conectores en www.serveix.me
-          </a>
-        </div>
-      `;
+        ? ads.map((ad) => renderAdCard_(ad, p)).join("")
+        : renderEmptyState_(p);
 
     return `
       <!DOCTYPE html>
       <html>
         <head>
           <base target="_top">
-          <style>
-            * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-            body { background: ${neutralCanvas}; color: ${neutralDarkText}; padding: 20px; }
-            .market-header { margin-bottom: 20px; border-bottom: 1px solid ${neutralBorder}; padding-bottom: 12px; }
-            .market-header h2 { font-size: 1.25rem; font-weight: 700; color: ${neutralDarkText}; }
-            .market-header p { font-size: 0.85rem; color: ${neutralMutedText}; margin-top: 4px; }
-            .ad-card { background: ${neutralSurface}; border-radius: 10px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid ${neutralBorder}; }
-            .ad-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-            .ad-symbol { font-size: 1.8rem; }
-            .ad-titles { flex: 1; }
-            .ad-name { font-size: 1.05rem; font-weight: 700; color: ${neutralDarkText}; }
-            .ad-claim { font-size: 0.8rem; color: ${neutralMutedText}; }
-            .badge-status { font-size: 0.7rem; font-weight: 600; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; }
-            .badge-active { background: ${statusSuccess.bg}; color: ${statusSuccess.fg}; }
-            .badge-pending { background: ${statusWarning.bg}; color: ${statusWarning.fg}; }
-            .badge-available { background: ${brandPrimaryLight}; color: ${brandPrimary}; }
-            .ad-pitch { font-size: 0.85rem; color: ${neutralDarkText}; line-height: 1.45; margin-bottom: 12px; }
-            .ad-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 14px; padding-top: 8px; border-top: 1px solid ${neutralSurfaceAlt}; }
-            .ad-rating { font-weight: 600; color: #d97706; }
-            .ad-price { font-weight: 700; color: ${neutralDarkText}; font-size: 1rem; }
-            .ad-price small { font-weight: 400; font-size: 0.75rem; color: ${neutralMutedText}; }
-            .ad-actions { display: flex; gap: 10px; }
-            .btn-primary { background: ${brandPrimary}; color: ${neutralWhite}; border: none; padding: 9px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
-            .btn-primary:hover { background: ${brandPrimaryDark}; }
-            .btn-secondary { background: ${neutralSurfaceAlt}; color: ${neutralDarkText}; border: 1px solid ${neutralDivider}; padding: 9px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; cursor: pointer; }
-            .btn-secondary:hover { background: ${neutralBorder}; }
-            .ad-disclaimer { margin-top: 10px; font-size: 0.7rem; color: ${neutralLightText}; line-height: 1.35; }
-          </style>
+          <style>${buildMarketplaceStyles_(p)}</style>
         </head>
         <body>
           <div class="market-header">
             <h2>🛒 Conectores ERP y Extensiones Oficiales</h2>
             <p>Módulos de sincronización en tiempo real desarrollados por SERVEIX</p>
           </div>
-          ${cardsHtml}
+          ${contentHtml}
         </body>
       </html>
     `;
