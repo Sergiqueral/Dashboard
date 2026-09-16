@@ -5,8 +5,7 @@
  * Patrón: Namespace (IIFE) para agrupar lógica de negocio y evitar contaminación global.
  */
 
-const Calculators = (function() {
-
+const Calculators = (function () {
   /**
    * Calcula Base, IVA y Total respetando los signos originales del ERP.
    * Las ventas y compras conservan su signo; los abonos se fuerzan a negativo.
@@ -17,7 +16,17 @@ const Calculators = (function() {
    * @return {Object} Diccionario con { base, tax, total } matemáticamente correctos.
    */
   function calculateCanonicalFinancials(rawTotal, rawTax, kind) {
-    const normalizeNum = Converters.normalizeNumber;
+    const normalizeNum =
+      typeof Converters !== "undefined" && Converters.normalizeNumber
+        ? Converters.normalizeNumber
+        : (val, fb) => {
+            if (val != null && val !== "") {
+              const num = Number(val);
+              if (Number.isFinite(num)) return num;
+            }
+            const f = Number(fb);
+            return Number.isFinite(f) ? f : 0;
+          };
 
     let total = normalizeNum(rawTotal, 0);
     // Asumimos que los "gastos" (expenses) puros no desgranan IVA en este sistema
@@ -39,12 +48,17 @@ const Calculators = (function() {
     return {
       base,
       tax,
-      total
+      total,
     };
   }
 
   // Exponemos únicamente la función principal del módulo
   return Object.freeze({
-    calculateCanonicalFinancials
+    calculateCanonicalFinancials,
   });
 })();
+
+// Doble exportación: ámbito global de GAS y compatibilidad con V8 / pruebas unitarias
+if (typeof globalThis !== "undefined") {
+  globalThis.Calculators = Calculators;
+}

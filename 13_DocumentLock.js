@@ -5,8 +5,7 @@
  * Patrón: Namespace (IIFE) para evitar la contaminación del ámbito global.
  */
 
-const DocumentLock = (function() {
-
+const DocumentLock = (function () {
   /**
    * Ejecuta un callback manteniendo un candado (lock) sobre el documento para evitar ediciones concurrentes.
    *
@@ -31,6 +30,11 @@ const DocumentLock = (function() {
   }
 
   return Object.freeze({
-    withLock
+    withLock,
   });
 })();
+
+// Doble exportación: ámbito global de GAS y compatibilidad con V8 / pruebas unitarias
+if (typeof globalThis !== "undefined") {
+  globalThis.DocumentLock = DocumentLock;
+}

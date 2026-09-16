@@ -34,6 +34,43 @@ const Converters = (function () {
   }
 
   /**
+   * Resuelve el tipo de dato de un campo según los esquemas de SystemDefinitions
+   * o por convención semántica del modelo de datos.
+   */
+  function resolveFieldType_(header, key, value) {
+    if (typeof SystemDefinitions !== "undefined" && SystemDefinitions.formats) {
+      for (const fmt of SystemDefinitions.formats) {
+        if (fmt.headers && fmt.headers.includes(header)) {
+          return fmt.type; // "DATE", "NUMBER", etc.
+        }
+      }
+    }
+
+    if (
+      key === "date" ||
+      (typeof key === "string" &&
+        (key.endsWith("Date") || key.endsWith("Fecha"))) ||
+      value instanceof Date
+    ) {
+      return "DATE";
+    }
+
+    if (
+      key === "isPaid" ||
+      (typeof key === "string" && key.startsWith("is")) ||
+      typeof value === "boolean"
+    ) {
+      return "BOOLEAN";
+    }
+
+    if (key === "base" || key === "tax" || key === "total") {
+      return "NUMBER";
+    }
+
+    return "STRING";
+  }
+
+  /**
    * Construye un registro canónico estándar a partir de datos en crudo.
    * @param {Object} extractedData Diccionario con los datos extraídos del ERP.
    * @param {string} kind Tipo de registro ("sales", "purchases", "refunds", "expenses").
@@ -42,11 +79,19 @@ const Converters = (function () {
    */
   function buildCanonicalRecord(extractedData, kind, providerId) {
     // 1. Motor Financiero
-    const financials = Calculators.calculateCanonicalFinancials(
-      extractedData.rawTotal,
-      extractedData.rawTax,
-      kind,
-    );
+    const financials =
+      typeof Calculators !== "undefined" &&
+      Calculators.calculateCanonicalFinancials
+        ? Calculators.calculateCanonicalFinancials(
+            extractedData.rawTotal,
+            extractedData.rawTax,
+            kind,
+          )
+        : {
+            base: Number(extractedData.rawTotal) || 0,
+            tax: Number(extractedData.rawTax) || 0,
+            total: Number(extractedData.rawTotal) || 0,
+          };
 
     // 2. Unimos todos los datos limpios en un único diccionario temporal
     const payload = Object.assign({}, extractedData, financials, {
@@ -54,20 +99,33 @@ const Converters = (function () {
     });
 
     // 3. CONSTRUCCIÓN DINÁMICA: El catálogo decide el orden y la cantidad
-    const headers = SystemDefinitions.getSystemDataHeaders();
-    const mappings = SystemDefinitions.mappings.data;
+    const headers =
+      typeof SystemDefinitions !== "undefined" &&
+      SystemDefinitions.getSystemDataHeaders
+        ? SystemDefinitions.getSystemDataHeaders()
+        : Object.keys(payload);
+    const mappings =
+      typeof SystemDefinitions !== "undefined" &&
+      SystemDefinitions.mappings &&
+      SystemDefinitions.mappings.data
+        ? SystemDefinitions.mappings.data
+        : {};
 
     return headers.map((header) => {
-      const key = mappings[header];
+      const key = mappings[header] || header;
       const value = payload[key];
+      const type = resolveFieldType_(header, key, value);
 
-      // Aplicamos los soldados de normalización según el tipo de dato
-      if (key === "date" || key === "paymentDate" || key === "dueDate")
-        return normalizeDate(value);
-      if (key === "isPaid") return normalizeBoolean(value);
-      if (key === "base" || key === "tax" || key === "total") return value; // El motor ya los normalizó
-
-      return normalizeString(value); // Por defecto, todo es texto seguro
+      switch (type) {
+        case "DATE":
+          return normalizeDate(value);
+        case "BOOLEAN":
+          return normalizeBoolean(value);
+        case "NUMBER":
+          return value; // El motor ya los normalizó
+        default:
+          return normalizeString(value); // Por defecto, todo es texto seguro
+      }
     });
   }
 
@@ -80,3 +138,8 @@ const Converters = (function () {
     buildCanonicalRecord,
   });
 })();
+
+// Doble exportación: ámbito global de GAS y compatibilidad con V8 / pruebas unitarias
+if (typeof globalThis !== "undefined") {
+  globalThis.Converters = Converters;
+}

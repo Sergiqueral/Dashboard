@@ -29,19 +29,7 @@ const ExecutionBudget = (function () {
   });
 })();
 
-/**
- * Función global auxiliar retrocompatible para llamadas desde 10_Http.js y otros módulos.
- * Delega directamente en el método inmutable ExecutionBudget.enforce().
- *
- * @param {number} startedAt
- * @param {number} deadlineMs
- * @param {number} [projectedDelayMs=0]
- */
-function enforceExecutionBudget(startedAt, deadlineMs, projectedDelayMs) {
-  return ExecutionBudget.enforce(startedAt, deadlineMs, projectedDelayMs);
-}
-
+// Doble exportación: ámbito global de GAS y compatibilidad con V8 / pruebas unitarias
 if (typeof globalThis !== "undefined") {
   globalThis.ExecutionBudget = ExecutionBudget;
-  globalThis.enforceExecutionBudget = enforceExecutionBudget;
 }

@@ -111,8 +111,11 @@ const Http = (function () {
         attempt <= attempts && pending.length > 0;
         attempt++
       ) {
-        if (typeof enforceExecutionBudget === "function") {
-          enforceExecutionBudget(startedAt, deadlineMs);
+        if (
+          typeof ExecutionBudget !== "undefined" &&
+          typeof ExecutionBudget.enforce === "function"
+        ) {
+          ExecutionBudget.enforce(startedAt, deadlineMs);
         }
 
         const fetchRequests = pending.map((item) => ({
@@ -160,8 +163,11 @@ const Http = (function () {
         pending = nextPending;
 
         if (pending.length > 0) {
-          if (typeof enforceExecutionBudget === "function") {
-            enforceExecutionBudget(startedAt, deadlineMs, maxDelayMs);
+          if (
+            typeof ExecutionBudget !== "undefined" &&
+            typeof ExecutionBudget.enforce === "function"
+          ) {
+            ExecutionBudget.enforce(startedAt, deadlineMs, maxDelayMs);
           }
           if (typeof Utilities !== "undefined" && Utilities.sleep) {
             Utilities.sleep(maxDelayMs);
@@ -198,9 +204,12 @@ const Http = (function () {
       };
 
       for (let attempt = 1; attempt <= attempts; attempt++) {
-        // Delegamos en el módulo de presupuesto (asegúrate de que enforceExecutionBudget esté disponible)
-        if (typeof enforceExecutionBudget === "function") {
-          enforceExecutionBudget(startedAt, deadlineMs);
+        // Delegamos en el módulo de presupuesto ExecutionBudget
+        if (
+          typeof ExecutionBudget !== "undefined" &&
+          typeof ExecutionBudget.enforce === "function"
+        ) {
+          ExecutionBudget.enforce(startedAt, deadlineMs);
         }
 
         const response = UrlFetchApp.fetch(url, request);
@@ -213,8 +222,11 @@ const Http = (function () {
         if (attempt < attempts && isRetryableStatus_(status)) {
           const delayMs = calculateBackoffDelay_(attempt, response);
 
-          if (typeof enforceExecutionBudget === "function") {
-            enforceExecutionBudget(startedAt, deadlineMs, delayMs);
+          if (
+            typeof ExecutionBudget !== "undefined" &&
+            typeof ExecutionBudget.enforce === "function"
+          ) {
+            ExecutionBudget.enforce(startedAt, deadlineMs, delayMs);
           }
 
           if (typeof Utilities !== "undefined" && Utilities.sleep) {

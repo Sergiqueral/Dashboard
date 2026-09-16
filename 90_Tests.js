@@ -73,6 +73,18 @@ const DevTests = (function () {
       "normalizeBoolean traduce falsy a 'NO'.",
     );
 
+    // Normalización de fechas
+    const dateNorm = Converters.normalizeDate("2026-03-15T00:00:00Z");
+    assert(
+      dateNorm instanceof Date && !isNaN(dateNorm.getTime()),
+      "normalizeDate convierte ISO string a Date.",
+    );
+    assertEqual(
+      Converters.normalizeDate("invalido"),
+      "",
+      "normalizeDate devuelve cadena vacía ante fecha inválida.",
+    );
+
     // Localización de fórmulas y números decimales (SheetUtils)
     if (typeof SheetUtils !== "undefined") {
       const formulaAcido =
@@ -1080,6 +1092,43 @@ const DevTests = (function () {
         typeof Http.fetchJsonBatch,
         "function",
         "Http exporta fetchJsonBatch como función pública.",
+      );
+    }
+
+    if (typeof Converters !== "undefined") {
+      assertEqual(
+        typeof Converters.buildCanonicalRecord,
+        "function",
+        "Converters exporta buildCanonicalRecord.",
+      );
+    }
+
+    if (typeof Calculators !== "undefined") {
+      assertEqual(
+        typeof Calculators.calculateCanonicalFinancials,
+        "function",
+        "Calculators exporta calculateCanonicalFinancials.",
+      );
+    }
+
+    if (typeof ExecutionBudget !== "undefined") {
+      assertEqual(
+        typeof ExecutionBudget.enforce,
+        "function",
+        "ExecutionBudget exporta enforce como función pública.",
+      );
+      assertEqual(
+        typeof enforceExecutionBudget,
+        "undefined",
+        "enforceExecutionBudget global fue erradicada.",
+      );
+    }
+
+    if (typeof DocumentLock !== "undefined") {
+      assertEqual(
+        typeof DocumentLock.withLock,
+        "function",
+        "DocumentLock exporta withLock como función pública.",
       );
     }
   }
