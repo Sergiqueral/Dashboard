@@ -121,18 +121,35 @@ const SheetUtils = (function () {
   /**
    * Traduce un identificador de formato declarativo (ej. "currency") al objeto numberFormat de Sheets API.
    * Centralizado aquí porque tanto el compilador visual como el dashboard lo necesitan.
-   * @param {string} format - Identificador declarativo del formato.
+   * @param {string} format - Tipo de formato: "date", "percentage", "currency", "text", "number".
+   * @param {string} [symbol] - Símbolo de moneda opcional (ej. "$", "€") para inyección de control.
    * @return {Object} Objeto { type, pattern } compatible con userEnteredFormat.numberFormat.
    */
-  function getSettingNumberFormat(format) {
+  function getSettingNumberFormat(format, symbol) {
     const patterns =
       typeof Styles !== "undefined" && Styles.format ? Styles.format : {};
     if (format === "date")
       return { type: "DATE", pattern: patterns.date || "dd/mm/yyyy" };
     if (format === "percentage")
       return { type: "PERCENT", pattern: patterns.percentage || "0.00%" };
-    if (format === "currency")
-      return { type: "CURRENCY", pattern: patterns.currency || "#,##0.00 €" };
+    if (format === "currency") {
+      let sym = symbol;
+      if (
+        !sym &&
+        typeof SettingsReader !== "undefined" &&
+        typeof SettingsReader.get === "function"
+      ) {
+        try {
+          sym = SettingsReader.get("currency_symbol", null);
+        } catch (_) {}
+      }
+      const pattern =
+        typeof Styles !== "undefined" &&
+        typeof Styles.getCurrencyFormat === "function"
+          ? Styles.getCurrencyFormat(sym)
+          : patterns.currency || `#,##0.00 "${sym || "€"}"`;
+      return { type: "CURRENCY", pattern: pattern };
+    }
     if (format === "text") return { type: "TEXT" };
     return { type: "NUMBER", pattern: patterns.number || "#,##0.00" };
   }
@@ -178,3 +195,7 @@ const SheetUtils = (function () {
     localizeFormula,
   });
 })();
+
+if (typeof globalThis !== "undefined") {
+  globalThis.SheetUtils = SheetUtils;
+}

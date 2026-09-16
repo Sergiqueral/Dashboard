@@ -51,40 +51,28 @@ const Styles = (function () {
     }),
 
     /**
-     * @function partner
-     * @description Metadatos y colores del partner o conector ERP activo (si existe).
-     * @returns {Object|null}
+     * @property {Object|null} partner
+     * @description Metadatos y colores del partner. En arquitectura desacoplada,
+     * usar Styles.getThemeFor(provider) para resolver temas basados en proveedor.
      */
     get partner() {
-      const gateway =
-        (typeof globalThis !== "undefined" && globalThis.ProviderGateway) ||
-        (typeof ProviderGateway !== "undefined" ? ProviderGateway : null);
-      const active =
-        gateway && typeof gateway.getActiveProvider === "function"
-          ? gateway.getActiveProvider()
-          : null;
-      return active && active.partner ? active.partner : null;
+      return null;
     },
 
     /**
      * @property {string} activeBrandColor
-     * @description Color de marca adaptativo: prioriza el color corporativo del Partner
-     * (ej. Naranja STEL Order #FD6C00) o hace fallback al Azul SERVEIX (#007da5).
+     * @description Color de marca activo por defecto (fallback seguro sin acoplamiento).
      */
     get activeBrandColor() {
-      const p = this.partner;
-      return (p && p.brandColor) || this.brand.primary;
+      return this.brand.primary;
     },
 
     /**
      * @property {string} activeBrandColorDark
-     * @description Variante oscura del color de marca activo para contrastes y bordes.
+     * @description Variante oscura del color de marca activo por defecto.
      */
     get activeBrandColorDark() {
-      const p = this.partner;
-      return (
-        (p && (p.secondaryColor || p.brandColor)) || this.brand.primaryDark
-      );
+      return this.brand.primaryDark;
     },
 
     /** @property {Object} neutral - Superficies, bordes y textos neutros */
@@ -174,32 +162,11 @@ const Styles = (function () {
 
     /**
      * @property {string} currency
-     * @description Formato dinámico de moneda. Consulta en tiempo real la configuración
-     * de Ajustes o los valores por defecto del sistema (ej. `#,##0.00 "€"`).
+     * @description Formato canónico de moneda por defecto (ej. `#,##0.00 "€"`).
+     * En arquitectura desacoplada, usar Styles.getCurrencyFormat(symbol) para personalizar el símbolo.
      */
     get currency() {
-      let symbol = "€";
-      try {
-        const reader =
-          (typeof globalThis !== "undefined" && globalThis.SettingsReader) ||
-          (typeof SettingsReader !== "undefined" ? SettingsReader : null);
-        if (reader && typeof reader.get === "function") {
-          const s = reader.get("currency_symbol", null);
-          if (s && typeof s === "string" && s.trim() !== "") {
-            symbol = cleanCurrencySymbol_(s);
-          }
-        }
-      } catch (_) {}
-
-      if (
-        symbol === "€" &&
-        typeof CONFIG !== "undefined" &&
-        CONFIG.defaults &&
-        CONFIG.defaults.currencySymbol
-      ) {
-        symbol = cleanCurrencySymbol_(CONFIG.defaults.currencySymbol);
-      }
-      return `#,##0.00 "${symbol}"`;
+      return getCurrencyFormat();
     },
 
     percentage: "0.00%",
@@ -479,6 +446,43 @@ const Styles = (function () {
     return `#,##0.00 "${s}"`;
   };
 
+  /**
+   * Resuelve el tema visual corporativo para un proveedor o partner inyectado.
+   * Patrón de Inversión de Control: recibe la entidad en lugar de buscarla globalmente.
+   * @function getThemeFor
+   * @param {Object} [providerOrPartner] - Objeto proveedor, adaptador, manifiesto o partner.
+   * @return {Object} Tema visual inmutable con primary, primaryDark, primaryLight, accent y partner.
+   */
+  const getThemeFor = (providerOrPartner) => {
+    const partner =
+      (providerOrPartner &&
+        (providerOrPartner.partner ||
+          (typeof providerOrPartner.getManifest === "function" &&
+            providerOrPartner.getManifest().partner))) ||
+      providerOrPartner ||
+      null;
+
+    const brandColor =
+      (partner &&
+        typeof partner.brandColor === "string" &&
+        partner.brandColor.trim()) ||
+      PALETTE.brand.primary;
+
+    const darkColor =
+      (partner &&
+        typeof (partner.secondaryColor || partner.brandColor) === "string" &&
+        (partner.secondaryColor || partner.brandColor).trim()) ||
+      PALETTE.brand.primaryDark;
+
+    return Object.freeze({
+      primary: brandColor,
+      primaryDark: darkColor,
+      primaryLight: PALETTE.brand.primaryLight,
+      accent: PALETTE.brand.accent,
+      partner: partner || null,
+    });
+  };
+
   // ============================================================================
   // 6. EXPOSICIÓN PÚBLICA PROTEGIDA (API de Styles)
   // ============================================================================
@@ -497,10 +501,11 @@ const Styles = (function () {
     cells: TOKENS.cells,
     dashboard: TOKENS.dashboard,
 
-    // Funciones utilitarias
+    // Funciones utilitarias (Inversión de Control)
     applyHeaderStyle: applyHeaderStyle,
     getSectionStyle: getSectionStyle,
     getCurrencyFormat: getCurrencyFormat,
+    getThemeFor: getThemeFor,
   });
 })();
 

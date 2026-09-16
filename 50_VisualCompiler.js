@@ -2122,8 +2122,8 @@ const VisualCompiler = (function () {
   }
 
   // Nota: la implementación canónica vive en SheetUtils (15_SheetUtils.js) para evitar duplicación.
-  function getSettingNumberFormat_(format) {
-    return SheetUtils.getSettingNumberFormat(format);
+  function getSettingNumberFormat_(format, symbol) {
+    return SheetUtils.getSettingNumberFormat(format, symbol);
   }
 
   /**

@@ -15,7 +15,7 @@ const ErrorCodes = Object.freeze({
   NOT_FOUND: "NOT_FOUND",
   LICENSE_REQUIRED: "LICENSE_REQUIRED",
   ROLLBACK_FAILED: "ROLLBACK_FAILED",
-  UNKNOWN: "UNKNOWN"
+  UNKNOWN: "UNKNOWN",
 });
 
 class SystemError extends Error {
@@ -30,4 +30,10 @@ class SystemError extends Error {
     this.code = code || ErrorCodes.UNKNOWN;
     this.context = context || null;
   }
+}
+
+// Doble exportación: ámbito global de GAS y compatibilidad con V8 / pruebas unitarias
+if (typeof globalThis !== "undefined") {
+  globalThis.ErrorCodes = ErrorCodes;
+  globalThis.SystemError = SystemError;
 }

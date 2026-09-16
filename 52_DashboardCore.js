@@ -9,9 +9,14 @@
  */
 
 const DashboardCore = (function () {
+  let activeCurrencySymbol_ = null;
+
   // Nota: la implementación canónica vive en SheetUtils (15_SheetUtils.js) para evitar duplicación.
-  function getSettingNumberFormat_(format) {
-    return SheetUtils.getSettingNumberFormat(format);
+  function getSettingNumberFormat_(format, currencySymbol) {
+    return SheetUtils.getSettingNumberFormat(
+      format,
+      currencySymbol || activeCurrencySymbol_,
+    );
   }
 
   function localizeFormula_(formula, locale) {
@@ -86,6 +91,7 @@ const DashboardCore = (function () {
     const sheetId = dashboard.getSheetId();
     const totalColumns = resolveDashboardTotalColumns_();
     const settings = SettingsReader.getAll();
+    activeCurrencySymbol_ = settings.currency_symbol || null;
     const layout = getLayout(
       widgetsDef,
       DashboardLayout.buildLayoutConfig(totalColumns),

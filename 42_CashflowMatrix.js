@@ -1896,14 +1896,24 @@ const CashflowMatrix = (function () {
       typeof Styles !== "undefined" && Styles.headers && Styles.headers.default
         ? Styles.headers.default
         : { background: "#007da5", foreground: "#ffffff", weight: "bold" };
+    const currencySymbol =
+      typeof SettingsReader !== "undefined" &&
+      typeof SettingsReader.get === "function"
+        ? SettingsReader.get("currency_symbol", null)
+        : null;
+    const currencyFormat =
+      typeof Styles !== "undefined" &&
+      typeof Styles.getCurrencyFormat === "function"
+        ? Styles.getCurrencyFormat(currencySymbol)
+        : "#,##0.00 €";
     const formats =
       typeof Styles !== "undefined" && Styles.format
-        ? Styles.format
+        ? Object.assign({}, Styles.format, { currency: currencyFormat })
         : {
             monthYear: "mmm-yy",
             number: "#,##0.00",
             percentage: "0.00%",
-            currency: "#,##0.00 €",
+            currency: currencyFormat,
           };
 
     sheet
