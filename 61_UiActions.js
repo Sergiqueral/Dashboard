@@ -146,7 +146,12 @@ const UiActions = (function () {
    * Si no lo está, consulta al gateway para verificar o desbloquear.
    */
   function ensureProviderLicense_(provider) {
-    if (!provider || provider.id === "MOCK_ERP") return true;
+    const mockId =
+      (typeof MockProvider !== "undefined" && MockProvider.id) ||
+      (typeof ProviderGateway !== "undefined" &&
+        ProviderGateway.DEFAULT_PROVIDER_ID) ||
+      "MOCK_ERP";
+    if (!provider || provider.id === mockId) return true;
     if (
       typeof ProviderGateway !== "undefined" &&
       ProviderGateway.isProviderUnlocked
@@ -1232,11 +1237,16 @@ const UiActions = (function () {
    * @return {boolean} true si se puede proceder, false si el usuario canceló
    */
   function ensureApiDisclaimerAccepted(provider) {
+    const mockId =
+      (typeof MockProvider !== "undefined" && MockProvider.id) ||
+      (typeof ProviderGateway !== "undefined" &&
+        ProviderGateway.DEFAULT_PROVIDER_ID) ||
+      "MOCK_ERP";
     if (
       !provider ||
       provider.id === "MOCK" ||
       provider.id === "CLEAN" ||
-      provider.id === "MOCK_ERP"
+      provider.id === mockId
     ) {
       return true;
     }

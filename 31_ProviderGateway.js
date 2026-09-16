@@ -9,7 +9,15 @@
  */
 
 const ProviderGateway = (function () {
-  const DEFAULT_PROVIDER_ID = "MOCK_ERP";
+  /**
+   * Obtiene dinámicamente el identificador del proveedor Mock (evita strings hardcodeados).
+   * @returns {string}
+   */
+  function getMockProviderId_() {
+    return (
+      (typeof MockProvider !== "undefined" && MockProvider.id) || "MOCK_ERP"
+    );
+  }
 
   // Registro extensible de adaptadores (Memoria y Dinámicos)
   const _registry = {};
@@ -232,9 +240,8 @@ const ProviderGateway = (function () {
   function getInstalledProviders() {
     discoverAdapters_();
     loadDynamicModules_();
-    return Object.values(_registry).filter(
-      (p) => p && p.id && p.id !== "MOCK_ERP",
-    );
+    const mockId = getMockProviderId_();
+    return Object.values(_registry).filter((p) => p && p.id && p.id !== mockId);
   }
 
   /**
@@ -299,8 +306,9 @@ const ProviderGateway = (function () {
       return installed[0];
     }
 
-    if (configuredId === "MOCK_ERP" && _registry["MOCK_ERP"]) {
-      return _registry["MOCK_ERP"];
+    const mockId = getMockProviderId_();
+    if (configuredId === mockId && _registry[mockId]) {
+      return _registry[mockId];
     }
 
     return null;
@@ -439,7 +447,7 @@ const ProviderGateway = (function () {
    * Comprueba si un proveedor está desbloqueado por licencia comercial.
    */
   function isProviderUnlocked(providerId) {
-    if (!providerId || providerId === "MOCK_ERP") return true;
+    if (!providerId || providerId === getMockProviderId_()) return true;
     const provider = resolveAdapter(providerId);
 
     const propGet =
@@ -588,7 +596,8 @@ const ProviderGateway = (function () {
         label: inst.label || p.label,
         description: inst.description || "",
         source: "registry",
-        requiresLicense: p.id !== "MOCK_ERP" && !isProviderUnlocked(p.id),
+        requiresLicense:
+          p.id !== getMockProviderId_() && !isProviderUnlocked(p.id),
         seedSampleData: inst.seedSampleData === true,
         provider: p,
       });
@@ -654,6 +663,12 @@ const ProviderGateway = (function () {
     getCommercialInfo,
     getProviderCapabilities,
     getAllAvailableOptions,
+    get DEFAULT_PROVIDER_ID() {
+      return getMockProviderId_();
+    },
+    get MOCK_PROVIDER_ID() {
+      return getMockProviderId_();
+    },
   });
 })();
 

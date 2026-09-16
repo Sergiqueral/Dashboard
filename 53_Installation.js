@@ -35,9 +35,15 @@ const Installation = (function () {
       };
     }
 
+    const mockId =
+      (typeof MockProvider !== "undefined" && MockProvider.id) ||
+      (typeof ProviderGateway !== "undefined" &&
+        ProviderGateway.DEFAULT_PROVIDER_ID) ||
+      "MOCK_ERP";
+
     // Compatibilidad con instalaciones iniciadas desde versiones anteriores.
     const normalizedMode =
-      installMode === "DEMO" ? "PROVIDER:MOCK_ERP" : installMode;
+      installMode === "DEMO" ? `PROVIDER:${mockId}` : installMode;
 
     if (normalizedMode.indexOf("PROVIDER:") === 0) {
       const providerId = normalizedMode.substring("PROVIDER:".length);
@@ -698,8 +704,14 @@ const Installation = (function () {
       );
     }
 
+    const mockId =
+      (typeof MockProvider !== "undefined" && MockProvider.id) ||
+      (typeof ProviderGateway !== "undefined" &&
+        ProviderGateway.DEFAULT_PROVIDER_ID) ||
+      "MOCK_ERP";
+
     if (
-      provider.id !== "MOCK_ERP" &&
+      provider.id !== mockId &&
       typeof ProviderGateway.isProviderUnlocked === "function"
     ) {
       if (!ProviderGateway.isProviderUnlocked(provider.id)) {
@@ -738,7 +750,7 @@ const Installation = (function () {
     // ------------------------------------------------------------------------
     let forcePrompt = false;
     const existingApiKey = SystemProperties.get(provider.apiKeyProperty);
-    if (existingApiKey && provider.id !== "MOCK_ERP") {
+    if (existingApiKey && provider.id !== mockId) {
       let ui = null;
       try {
         ui = SpreadsheetApp.getUi();
