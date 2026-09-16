@@ -1131,6 +1131,33 @@ const DevTests = (function () {
         "DocumentLock exporta withLock como función pública.",
       );
     }
+
+    if (
+      typeof UiText !== "undefined" &&
+      typeof UiText.getMonthNames === "function"
+    ) {
+      assertEqual(
+        UiText.getMonthNames().length,
+        12,
+        "UiText.getMonthNames retorna los 12 meses.",
+      );
+    }
+
+    if (typeof DashboardCore !== "undefined") {
+      assertEqual(
+        typeof DashboardCore.refreshDashboard,
+        "function",
+        "DashboardCore exporta refreshDashboard como función pública.",
+      );
+    }
+
+    if (typeof refreshDashboard !== "undefined") {
+      assertEqual(
+        typeof refreshDashboard,
+        "function",
+        "refreshDashboard existe como puente global para menús y botones.",
+      );
+    }
   }
 
   // ==========================================================================

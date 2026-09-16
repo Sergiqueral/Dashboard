@@ -346,6 +346,50 @@ const UiText = (function () {
     });
   };
 
+  /**
+   * Genera los nombres abreviados o completos de los 12 meses según el locale activo.
+   * Utiliza el API nativo Intl.DateTimeFormat (motor V8) con fallback seguro en español.
+   *
+   * @param {string} [customLocale] - Código de locale opcional (ej: "es-ES", "en-US").
+   * @param {"short"|"long"|"narrow"} [format="short"] - Longitud deseada del nombre del mes.
+   * @return {Array<string>} Lista de 12 meses formateados y capitalizados.
+   */
+  const getMonthNames = (customLocale, format = "short") => {
+    const locale = customLocale || resolveLocale();
+    try {
+      if (
+        typeof Intl !== "undefined" &&
+        typeof Intl.DateTimeFormat === "function"
+      ) {
+        const formatter = new Intl.DateTimeFormat(locale, { month: format });
+        const names = [];
+        for (let m = 0; m < 12; m++) {
+          const d = new Date(2026, m, 15);
+          let name = formatter.format(d);
+          name = name.replace(/\.+$/, "");
+          name = name.charAt(0).toUpperCase() + name.slice(1);
+          names.push(name);
+        }
+        return names;
+      }
+    } catch (e) {}
+
+    return [
+      "Ene",
+      "Feb",
+      "Mar",
+      "Abr",
+      "May",
+      "Jun",
+      "Jul",
+      "Ago",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dic",
+    ];
+  };
+
   // Exponemos el diccionario y las funciones formateadoras en un solo objeto global "UiText"
   return Object.freeze({
     menu: DICTIONARY.menu,
@@ -355,6 +399,7 @@ const UiText = (function () {
     format: formatText,
     formatNumber,
     resolveLocale,
+    getMonthNames,
   });
 })();
 

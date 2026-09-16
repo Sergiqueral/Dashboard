@@ -66,6 +66,10 @@ const DashboardCore = (function () {
     if (!dashboard) {
       dashboard = ss.insertSheet(CONFIG.sheets.dashboard, 1);
     } else {
+      // TEARDOWN PREVIO: Limpieza defensiva del lienzo del Dashboard antes de repintar.
+      // Se utiliza try-catch para absorber excepciones no críticas (ej: permisos insuficientes de edición,
+      // protecciones de dominio en entornos multiusuario o inexistencia de rangos agrupados),
+      // garantizando que el proceso de renderizado del panel financiero nunca se bloquee.
       try {
         dashboard
           .getProtections(SpreadsheetApp.ProtectionType.SHEET)
@@ -79,14 +83,18 @@ const DashboardCore = (function () {
         dashboard
           .getRange(1, 1, dashboard.getMaxRows(), dashboard.getMaxColumns())
           .breakApart();
-      } catch (ignored) {}
+      } catch (ignored) {
+        // Excepción de limpieza absorbida deliberadamente para asegurar la resiliencia visual del Dashboard.
+      }
     }
 
     try {
       if (Styles && Styles.tabColors && Styles.tabColors.dashboard) {
         dashboard.setTabColor(Styles.tabColors.dashboard);
       }
-    } catch (ignored) {}
+    } catch (ignored) {
+      // No bloqueante: la asignación del color de pestaña puede fallar en entornos headless o sin soporte de UI.
+    }
 
     const sheetId = dashboard.getSheetId();
     const totalColumns = resolveDashboardTotalColumns_();
@@ -1587,20 +1595,24 @@ const DashboardCore = (function () {
     });
 
     let currentCursor = c0 + labelWidth;
-    const SPANISH_MONTHS = [
-      "Ene",
-      "Feb",
-      "Mar",
-      "Abr",
-      "May",
-      "Jun",
-      "Jul",
-      "Ago",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dic",
-    ];
+    const monthNames =
+      typeof UiText !== "undefined" &&
+      typeof UiText.getMonthNames === "function"
+        ? UiText.getMonthNames()
+        : [
+            "Ene",
+            "Feb",
+            "Mar",
+            "Abr",
+            "May",
+            "Jun",
+            "Jul",
+            "Ago",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dic",
+          ];
     const currentMonthIndex = new Date().getMonth();
 
     for (let i = 0; i < totalMonths; i++) {
@@ -1632,7 +1644,7 @@ const DashboardCore = (function () {
               values: [
                 {
                   userEnteredValue: {
-                    stringValue: SPANISH_MONTHS[i].toUpperCase(),
+                    stringValue: (monthNames[i] || "").toUpperCase(),
                   },
                   userEnteredFormat: {
                     backgroundColor: hexColor(background),
@@ -1888,6 +1900,11 @@ const DashboardCore = (function () {
     refreshDashboard,
   });
 })();
+
+// Doble exportación: ámbito global de GAS y compatibilidad con V8 / pruebas unitarias
+if (typeof globalThis !== "undefined") {
+  globalThis.DashboardCore = DashboardCore;
+}
 
 /** Puente global: Google Sheets requiere que los handlers de menú vivan en el ámbito global. */
 function refreshDashboard() {
