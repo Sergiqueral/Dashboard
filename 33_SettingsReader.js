@@ -155,13 +155,40 @@ const SettingsReader = (function () {
   /**
    * Lee el bloque de Ajustes en una sola llamada y lo indexa por el id declarativo.
    * Aplica emparejamiento por etiqueta (Columna A) y fallback posicional para resiliencia ante inserciones.
+   * @param {Spreadsheet} [optSpreadsheet] Libro opcional (ej. recién abierto tras batchUpdate).
    * @return {Object<string, *>} Valores actuales indexados por SettingsLayout.id.
    */
-  function getSettings() {
+  function getSettings(optSpreadsheet) {
     if (_settingsCache) return _settingsCache;
 
-    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = spreadsheet.getSheetByName(CONFIG.sheets.config);
+    let spreadsheet =
+      optSpreadsheet ||
+      (typeof SpreadsheetApp !== "undefined" &&
+      SpreadsheetApp.getActiveSpreadsheet
+        ? SpreadsheetApp.getActiveSpreadsheet()
+        : null);
+
+    let sheet = spreadsheet
+      ? spreadsheet.getSheetByName(CONFIG.sheets.config)
+      : null;
+
+    // Resiliencia ante creación en la misma ejecución (Sheets API batchUpdate):
+    // El singleton en memoria de getActiveSpreadsheet() en Google Apps Script
+    // no indexa de inmediato las hojas recién creadas mediante la API REST.
+    // Si no se encuentra, forzamos recarga fresca vía openById(id).
+    if (
+      !sheet &&
+      spreadsheet &&
+      typeof SpreadsheetApp !== "undefined" &&
+      SpreadsheetApp.openById
+    ) {
+      try {
+        const freshSs = SpreadsheetApp.openById(spreadsheet.getId());
+        sheet = freshSs ? freshSs.getSheetByName(CONFIG.sheets.config) : null;
+        if (sheet) spreadsheet = freshSs;
+      } catch (e) {}
+    }
+
     if (!sheet)
       throw new Error(
         `No existe la hoja de configuración ${CONFIG.sheets.config}.`,
@@ -231,10 +258,11 @@ const SettingsReader = (function () {
      * Devuelve un ajuste por ID sin exponer la posición física de la fila.
      * @param {string} id - Identificador del ajuste.
      * @param {*} fallback - Valor por defecto si no existe.
+     * @param {Spreadsheet} [optSpreadsheet] - Libro opcional.
      * @return {*} El valor del ajuste.
      */
-    get: function (id, fallback) {
-      const settings = getSettings();
+    get: function (id, fallback, optSpreadsheet) {
+      const settings = getSettings(optSpreadsheet);
       if (Object.prototype.hasOwnProperty.call(settings, id))
         return settings[id];
       if (arguments.length > 1) return fallback;
@@ -243,10 +271,11 @@ const SettingsReader = (function () {
 
     /**
      * Devuelve el diccionario completo de ajustes configurados.
+     * @param {Spreadsheet} [optSpreadsheet] - Libro opcional.
      * @return {Object<string, *>}
      */
-    getAll: function () {
-      return getSettings();
+    getAll: function (optSpreadsheet) {
+      return getSettings(optSpreadsheet);
     },
 
     /**
@@ -254,11 +283,16 @@ const SettingsReader = (function () {
      * Admite varios valores para mayor tolerancia ("Visible", "SÍ", "SI", "TRUE", "1" como true; y "Oculto", "NO", "FALSE", "0" como false).
      * @param {string} widgetId - El ID del parámetro del widget.
      * @param {boolean} defaultVal - El valor de visibilidad por defecto si el ajuste no existe.
+     * @param {Spreadsheet} [optSpreadsheet] - Libro opcional.
      * @return {boolean} True si el widget debe mostrarse.
      */
-    isWidgetVisible: function (widgetId, defaultVal = true) {
+    isWidgetVisible: function (widgetId, defaultVal = true, optSpreadsheet) {
       try {
-        const val = this.get(widgetId, defaultVal ? "Visible" : "Oculto");
+        const val = this.get(
+          widgetId,
+          defaultVal ? "Visible" : "Oculto",
+          optSpreadsheet,
+        );
         if (typeof val === "boolean") return val;
         const strVal = String(val).trim().toUpperCase();
         if (["VISIBLE", "SÍ", "SI", "TRUE", "1"].includes(strVal)) return true;

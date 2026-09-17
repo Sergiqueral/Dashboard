@@ -15,12 +15,18 @@ const SyncGateway = (function () {
    * @return {Object} Datos sincronizados.
    * @throws {Error} Repropaga el error original o informa de rollback fallido.
    */
-  function fetchAndValidateProviderData_(provider, credentials) {
+  function fetchAndValidateProviderData_(
+    provider,
+    credentials,
+    optSpreadsheet,
+  ) {
     const getSettingFn =
       typeof SettingsReader !== "undefined" ? SettingsReader.get : getSetting;
 
     // 1. Leer parámetros de negocio desde la configuración (24 meses por defecto)
-    const rawMonths = Number(getSettingFn("sync_history_months", 24));
+    const rawMonths = Number(
+      getSettingFn("sync_history_months", 24, optSpreadsheet),
+    );
     const syncOptions = {
       syncHistoryMonths:
         Number.isFinite(rawMonths) && rawMonths > 0
@@ -49,10 +55,20 @@ const SyncGateway = (function () {
     return prepared;
   }
 
-  function persistSyncTransaction_(prepared) {
+  function persistSyncTransaction_(prepared, optSpreadsheet) {
     const replaceDataFn =
       typeof Storage !== "undefined" ? Storage.replaceData : replaceData;
-    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    let spreadsheet = optSpreadsheet || SpreadsheetApp.getActiveSpreadsheet();
+    if (
+      spreadsheet &&
+      typeof SpreadsheetApp !== "undefined" &&
+      SpreadsheetApp.openById
+    ) {
+      try {
+        const freshSs = SpreadsheetApp.openById(spreadsheet.getId());
+        if (freshSs) spreadsheet = freshSs;
+      } catch (e) {}
+    }
     const snapshot = captureDataSnapshot_(spreadsheet);
 
     try {
@@ -189,7 +205,7 @@ const SyncGateway = (function () {
      * @param {Object} credentials Las credenciales (API Key, URL).
      * @return {Object} Resultado de la sincronización.
      */
-    runSynchronizedSync: function (provider, credentials) {
+    runSynchronizedSync: function (provider, credentials, optSs) {
       // Resolución de dependencias seguras
       const withLock =
         typeof DocumentLock !== "undefined"
@@ -197,7 +213,17 @@ const SyncGateway = (function () {
           : withDocumentLock;
       const logger = typeof Storage !== "undefined" ? Storage.log : log;
       const startedAt = Date.now();
-      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      let ss = optSs || SpreadsheetApp.getActiveSpreadsheet();
+      if (
+        ss &&
+        typeof SpreadsheetApp !== "undefined" &&
+        SpreadsheetApp.openById
+      ) {
+        try {
+          const freshSs = SpreadsheetApp.openById(ss.getId());
+          if (freshSs) ss = freshSs;
+        } catch (e) {}
+      }
 
       try {
         if (ss && ss.toast && typeof UiText !== "undefined") {
@@ -221,12 +247,16 @@ const SyncGateway = (function () {
         }
 
         // 1. Descarga y validación fuera del candado (no bloquea el libro durante I/O de red)
-        const prepared = fetchAndValidateProviderData_(provider, credentials);
+        const prepared = fetchAndValidateProviderData_(
+          provider,
+          credentials,
+          ss,
+        );
 
         // 2. Persistencia atómica protegida por candado con timeout adecuado (30 segundos)
         const LOCK_TIMEOUT_MS = 30000;
         return withLock(LOCK_TIMEOUT_MS, () => {
-          persistSyncTransaction_(prepared);
+          persistSyncTransaction_(prepared, ss);
 
           // Auditar éxito en Logs
           logger(

@@ -269,7 +269,7 @@ const Installation = (function () {
       }
       const t2 = Date.now();
 
-      DashboardCore.refreshDashboard();
+      DashboardCore.refreshDashboard(ss);
       const t3 = Date.now();
 
       SpreadsheetApp.flush();
@@ -279,7 +279,7 @@ const Installation = (function () {
 
       // Solo al final activamos la hoja principal sin saltos intermedios con referencia fresca
       try {
-        const freshSs = SpreadsheetApp.getActiveSpreadsheet();
+        const freshSs = ss || SpreadsheetApp.getActiveSpreadsheet();
         if (freshSs) {
           const dashboardSheet = freshSs.getSheetByName(
             CONFIG.sheets.dashboard,
@@ -308,8 +308,9 @@ const Installation = (function () {
             const prepared = SyncGateway.runSynchronizedSync(
               provider,
               credentials,
+              ss,
             );
-            DashboardCore.refreshDashboard();
+            DashboardCore.refreshDashboard(ss);
             showInfo(
               UiText.dialogs.initialSyncDoneTitle,
               UiText.format(UiText.dialogs.initialSyncDoneMessage, {

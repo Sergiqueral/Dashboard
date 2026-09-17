@@ -45,7 +45,7 @@ const DashboardCore = (function () {
    * PÚBLICA: Función principal que redibuja todo el Dashboard.
    * Es un proceso "Stateless" (Sin Estado): borra todo y lo vuelve a pintar.
    */
-  function refreshDashboard() {
+  function refreshDashboard(optSs) {
     const invCache = SettingsReader.invalidateCache;
     const getSysSheet = SystemDefinitions.getSystemSheetByKey;
     const hexColor = SheetUtils.hexToColor;
@@ -55,14 +55,29 @@ const DashboardCore = (function () {
     const widgetTypes = DashboardLayout.types;
 
     // Obtener libro activo sin reconciliar ni tocar ninguna otra hoja
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let ss = optSs || SpreadsheetApp.getActiveSpreadsheet();
     invCache();
 
     // --------------------------------------------------------------------------
     // REUTILIZACIÓN IN-PLACE: Reutilizar la hoja Dashboard existente sin destruir su sheetId
     // Evita dejar IDs residuales obsoletos o desincronizar la pestaña activa del usuario
     // --------------------------------------------------------------------------
-    let dashboard = ss.getSheetByName(CONFIG.sheets.dashboard);
+    let dashboard = ss ? ss.getSheetByName(CONFIG.sheets.dashboard) : null;
+    if (
+      !dashboard &&
+      ss &&
+      typeof SpreadsheetApp !== "undefined" &&
+      SpreadsheetApp.openById
+    ) {
+      try {
+        const freshSs = SpreadsheetApp.openById(ss.getId());
+        dashboard = freshSs
+          ? freshSs.getSheetByName(CONFIG.sheets.dashboard)
+          : null;
+        if (dashboard) ss = freshSs;
+      } catch (e) {}
+    }
+
     if (!dashboard) {
       dashboard = ss.insertSheet(CONFIG.sheets.dashboard, 1);
     } else {
@@ -98,7 +113,7 @@ const DashboardCore = (function () {
 
     const sheetId = dashboard.getSheetId();
     const totalColumns = resolveDashboardTotalColumns_();
-    const settings = SettingsReader.getAll();
+    const settings = SettingsReader.getAll(ss);
     activeCurrencySymbol_ = settings.currency_symbol || null;
     const layout = getLayout(
       widgetsDef,

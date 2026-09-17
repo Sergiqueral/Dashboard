@@ -1666,6 +1666,46 @@ const DevTests = (function () {
     } finally {
       globalThis.uiConfirm = originalUiConfirm;
     }
+
+    // 6. Resiliencia de SettingsReader ante creación en la misma ejecución (batchUpdate)
+    const prevSpreadsheetApp = globalThis.SpreadsheetApp;
+    try {
+      SettingsReader.invalidateCache();
+      const mockStaleSs = {
+        getId: () => "mock_ss_123",
+        getSheetByName: () => null, // getActiveSpreadsheet no ve la hoja todavía
+      };
+      const mockFreshSheet = {
+        getMaxRows: () => 150,
+        getLastRow: () => 20,
+        getRange: () => ({
+          getValues: () => [
+            ["Mes inicio año fiscal", 1, ""],
+            ["Histórico a descargar (meses)", 36, ""],
+          ],
+        }),
+      };
+      const mockFreshSs = {
+        getId: () => "mock_ss_123",
+        getSheetByName: (name) =>
+          name === CONFIG.sheets.config ? mockFreshSheet : null,
+      };
+
+      globalThis.SpreadsheetApp = {
+        getActiveSpreadsheet: () => mockStaleSs,
+        openById: (id) => (id === "mock_ss_123" ? mockFreshSs : null),
+      };
+
+      const months = SettingsReader.get("sync_history_months", 24);
+      assertEqual(
+        months,
+        36,
+        "SettingsReader recupera la hoja Ajustes vía openById si getActiveSpreadsheet() está desfasado tras batchUpdate.",
+      );
+    } finally {
+      SettingsReader.invalidateCache();
+      globalThis.SpreadsheetApp = prevSpreadsheetApp;
+    }
   }
 
   // ==========================================================================

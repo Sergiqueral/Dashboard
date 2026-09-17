@@ -154,8 +154,15 @@ const AppSheetBridge = (function () {
    * @return {boolean} True si se actualizaron las tablas con éxito.
    */
   function refreshBridgeData(ss) {
-    const spreadsheet = ss || SpreadsheetApp.getActiveSpreadsheet();
+    let spreadsheet = ss || SpreadsheetApp.getActiveSpreadsheet();
     if (!spreadsheet) return false;
+
+    if (typeof SpreadsheetApp !== "undefined" && SpreadsheetApp.openById) {
+      try {
+        const freshSs = SpreadsheetApp.openById(spreadsheet.getId());
+        if (freshSs) spreadsheet = freshSs;
+      } catch (e) {}
+    }
 
     const kpisSheetName = getSheetName_("app_kpis", "App_KPIs");
     const cashflowSheetName = getSheetName_("app_cashflow", "App_Cashflow");

@@ -253,7 +253,7 @@ const Core = (function () {
       let settings = null;
       if (typeof SettingsReader !== "undefined") {
         try {
-          settings = SettingsReader.getAll();
+          settings = SettingsReader.getAll(ss);
         } catch (e) {
           // Si la hoja Ajustes no está o está vacía
         }

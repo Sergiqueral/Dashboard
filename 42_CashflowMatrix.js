@@ -1954,7 +1954,19 @@ const CashflowMatrix = (function () {
       "cashflow_engine",
       "Matriz_Cashflow",
     );
-    const sheet = ss.getSheetByName(cashflowSheetName);
+    let sheet = ss ? ss.getSheetByName(cashflowSheetName) : null;
+    if (
+      !sheet &&
+      ss &&
+      typeof SpreadsheetApp !== "undefined" &&
+      SpreadsheetApp.openById
+    ) {
+      try {
+        const freshSs = SpreadsheetApp.openById(ss.getId());
+        sheet = freshSs ? freshSs.getSheetByName(cashflowSheetName) : null;
+        if (sheet) ss = freshSs;
+      } catch (e) {}
+    }
     if (!sheet) throw new Error(`No existe la hoja ${cashflowSheetName}.`);
 
     const now = new Date();
@@ -1969,9 +1981,9 @@ const CashflowMatrix = (function () {
     );
     const timeline = buildTimeline_(
       today,
-      SettingsReader.get("company_creation_date"),
-      SettingsReader.get("sync_history_months", MIN_HISTORY_MONTHS),
-      SettingsReader.get("forecast_horizon", 365),
+      SettingsReader.get("company_creation_date", null, ss),
+      SettingsReader.get("sync_history_months", MIN_HISTORY_MONTHS, ss),
+      SettingsReader.get("forecast_horizon", 365, ss),
     );
     const metrics = buildMetrics_(ss, timeline, today);
     writeMatrix_(sheet, timeline, metrics, now);
