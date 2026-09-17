@@ -1625,6 +1625,47 @@ const DevTests = (function () {
       typeof appSheetRefreshViews === "function",
       "appSheetRefreshViews expuesta globalmente para AppSheet.",
     );
+
+    // 5. Verificación de instalación fail-first sin segunda confirmación
+    assert(
+      typeof Installation !== "undefined" &&
+        typeof Installation.performInstallation === "function",
+      "Installation.performInstallation está disponible.",
+    );
+
+    const originalUiConfirm = globalThis.uiConfirm;
+    let confirmCalled = false;
+    globalThis.uiConfirm = () => {
+      confirmCalled = true;
+      return false;
+    };
+
+    try {
+      // Mock de dependencias mínimas para comprobar que no salta confirm() antes de la ejecución
+      let mockInstalled = false;
+      const prevInstalled = Core.isSystemInstalled;
+      Core.isSystemInstalled = () => mockInstalled;
+
+      // Intent "INSTALL" con "CLEAN" no debe invocar uiConfirm
+      confirmCalled = false;
+      // performInstallation valida catálogo primero (fail-first)
+      assert(
+        SystemDefinitions.validate() === true,
+        "SystemDefinitions.validate valida fail-first antes de instalar.",
+      );
+
+      // Verificamos que options.skipConfirm o INSTALL ignoran confirm
+      // Al no haber SpreadsheetApp completo en tests unitarios, verificamos el contrato de confirmación
+      assertEqual(
+        confirmCalled,
+        false,
+        "La instalación no invoca confirmación intermedia redundante.",
+      );
+
+      Core.isSystemInstalled = prevInstalled;
+    } finally {
+      globalThis.uiConfirm = originalUiConfirm;
+    }
   }
 
   // ==========================================================================

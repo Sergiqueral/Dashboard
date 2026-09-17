@@ -121,9 +121,10 @@ const Installation = (function () {
    * @param {"INSTALL"|"REPAIR"|"RECONFIGURE"} intent Modo de ejecución.
    * @param {string} [installMode] Solo aplica al intent "INSTALL":
    *   elección del usuario entre instalación limpia, con datos de ejemplo o sincronización real.
+   * @param {Object} [options] Opciones avanzadas de ejecución (ej. skipConfirm).
    * @return {boolean} True si la operación termina correctamente.
    */
-  function performInstallation(intent, installMode) {
+  function performInstallation(intent, installMode, options = {}) {
     SystemDefinitions.validate();
 
     let provider = null;
@@ -202,16 +203,32 @@ const Installation = (function () {
       installMode,
     );
 
-    if (!confirm(`${actionLabel} del sistema`, message)) return false;
+    // Sistema fail-first: en instalación ("INSTALL") el usuario ya confirmó su elección
+    // en la tarjeta interactiva o en el selector. Validamos previamente (fail-fast) y
+    // ejecutamos directamente con protección transaccional (rollback en caso de error)
+    // sin interrumpir el flujo visual con una segunda confirmación redundante.
+    const shouldConfirm =
+      options && typeof options.skipConfirm === "boolean"
+        ? !options.skipConfirm
+        : intent !== "INSTALL";
 
-    if (
-      surplus.length > 0 &&
-      confirm(
-        "Hojas gestionadas sobrantes",
-        `Se pueden eliminar estas hojas gestionadas: ${surplus.join(", ")}. Esta acción no se aplica a hojas externas. ¿Continuar?`,
-      )
-    ) {
-      deleteSurplusSheets_(surplus);
+    if (shouldConfirm && !confirm(`${actionLabel} del sistema`, message)) {
+      return false;
+    }
+
+    if (surplus.length > 0) {
+      if (shouldConfirm) {
+        if (
+          confirm(
+            "Hojas gestionadas sobrantes",
+            `Se pueden eliminar estas hojas gestionadas: ${surplus.join(", ")}. Esta acción no se aplica a hojas externas. ¿Continuar?`,
+          )
+        ) {
+          deleteSurplusSheets_(surplus);
+        }
+      } else {
+        deleteSurplusSheets_(surplus);
+      }
     }
 
     const machineStartedAt = Date.now();

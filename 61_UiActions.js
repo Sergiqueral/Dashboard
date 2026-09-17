@@ -886,7 +886,9 @@ const UiActions = (function () {
     }
 
     try {
-      const isDone = Installation.performInstallation("INSTALL", installMode);
+      const isDone = Installation.performInstallation("INSTALL", installMode, {
+        skipConfirm: true,
+      });
       if (!isDone) {
         if (trimmedPassword) {
           SystemProperties.remove([
