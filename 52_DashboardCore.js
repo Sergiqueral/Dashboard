@@ -1009,13 +1009,44 @@ const DashboardCore = (function () {
     return rows;
   }
 
+  function getDataColIndices_() {
+    const headers =
+      typeof SystemDefinitions !== "undefined" &&
+      typeof SystemDefinitions.getSystemDataHeaders === "function"
+        ? SystemDefinitions.getSystemDataHeaders()
+        : [];
+    const getIndex = (name, fallback) => {
+      const idx = headers.indexOf(name);
+      return idx !== -1 ? idx : fallback;
+    };
+    return {
+      REFERENCIA: getIndex("Referencia", 1),
+      TOTAL: getIndex("Total", 6),
+      VENCIMIENTO: getIndex("Vencimiento", 8),
+      PAGADO: getIndex("Pagado", 9),
+      TERCERO: getIndex("Tercero", 10),
+    };
+  }
+
   function selectDashboardDataListRows_(rows, mode, today) {
+    const cols = getDataColIndices_();
     return rows
-      .filter((row) => row[9] === "NO" && row[8] instanceof Date)
-      .filter((row) => mode !== "overdue" || row[8] < today)
-      .sort((left, right) => left[8].getTime() - right[8].getTime())
+      .filter(
+        (row) =>
+          row[cols.PAGADO] === "NO" && row[cols.VENCIMIENTO] instanceof Date,
+      )
+      .filter((row) => mode !== "overdue" || row[cols.VENCIMIENTO] < today)
+      .sort(
+        (left, right) =>
+          left[cols.VENCIMIENTO].getTime() - right[cols.VENCIMIENTO].getTime(),
+      )
       .slice(0, 5)
-      .map((row) => [row[1], row[10], row[8], row[6]]);
+      .map((row) => [
+        row[cols.REFERENCIA],
+        row[cols.TERCERO],
+        row[cols.VENCIMIENTO],
+        row[cols.TOTAL],
+      ]);
   }
 
   /**
@@ -1023,19 +1054,28 @@ const DashboardCore = (function () {
    * Devuelve hasta 5 grupos: [fecha, nº de recibos, proveedores del día, importe total del día].
    */
   function selectUpcomingPaymentGroups_(rows, today) {
+    const cols = getDataColIndices_();
     const groups = {};
 
     rows
       .filter(
-        (row) => row[9] === "NO" && row[8] instanceof Date && row[8] >= today,
+        (row) =>
+          row[cols.PAGADO] === "NO" &&
+          row[cols.VENCIMIENTO] instanceof Date &&
+          row[cols.VENCIMIENTO] >= today,
       )
       .forEach((row) => {
-        const key = row[8].getTime();
+        const key = row[cols.VENCIMIENTO].getTime();
         if (!groups[key])
-          groups[key] = { date: row[8], receipts: 0, total: 0, providers: {} };
+          groups[key] = {
+            date: row[cols.VENCIMIENTO],
+            receipts: 0,
+            total: 0,
+            providers: {},
+          };
         groups[key].receipts += 1;
-        groups[key].total += Number(row[6]) || 0;
-        const provider = String(row[10] || "").trim();
+        groups[key].total += Number(row[cols.TOTAL]) || 0;
+        const provider = String(row[cols.TERCERO] || "").trim();
         if (provider) groups[key].providers[provider] = true;
       });
 

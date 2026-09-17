@@ -409,7 +409,10 @@ const ProviderGateway = (function () {
   }
 
   // Claves de licencia de prueba / atajo para desarrollo y testing
-  const TEST_LICENSE_KEYS = Object.freeze(["STEL-0000-0000-0000"]);
+  const TEST_LICENSE_KEYS = Object.freeze([
+    "TEST-0000-0000-0000",
+    "STEL-0000-0000-0000",
+  ]);
 
   /**
    * Comprueba si una clave dada corresponde a un atajo de licencia de test válido.

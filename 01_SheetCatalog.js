@@ -38,6 +38,9 @@ const SystemCatalog = (function () {
     BALANCE_ADJUSTMENTS: "balance_adjustments",
     INVENTORY: "inventory",
     CASHFLOW_ENGINE: "cashflow_engine",
+    APP_KPIS: "app_kpis",
+    APP_CASHFLOW: "app_cashflow",
+    APP_CONTROL: "app_control",
   });
 
   /** @enum {string} Plantillas arquitectónicas de cabecera */
@@ -77,6 +80,9 @@ const SystemCatalog = (function () {
     INVENTORY: "inventory",
     ENGINE: "engine",
     CASHFLOW_ENGINE: "cashflow_engine",
+    APP_KPIS: "app_kpis",
+    APP_CASHFLOW: "app_cashflow",
+    APP_CONTROL: "app_control",
   });
 
   /**
@@ -246,6 +252,39 @@ const SystemCatalog = (function () {
       profile: SHEET_PROFILES.CASHFLOW_ENGINE,
       tabColorKey: "log",
       headerTemplate: HEADER_TEMPLATES.NONE,
+      bodyTemplate: BODY_TEMPLATES.DERIVED,
+      visible: false,
+      protected: false,
+    }),
+    Object.freeze({
+      key: "app_kpis",
+      name: "App_KPIs",
+      order: 16,
+      profile: SHEET_PROFILES.APP_KPIS,
+      tabColorKey: "dashboard",
+      headerTemplate: HEADER_TEMPLATES.TABLE,
+      bodyTemplate: BODY_TEMPLATES.DERIVED,
+      visible: false,
+      protected: false,
+    }),
+    Object.freeze({
+      key: "app_cashflow",
+      name: "App_Cashflow",
+      order: 17,
+      profile: SHEET_PROFILES.APP_CASHFLOW,
+      tabColorKey: "dashboard",
+      headerTemplate: HEADER_TEMPLATES.TABLE,
+      bodyTemplate: BODY_TEMPLATES.DERIVED,
+      visible: false,
+      protected: false,
+    }),
+    Object.freeze({
+      key: "app_control",
+      name: "App_Control",
+      order: 18,
+      profile: SHEET_PROFILES.APP_CONTROL,
+      tabColorKey: "config",
+      headerTemplate: HEADER_TEMPLATES.TABLE,
       bodyTemplate: BODY_TEMPLATES.DERIVED,
       visible: false,
       protected: false,

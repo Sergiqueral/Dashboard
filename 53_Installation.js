@@ -1089,3 +1089,7 @@ const Installation = (function () {
     populateSystem,
   });
 })();
+
+if (typeof globalThis !== "undefined") {
+  globalThis.Installation = Installation;
+}

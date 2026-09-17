@@ -1200,6 +1200,16 @@ const DevTests = (function () {
         "function",
         "UiActions exporta connectTestProvider como función pública.",
       );
+      assertEqual(
+        typeof UiActions.isWidgetVisibilityKey,
+        "function",
+        "UiActions exporta isWidgetVisibilityKey como función pública.",
+      );
+      assertEqual(
+        typeof UiActions.handleSettingsEdit,
+        "function",
+        "UiActions exporta handleSettingsEdit como función pública.",
+      );
     }
 
     if (typeof uiShowInstallModal !== "undefined") {
@@ -1339,10 +1349,19 @@ const DevTests = (function () {
       ProviderGateway.TEST_LICENSE_KEYS.indexOf("STEL-0000-0000-0000") !== -1,
       "STEL-0000-0000-0000 está registrado en TEST_LICENSE_KEYS.",
     );
+    assert(
+      ProviderGateway.TEST_LICENSE_KEYS.indexOf("TEST-0000-0000-0000") !== -1,
+      "TEST-0000-0000-0000 está registrado en TEST_LICENSE_KEYS.",
+    );
     assertEqual(
       ProviderGateway.isTestLicenseKey("STEL-0000-0000-0000"),
       true,
       "isTestLicenseKey reconoce 'STEL-0000-0000-0000'.",
+    );
+    assertEqual(
+      ProviderGateway.isTestLicenseKey("TEST-0000-0000-0000"),
+      true,
+      "isTestLicenseKey reconoce 'TEST-0000-0000-0000'.",
     );
     assertEqual(
       ProviderGateway.isTestLicenseKey("stel-0000-0000-0000"),
@@ -1410,6 +1429,205 @@ const DevTests = (function () {
   }
 
   // ==========================================================================
+  // SUITE 6: OPTIMIZACIONES Y RESOLUCIÓN DE FRAGILIDADES
+  // ==========================================================================
+  function testOptimizationsAndFragilities() {
+    console.log("--- INICIANDO SUITE: Optimizations & Fragilities ---");
+
+    // 1. Verificación de cálculo biyectivo de letras de columna en VisualCompiler
+    if (
+      typeof VisualCompiler !== "undefined" &&
+      typeof VisualCompiler.columnLetter === "function"
+    ) {
+      assertEqual(
+        VisualCompiler.columnLetter(0),
+        "A",
+        "VisualCompiler.columnLetter(0) devuelve 'A'.",
+      );
+      assertEqual(
+        VisualCompiler.columnLetter(25),
+        "Z",
+        "VisualCompiler.columnLetter(25) devuelve 'Z'.",
+      );
+      assertEqual(
+        VisualCompiler.columnLetter(26),
+        "AA",
+        "VisualCompiler.columnLetter(26) devuelve 'AA'.",
+      );
+      assertEqual(
+        VisualCompiler.columnLetter(27),
+        "AB",
+        "VisualCompiler.columnLetter(27) devuelve 'AB'.",
+      );
+      assertEqual(
+        VisualCompiler.columnLetter(51),
+        "AZ",
+        "VisualCompiler.columnLetter(51) devuelve 'AZ'.",
+      );
+      assertEqual(
+        VisualCompiler.columnLetter(52),
+        "BA",
+        "VisualCompiler.columnLetter(52) devuelve 'BA'.",
+      );
+      assertEqual(
+        VisualCompiler.columnLetter(701),
+        "ZZ",
+        "VisualCompiler.columnLetter(701) devuelve 'ZZ'.",
+      );
+    }
+
+    // 2. Verificación de normalización de fecha protegida contra desfase horario
+    if (typeof Converters !== "undefined") {
+      const d1 = Converters.normalizeDate("2026-05-01");
+      assert(d1 instanceof Date, "normalizeDate('2026-05-01') es Date.");
+      assertEqual(
+        d1.getFullYear(),
+        2026,
+        "Año de 2026-05-01 se preserva exactamente.",
+      );
+      assertEqual(
+        d1.getMonth(),
+        4,
+        "Mes (0-indexed mayo=4) de 2026-05-01 se preserva exactamente.",
+      );
+      assertEqual(
+        d1.getDate(),
+        1,
+        "Día de 2026-05-01 se preserva exactamente (sin desvío a día anterior).",
+      );
+
+      const d2 = Converters.normalizeDate("2026-12-31");
+      assert(d2 instanceof Date, "normalizeDate('2026-12-31') es Date.");
+      assertEqual(d2.getFullYear(), 2026, "Año de 2026-12-31 preservado.");
+      assertEqual(d2.getMonth(), 11, "Mes de 2026-12-31 preservado.");
+      assertEqual(d2.getDate(), 31, "Día de 2026-12-31 preservado.");
+    }
+
+    // 3. Exportación y contratos de CashflowMatrix
+    assert(
+      typeof CashflowMatrix !== "undefined",
+      "CashflowMatrix está disponible en el entorno.",
+    );
+    assert(
+      typeof CashflowMatrix.build === "function",
+      "CashflowMatrix exporta build como función pública.",
+    );
+    assert(
+      typeof globalThis.CashflowMatrix !== "undefined",
+      "CashflowMatrix está registrado en globalThis.",
+    );
+
+    // 4. Contratos de SyncGateway
+    assert(
+      typeof SyncGateway !== "undefined",
+      "SyncGateway está disponible en el entorno.",
+    );
+    assert(
+      typeof SyncGateway.runSynchronizedSync === "function",
+      "SyncGateway.runSynchronizedSync es función pública.",
+    );
+  }
+
+  // ==========================================================================
+  // SUITE 7: Integración con Google AppSheet
+  // ==========================================================================
+  function testAppSheetBridge() {
+    console.log("--- INICIANDO SUITE: AppSheet Bridge ---");
+
+    // 1. Integridad de catálogo de hojas puente
+    const kpiDef = SystemCatalog.getByKey("app_kpis");
+    assert(
+      kpiDef !== undefined,
+      "Hoja 'app_kpis' registrada en SystemCatalog.",
+    );
+    assertEqual(
+      kpiDef ? kpiDef.name : "",
+      "App_KPIs",
+      "Nombre de hoja 'app_kpis' es 'App_KPIs'.",
+    );
+    assertEqual(
+      kpiDef ? kpiDef.visible : true,
+      false,
+      "Hoja 'app_kpis' es invisible para el usuario de Sheets.",
+    );
+
+    const cashflowDef = SystemCatalog.getByKey("app_cashflow");
+    assert(
+      cashflowDef !== undefined,
+      "Hoja 'app_cashflow' registrada en SystemCatalog.",
+    );
+    assertEqual(
+      cashflowDef ? cashflowDef.name : "",
+      "App_Cashflow",
+      "Nombre de 'app_cashflow' es 'App_Cashflow'.",
+    );
+    assertEqual(
+      cashflowDef ? cashflowDef.visible : true,
+      false,
+      "Hoja 'app_cashflow' es invisible para el usuario.",
+    );
+
+    const controlDef = SystemCatalog.getByKey("app_control");
+    assert(
+      controlDef !== undefined,
+      "Hoja 'app_control' registrada en SystemCatalog.",
+    );
+    assertEqual(
+      controlDef ? controlDef.name : "",
+      "App_Control",
+      "Nombre de 'app_control' es 'App_Control'.",
+    );
+    assertEqual(
+      controlDef ? controlDef.visible : true,
+      false,
+      "Hoja 'app_control' es invisible para el usuario.",
+    );
+
+    // 2. Integridad de resolución dinámica en CONFIG.sheets
+    assert(
+      CONFIG.sheets && CONFIG.sheets.app_kpis === "App_KPIs",
+      "CONFIG.sheets.app_kpis resuelve a 'App_KPIs'.",
+    );
+    assert(
+      CONFIG.sheets && CONFIG.sheets.app_cashflow === "App_Cashflow",
+      "CONFIG.sheets.app_cashflow resuelve a 'App_Cashflow'.",
+    );
+    assert(
+      CONFIG.sheets && CONFIG.sheets.app_control === "App_Control",
+      "CONFIG.sheets.app_control resuelve a 'App_Control'.",
+    );
+
+    // 3. Validación de esquemas y perfiles
+    assertEqual(
+      SystemDefinitions.validate(),
+      true,
+      "SystemDefinitions valida catálogo con hojas puente AppSheet.",
+    );
+
+    // 4. Contratos públicos de AppSheetBridge
+    assert(
+      typeof AppSheetBridge !== "undefined",
+      "AppSheetBridge está disponible en el entorno.",
+    );
+    assert(
+      typeof AppSheetBridge.refreshBridgeData === "function",
+      "AppSheetBridge exporta refreshBridgeData.",
+    );
+    assert(
+      typeof AppSheetBridge.syncFromApp === "function",
+      "AppSheetBridge exporta syncFromApp.",
+    );
+    assert(
+      typeof appSheetTriggerSync === "function",
+      "appSheetTriggerSync expuesta globalmente para AppSheet Automation.",
+    );
+    assert(
+      typeof appSheetRefreshViews === "function",
+      "appSheetRefreshViews expuesta globalmente para AppSheet.",
+    );
+  }
+
+  // ==========================================================================
   // EJECUTOR PRINCIPAL (Test Runner)
   // ==========================================================================
   function runAll() {
@@ -1424,6 +1642,8 @@ const DevTests = (function () {
       testArchitecture();
       testProviderContracts();
       testLicenseSystem();
+      testOptimizationsAndFragilities();
+      testAppSheetBridge();
     } catch (error) {
       console.error("🔥 EXCEPCIÓN NO CONTROLADA EN LOS TESTS:", error);
     }

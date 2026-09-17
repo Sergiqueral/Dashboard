@@ -6,9 +6,19 @@
  */
 
 const VisualCompiler = (function () {
-  /** Convierte un índice de columna (0-based) en su letra A1 (válido hasta la Z). */
+  /**
+   * Convierte un índice de columna (0-based) en su notación A1 (soporta A-Z, AA-ZZ, etc.).
+   */
   function columnLetter_(index) {
-    return String.fromCharCode(65 + index);
+    if (typeof index !== "number" || index < 0) return "A";
+    let temp = index + 1;
+    let letter = "";
+    while (temp > 0) {
+      const mod = (temp - 1) % 26;
+      letter = String.fromCharCode(65 + mod) + letter;
+      temp = Math.floor((temp - 1) / 26);
+    }
+    return letter;
   }
 
   /**
@@ -2217,8 +2227,13 @@ const VisualCompiler = (function () {
 
   // Exponemos únicamente las funciones orquestadoras. Todo el montaje interno queda privado.
   return Object.freeze({
+    columnLetter: columnLetter_,
     ensureSystemSheet,
     buildConfiguredSheet,
     applyRelationalValidations,
   });
 })();
+
+if (typeof globalThis !== "undefined") {
+  globalThis.VisualCompiler = VisualCompiler;
+}

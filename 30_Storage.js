@@ -58,6 +58,21 @@ const Storage = (function () {
           .setValues(rows);
       }
 
+      // Poda de filas excedentes: evitamos que las hojas acumulen miles de filas vacías
+      if (
+        typeof sheet.deleteRows === "function" &&
+        typeof sheet.getMaxRows === "function"
+      ) {
+        const finalRequiredRows =
+          dataStartRow + (rows.length > 0 ? rows.length : 1) - 1;
+        const safeBufferRows = 50;
+        const targetMaxRows = Math.max(finalRequiredRows + safeBufferRows, 100);
+        const currentMax = sheet.getMaxRows();
+        if (currentMax > targetMaxRows) {
+          sheet.deleteRows(targetMaxRows + 1, currentMax - targetMaxRows);
+        }
+      }
+
       // El formato numérico/fecha ya cubre toda la columna desde applyConfiguredFormats (instalación/reconciliación)
       // y clearContent/setValues no lo alteran: reaplicarlo en cada sync es trabajo redundante.
     });

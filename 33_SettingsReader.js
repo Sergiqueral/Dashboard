@@ -160,9 +160,7 @@ const SettingsReader = (function () {
   function getSettings() {
     if (_settingsCache) return _settingsCache;
 
-    const spreadsheet = SpreadsheetApp.openById(
-      SpreadsheetApp.getActiveSpreadsheet().getId(),
-    );
+    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = spreadsheet.getSheetByName(CONFIG.sheets.config);
     if (!sheet)
       throw new Error(

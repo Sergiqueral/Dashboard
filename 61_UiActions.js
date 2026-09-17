@@ -1128,6 +1128,25 @@ const UiActions = (function () {
 
       const prepared = SyncGateway.runSynchronizedSync(provider, credentials);
 
+      if (
+        typeof CashflowMatrix !== "undefined" &&
+        typeof CashflowMatrix.build === "function"
+      ) {
+        CashflowMatrix.build(SpreadsheetApp.getActiveSpreadsheet());
+      }
+      if (
+        typeof DashboardCore !== "undefined" &&
+        typeof DashboardCore.refreshDashboard === "function"
+      ) {
+        DashboardCore.refreshDashboard();
+      }
+      if (
+        typeof AppSheetBridge !== "undefined" &&
+        typeof AppSheetBridge.refreshBridgeData === "function"
+      ) {
+        AppSheetBridge.refreshBridgeData(SpreadsheetApp.getActiveSpreadsheet());
+      }
+
       showToast(
         UiText.format(UiText.toasts.syncComplete, {
           records: prepared.totalRecords,
@@ -1727,6 +1746,8 @@ const UiActions = (function () {
         ProviderGateway.isTestLicenseKey &&
         ProviderGateway.isTestLicenseKey(licenseKey)) ||
       licenseKey === "STEL-0000-0000-0000";
+    licenseKey === "STEL-0000-0000-0000" ||
+      licenseKey === "TEST-0000-0000-0000";
 
     if (isTestKey) {
       const moduleId = targetModuleId;
@@ -2124,6 +2145,7 @@ const UiActions = (function () {
 
   function activateTestLicense() {
     return installExternalModule("STEL-0000-0000-0000");
+    return installExternalModule("TEST-0000-0000-0000");
   }
 
   function manageLicense(providerId) {
@@ -2151,6 +2173,8 @@ const UiActions = (function () {
           typeof ProviderGateway.isTestLicenseKey === "function" &&
           ProviderGateway.isTestLicenseKey(currentKey)) ||
         currentKey === "STEL-0000-0000-0000";
+      currentKey === "STEL-0000-0000-0000" ||
+        currentKey === "TEST-0000-0000-0000";
       const statusTemplate = isTest
         ? UiText.dialogs.licenseStatusTestActiveMessage ||
           "Estado: ✅ ACTIVA (MODO TEST / DESARROLLO)\nClave: {key}\nDesarrollador: SERVEIX\nDerecho a actualizaciones: SÍ\n\nSi deseas reemplazar tu clave de test por una clave comercial definitiva, escríbela a continuación:"
@@ -2187,6 +2211,79 @@ const UiActions = (function () {
     return installExternalModule(undefined, moduleId);
   }
 
+  /**
+   * Determina si una clave de parámetro en la hoja Ajustes corresponde
+   * a la visibilidad o configuración visual de un widget.
+   * @param {string} paramKey - Identificador del parámetro en la columna A.
+   * @return {boolean}
+   */
+  function isWidgetVisibilityKey(paramKey) {
+    if (!paramKey || typeof paramKey !== "string") return false;
+    const cleanKey = paramKey.trim().toLowerCase();
+
+    // 1. Catálogo formal en SystemDefinitions si está disponible
+    if (
+      typeof SystemDefinitions !== "undefined" &&
+      typeof SystemDefinitions.isWidget === "function" &&
+      SystemDefinitions.isWidget(cleanKey)
+    ) {
+      return true;
+    }
+
+    // 2. Prefijos estándar del catálogo de widgets del Dashboard
+    const widgetPrefixes = [
+      "widget_",
+      "mostrar_",
+      "kpi_",
+      "visibilidad_",
+      "grafico_",
+    ];
+    return widgetPrefixes.some((prefix) => cleanKey.startsWith(prefix));
+  }
+
+  /**
+   * Procesa el evento de edición en la hoja Ajustes filtrando exclusivamente
+   * cambios reales en la visibilidad de los widgets.
+   * @param {Object} e - Objeto de evento de Google Apps Script.
+   * @return {boolean} True si se emitió la notificación; false en caso contrario.
+   */
+  function handleSettingsEdit(e) {
+    if (!e || !e.range) return false;
+    const sheet = e.range.getSheet();
+    const configSheetName =
+      (typeof CONFIG !== "undefined" &&
+        CONFIG.sheets &&
+        CONFIG.sheets.config) ||
+      "Ajustes";
+
+    if (sheet.getName() !== configSheetName) return false;
+
+    // Columna B (valores de configuración)
+    if (e.range.getColumn() !== 2) return false;
+
+    // Obtener la clave del parámetro ubicada en la columna A de la misma fila
+    const row = e.range.getRow();
+    const paramKey = String(sheet.getRange(row, 1).getValue() || "").trim();
+
+    if (!isWidgetVisibilityKey(paramKey)) {
+      return false; // No es un widget; ignorar silenciosamente
+    }
+
+    const message =
+      (typeof UiText !== "undefined" &&
+        UiText.toasts &&
+        UiText.toasts.settingsVisibilityChanged) ||
+      "Visibilidad actualizada. Pulsa «📈 Actualizar Dashboard» en el menú para aplicar los cambios visuales.";
+    const title =
+      (typeof UiText !== "undefined" &&
+        UiText.toasts &&
+        UiText.toasts.settingsVisibilityChangedTitle) ||
+      "Ajustes";
+
+    showToast(message, title, 5);
+    return true;
+  }
+
   // Revelamos la API pública de UiActions
   return Object.freeze({
     installSystem,
@@ -2218,6 +2315,8 @@ const UiActions = (function () {
     activateLicense,
     activateTestLicense,
     ensureApiDisclaimerAccepted,
+    isWidgetVisibilityKey,
+    handleSettingsEdit,
   });
 })();
 
@@ -2329,35 +2428,13 @@ function uiSelectInstallMode() {
 /**
  * Trigger nativo de Google Apps Script.
  * Escucha cambios en la hoja Ajustes para sugerir al usuario que actualice el Dashboard
- * al cambiar la visibilidad de los widgets.
+ * ÚNICAMENTE al cambiar la visibilidad de los widgets.
  */
 function onEdit(e) {
-  if (!e || !e.range) return;
-  const sheet = e.range.getSheet();
   if (
-    typeof CONFIG !== "undefined" &&
-    sheet.getName() === CONFIG.sheets.config
+    typeof UiActions !== "undefined" &&
+    typeof UiActions.handleSettingsEdit === "function"
   ) {
-    // Si la celda editada pertenece a la columna B (valores)
-    if (e.range.getColumn() === 2) {
-      if (
-        typeof UiActions !== "undefined" &&
-        typeof UiActions.showToast === "function"
-      ) {
-        const message =
-          typeof UiText !== "undefined" &&
-          UiText.toasts &&
-          UiText.toasts.settingsVisibilityChanged
-            ? UiText.toasts.settingsVisibilityChanged
-            : "Visibilidad actualizada. Pulsa «📈 Actualizar Dashboard» en el menú para aplicar los cambios visuales.";
-        const title =
-          typeof UiText !== "undefined" &&
-          UiText.toasts &&
-          UiText.toasts.settingsVisibilityChangedTitle
-            ? UiText.toasts.settingsVisibilityChangedTitle
-            : "Ajustes";
-        UiActions.showToast(message, title, 5);
-      }
-    }
+    UiActions.handleSettingsEdit(e);
   }
 }

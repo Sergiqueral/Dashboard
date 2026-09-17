@@ -16,9 +16,26 @@ const Converters = (function () {
     return Number.isFinite(fb) ? fb : 0;
   }
 
-  /** Normaliza fechas ISO a Date de Apps Script o cadena vacía. */
+  /** Normaliza fechas a Date de Apps Script o cadena vacía, protegiendo contra desvíos por zona horaria. */
   function normalizeDate(value) {
     if (!value) return "";
+    if (value instanceof Date) {
+      return Number.isNaN(value.getTime()) ? "" : value;
+    }
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      const isoMatch =
+        /^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[T\s](?:00:00:00(?:\.000)?)?(?:Z|[+-]\d{2}:?\d{2})?$)/.exec(
+          trimmed,
+        );
+      if (isoMatch) {
+        const y = parseInt(isoMatch[1], 10);
+        const m = parseInt(isoMatch[2], 10) - 1;
+        const d = parseInt(isoMatch[3], 10);
+        const date = new Date(y, m, d);
+        return Number.isNaN(date.getTime()) ? "" : date;
+      }
+    }
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? "" : date;
   }

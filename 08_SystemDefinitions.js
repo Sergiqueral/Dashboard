@@ -206,6 +206,31 @@ const SystemDefinitions = (function () {
       "Duracion ms",
       "Detalles",
     ]),
+    app_kpis: Object.freeze([
+      "ID Métrica",
+      "Título",
+      "Valor Formateado",
+      "Valor Numérico",
+      "Categoría",
+      "Tendencia",
+      "Icono",
+      "Color",
+    ]),
+    app_cashflow: Object.freeze([
+      "Mes Key",
+      "Mes Etiqueta",
+      "Cobros Previstos",
+      "Pagos Previstos",
+      "Flujo Neto",
+      "Saldo Proyectado",
+    ]),
+    app_control: Object.freeze([
+      "ID",
+      "Última Sincronización",
+      "Estado",
+      "Registros",
+      "Solicitar Sync",
+    ]),
   });
 
   const SYSTEM_COLUMN_WIDTHS = Object.freeze({
@@ -329,6 +354,31 @@ const SystemDefinitions = (function () {
       Registros: 100,
       "Duracion ms": 110,
       Detalles: 400,
+    }),
+    app_kpis: Object.freeze({
+      "ID Métrica": 160,
+      Título: 180,
+      "Valor Formateado": 130,
+      "Valor Numérico": 120,
+      Categoría: 140,
+      Tendencia: 100,
+      Icono: 100,
+      Color: 100,
+    }),
+    app_cashflow: Object.freeze({
+      "Mes Key": 100,
+      "Mes Etiqueta": 120,
+      "Cobros Previstos": 130,
+      "Pagos Previstos": 130,
+      "Flujo Neto": 130,
+      "Saldo Proyectado": 140,
+    }),
+    app_control: Object.freeze({
+      ID: 150,
+      "Última Sincronización": 180,
+      Estado: 120,
+      Registros: 100,
+      "Solicitar Sync": 120,
     }),
   });
 
@@ -457,6 +507,30 @@ const SystemDefinitions = (function () {
       formats: [],
       rows: 10,
       columns: SYSTEM_HEADER_SCHEMAS.log.length,
+    }),
+    app_kpis: Object.freeze({
+      headers: SYSTEM_HEADER_SCHEMAS.app_kpis,
+      format: "table",
+      gridlines: true,
+      formats: [],
+      rows: 50,
+      columns: SYSTEM_HEADER_SCHEMAS.app_kpis.length,
+    }),
+    app_cashflow: Object.freeze({
+      headers: SYSTEM_HEADER_SCHEMAS.app_cashflow,
+      format: "table",
+      gridlines: true,
+      formats: [],
+      rows: 50,
+      columns: SYSTEM_HEADER_SCHEMAS.app_cashflow.length,
+    }),
+    app_control: Object.freeze({
+      headers: SYSTEM_HEADER_SCHEMAS.app_control,
+      format: "table",
+      gridlines: true,
+      formats: [],
+      rows: 10,
+      columns: SYSTEM_HEADER_SCHEMAS.app_control.length,
     }),
   });
 

@@ -15,12 +15,9 @@ const SyncGateway = (function () {
    * @return {Object} Datos sincronizados.
    * @throws {Error} Repropaga el error original o informa de rollback fallido.
    */
-  function executeSyncTransaction_(provider, credentials) {
-    // Resolución segura de dependencias
+  function fetchAndValidateProviderData_(provider, credentials) {
     const getSettingFn =
       typeof SettingsReader !== "undefined" ? SettingsReader.get : getSetting;
-    const replaceDataFn =
-      typeof Storage !== "undefined" ? Storage.replaceData : replaceData;
 
     // 1. Leer parámetros de negocio desde la configuración (24 meses por defecto)
     const rawMonths = Number(getSettingFn("sync_history_months", 24));
@@ -49,7 +46,12 @@ const SyncGateway = (function () {
 
     validateProviderData_(prepared);
     prepared.totalRecords = countProviderRecords_(prepared);
+    return prepared;
+  }
 
+  function persistSyncTransaction_(prepared) {
+    const replaceDataFn =
+      typeof Storage !== "undefined" ? Storage.replaceData : replaceData;
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     const snapshot = captureDataSnapshot_(spreadsheet);
 
@@ -71,6 +73,15 @@ const SyncGateway = (function () {
     } finally {
       discardDataSnapshot_(spreadsheet, snapshot);
     }
+  }
+
+  /**
+   * PRIVADA: Ejecuta la transacción completa de sincronización.
+   * Mantenida por compatibilidad de interfaz interna.
+   */
+  function executeSyncTransaction_(provider, credentials) {
+    const prepared = fetchAndValidateProviderData_(provider, credentials);
+    return persistSyncTransaction_(prepared);
   }
 
   /**
@@ -185,37 +196,39 @@ const SyncGateway = (function () {
           ? DocumentLock.withLock
           : withDocumentLock;
       const logger = typeof Storage !== "undefined" ? Storage.log : log;
+      const startedAt = Date.now();
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-      // Envolvemos todo en nuestro soldado de concurrencia
-      return withLock(1000, () => {
-        const startedAt = Date.now();
-        const ss = SpreadsheetApp.getActiveSpreadsheet();
+      try {
+        if (ss && ss.toast && typeof UiText !== "undefined") {
+          ss.toast(
+            UiText.format(UiText.toasts.syncConnecting, {
+              provider: provider.label,
+            }),
+            UiText.toasts.syncConnectingTitle,
+            5,
+          );
+        }
 
-        try {
-          if (ss && ss.toast && typeof UiText !== "undefined") {
-            ss.toast(
-              UiText.format(UiText.toasts.syncConnecting, {
-                provider: provider.label,
-              }),
-              UiText.toasts.syncConnectingTitle,
-              5,
-            );
-          }
+        if (ss && ss.toast && typeof UiText !== "undefined") {
+          ss.toast(
+            UiText.format(UiText.toasts.syncDownloading, {
+              provider: provider.label,
+            }),
+            UiText.toasts.syncDownloadingTitle,
+            15,
+          );
+        }
 
-          if (ss && ss.toast && typeof UiText !== "undefined") {
-            ss.toast(
-              UiText.format(UiText.toasts.syncDownloading, {
-                provider: provider.label,
-              }),
-              UiText.toasts.syncDownloadingTitle,
-              15,
-            );
-          }
+        // 1. Descarga y validación fuera del candado (no bloquea el libro durante I/O de red)
+        const prepared = fetchAndValidateProviderData_(provider, credentials);
 
-          // 1. Ejecutar la transacción (solo modifica las 4 bases de datos)
-          const prepared = executeSyncTransaction_(provider, credentials);
+        // 2. Persistencia atómica protegida por candado con timeout adecuado (30 segundos)
+        const LOCK_TIMEOUT_MS = 30000;
+        return withLock(LOCK_TIMEOUT_MS, () => {
+          persistSyncTransaction_(prepared);
 
-          // 2. Auditar éxito en Logs
+          // Auditar éxito en Logs
           logger(
             "OK",
             `Sincronización ${provider.label}`,
@@ -224,18 +237,18 @@ const SyncGateway = (function () {
             "",
           );
           return prepared;
-        } catch (error) {
-          // Auditar fallo en Logs
-          logger(
-            "ERROR",
-            `Sincronización ${provider.label}`,
-            0,
-            Date.now() - startedAt,
-            error.message,
-          );
-          throw error; // Repropagar para que la UI muestre la alerta
-        }
-      });
+        });
+      } catch (error) {
+        // Auditar fallo en Logs
+        logger(
+          "ERROR",
+          `Sincronización ${provider.label}`,
+          0,
+          Date.now() - startedAt,
+          error.message,
+        );
+        throw error; // Repropagar para que la UI muestre la alerta
+      }
     },
   });
 })();

@@ -538,27 +538,31 @@ const Core = (function () {
             .getRange(2, 1, engineMetrics.length, 2)
             .getValues();
 
-          engineMetrics.forEach((metric, index) => {
-            const localizedFormula = localizeEngineFormula_(
-              metric.formula,
-              locale,
-            );
-            const targetCell = engineSheet.getRange(index + 2, 3);
+          const formulas = engineMetrics.map((metric) => [
+            localizeEngineFormula_(metric.formula, locale),
+          ]);
+          engineSheet
+            .getRange(2, 3, engineMetrics.length, 1)
+            .setFormulas(formulas);
 
-            // Inyectamos la fórmula
-            targetCell.setFormula(localizedFormula);
-
-            // AUTOCURACIÓN: sincronizamos ID y descripción de métricas nuevas o renombradas
-            if (
-              existingLabels[index][0] !== metric.id ||
-              existingLabels[index][1] !== metric.label
-            ) {
-              engineSheet
-                .getRange(index + 2, 1, 1, 2)
-                .setValues([[metric.id, metric.label]]);
+          let labelsNeedUpdate = false;
+          const updatedLabels = engineMetrics.map((metric, index) => {
+            const currentId = existingLabels[index] && existingLabels[index][0];
+            const currentLabel =
+              existingLabels[index] && existingLabels[index][1];
+            if (currentId !== metric.id || currentLabel !== metric.label) {
+              labelsNeedUpdate = true;
             }
+            return [metric.id, metric.label];
+          });
+          if (labelsNeedUpdate) {
+            engineSheet
+              .getRange(2, 1, engineMetrics.length, 2)
+              .setValues(updatedLabels);
+          }
 
-            // SOLUCIÓN DEFINITIVA: Asignación nativa de Rangos con Nombre
+          engineMetrics.forEach((metric, index) => {
+            const targetCell = engineSheet.getRange(index + 2, 3);
             // setNamedRange hace Upsert automático (Crea o Actualiza) sin fallar
             ss.setNamedRange(metric.id, targetCell);
           });

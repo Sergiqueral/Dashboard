@@ -1924,45 +1924,22 @@ const CashflowMatrix = (function () {
     sheet
       .getRange(1, METADATA_HEADERS.length + 1, 1, timeline.months.length)
       .setNumberFormat(formats.monthYear || "mmm-yy");
-    sheet
-      .getRange(
-        2,
-        METADATA_HEADERS.length + 1,
-        rows.length,
-        timeline.months.length + 2,
-      )
-      .setNumberFormat(formats.number || "#,##0.00");
-
-    metrics.forEach((metric, index) => {
+    const colCount = timeline.months.length + 2;
+    const formatsMatrix = metrics.map((metric) => {
+      let fmt = formats.number || "#,##0.00";
       if (metric.unit === "percentage") {
-        sheet
-          .getRange(
-            index + 2,
-            METADATA_HEADERS.length + 1,
-            1,
-            timeline.months.length + 2,
-          )
-          .setNumberFormat(formats.percentage || "0.00%");
+        fmt = formats.percentage || "0.00%";
       } else if (metric.unit === "currency") {
-        sheet
-          .getRange(
-            index + 2,
-            METADATA_HEADERS.length + 1,
-            1,
-            timeline.months.length + 2,
-          )
-          .setNumberFormat(formats.currency || "#,##0.00 €");
-      } else if (metric.unit === "number") {
-        sheet
-          .getRange(
-            index + 2,
-            METADATA_HEADERS.length + 1,
-            1,
-            timeline.months.length + 2,
-          )
-          .setNumberFormat(formats.number || "#,##0.00");
+        fmt = formats.currency || "#,##0.00 €";
       }
+      return new Array(colCount).fill(fmt);
     });
+
+    if (formatsMatrix.length > 0 && colCount > 0) {
+      sheet
+        .getRange(2, METADATA_HEADERS.length + 1, rows.length, colCount)
+        .setNumberFormats(formatsMatrix);
+    }
 
     sheet.autoResizeColumns(1, METADATA_HEADERS.length);
     sheet.setColumnWidths(
@@ -2106,3 +2083,7 @@ const CashflowMatrix = (function () {
     ]),
   });
 })();
+
+if (typeof globalThis !== "undefined") {
+  globalThis.CashflowMatrix = CashflowMatrix;
+}

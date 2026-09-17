@@ -212,7 +212,29 @@ const Http = (function () {
           ExecutionBudget.enforce(startedAt, deadlineMs);
         }
 
-        const response = UrlFetchApp.fetch(url, request);
+        let response;
+        try {
+          response = UrlFetchApp.fetch(url, request);
+        } catch (networkError) {
+          if (attempt < attempts) {
+            const delayMs = calculateBackoffDelay_(attempt);
+            if (
+              typeof ExecutionBudget !== "undefined" &&
+              typeof ExecutionBudget.enforce === "function"
+            ) {
+              ExecutionBudget.enforce(startedAt, deadlineMs, delayMs);
+            }
+            if (typeof Utilities !== "undefined" && Utilities.sleep) {
+              Utilities.sleep(delayMs);
+            }
+            continue;
+          }
+          throw new SystemError(
+            `Fallo de conexión en petición HTTP: ${networkError.message}`,
+            ErrorCodes.NETWORK,
+            { originalError: networkError.message, url },
+          );
+        }
         const status = response.getResponseCode();
 
         if (status >= 200 && status < 300) {

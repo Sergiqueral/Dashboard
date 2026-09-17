@@ -61,7 +61,7 @@ const UiText = (function () {
         "El Dashboard está instalado y listo para usar.\n\n💡 ¿Utilizas un software de facturación o ERP? Puedes conectar tus facturas y cobros automáticamente consultando los conectores disponibles en el menú «🚀 Conectores ERP y Ofertas» o en https://www.serveix.me.",
 
       // Asistentes Modales Visuales en HTML (Onboarding y Proveedores)
-      installModalTitle: "🚀 Asistente de Instalación del Dashboard",
+      installModalTitle: "Asistente de Instalación del Dashboard",
       installModalSubtitle:
         "Selecciona cómo deseas inicializar tu panel de control de tesorería y finanzas:",
       installModalInstalling: "Instalando sistema...",
@@ -119,7 +119,7 @@ const UiText = (function () {
       // Instalación y entrega de módulos externos (Connectors / Marketplace)
       installModuleTitle: "🔑 Activar Licencia de Conector ERP",
       installModulePrompt:
-        "Introduce tu clave de licencia comercial de SERVEIX (ej. SERVEIX-XXXX-XXXX) para activar el conector:\n\n👉 Si aún no dispones de una clave, puedes adquirirla en: https://www.serveix.me\n\n💡 Atajo de test: Puedes escribir STEL-0000-0000-0000 para activar el conector en modo pruebas.\n\n⚖️ Aviso: Desarrollo independiente de SERVEIX. No es un software oficial del ERP ni cuenta con su soporte directo.\n\nEscribe tu clave a continuación:",
+        "Introduce tu clave de licencia comercial de SERVEIX (ej. SERVEIX-XXXX-XXXX) para activar el conector:\n\n👉 Si aún no dispones de una clave, puedes adquirirla en: https://www.serveix.me\n\n💡 Modo de evaluación: Puedes escribir TEST-0000-0000-0000 para activar el conector en modo pruebas.\n\n⚖️ Aviso: Desarrollo independiente de SERVEIX. No es un software oficial del ERP ni cuenta con su soporte directo.\n\nEscribe tu clave a continuación:",
       installModuleSuccess: "🎉 ¡Módulo activado con éxito en este Dashboard!",
       installModuleConfigureApiKeyPrompt:
         "¿Deseas configurar tu API Key ahora para sincronizar tus transacciones?",
@@ -136,13 +136,13 @@ const UiText = (function () {
       apiKeyPrompt: "Introduce las credenciales de acceso de tu proveedor:",
       licenseTitle: "🔑 Licencia de Módulo ERP",
       licenseRequiredPrompt:
-        "La versión gratuita te permite usar el Dashboard con datos manuales o de prueba.\n\nPara sincronizar con la API de tu software de facturación, adquiere el conector desarrollado por SERVEIX en https://www.serveix.me (pago único de por vida con actualizaciones):\n\nSi ya tienes tu clave de licencia de SERVEIX, escríbela a continuación:\n\n💡 Atajo de test: STEL-0000-0000-0000",
+        "La versión gratuita te permite usar el Dashboard con datos manuales o de prueba.\n\nPara sincronizar con la API de tu software de facturación, adquiere el conector desarrollado por SERVEIX en https://www.serveix.me (pago único de por vida con actualizaciones):\n\nSi ya tienes tu clave de licencia de SERVEIX, escríbela a continuación:\n\n💡 Atajo de test: TEST-0000-0000-0000",
       licenseSuccessTitle: "🎉 ¡Módulo Desbloqueado!",
       licenseSuccessMessage:
         "Licencia de conector activada de por vida con derecho a actualizaciones. Ya puedes configurar tu API Key.",
       licenseTestSuccessTitle: "🧪 ¡Licencia de Test Activada!",
       licenseTestSuccessMessage:
-        "Se ha activado el conector en modo pruebas con la clave STEL-0000-0000-0000. El conector queda desbloqueado.",
+        "Se ha activado el conector en modo pruebas con la clave TEST-0000-0000-0000. El conector queda desbloqueado.",
       licenseInvalidTitle: "⚠️ Clave no válida",
       licenseInvalidMessage:
         "La clave introducida no es válida. Puedes conseguir tu clave en https://www.serveix.me.",
