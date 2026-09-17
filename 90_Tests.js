@@ -1706,6 +1706,136 @@ const DevTests = (function () {
       SettingsReader.invalidateCache();
       globalThis.SpreadsheetApp = prevSpreadsheetApp;
     }
+
+    // 7. Verificación de desinstalación sin contraseña maestra
+    // No debe solicitar contraseña ni pedir confirmación de privilegio si no se determinó contraseña en la instalación
+    const prevInstalled = Core.isSystemInstalled;
+    const prevPassword = SystemProperties.get(
+      Security.settings.superadminPasswordProperty,
+    );
+    let promptTitleCalled = "";
+
+    Core.isSystemInstalled = () => true;
+    SystemProperties.remove([Security.settings.superadminPasswordProperty]);
+
+    const mockUi = {
+      Button: { OK: "OK", CANCEL: "CANCEL" },
+      ButtonSet: { OK_CANCEL: "OK_CANCEL" },
+      prompt: (title) => {
+        promptTitleCalled = title;
+        return {
+          getSelectedButton: () => "CANCEL",
+          getResponseText: () => "",
+        };
+      },
+      alert: () => {},
+    };
+
+    const prevSsApp = globalThis.SpreadsheetApp;
+    globalThis.SpreadsheetApp = {
+      ...(prevSsApp || {}),
+      getUi: () => mockUi,
+    };
+
+    try {
+      UiActions.uninstallSystem();
+      assertEqual(
+        promptTitleCalled,
+        UiText.dialogs.uninstallTitle,
+        "La desinstalación sin contraseña va directamente a confirmar BORRAR TODO sin pedir contraseña.",
+      );
+    } finally {
+      Core.isSystemInstalled = prevInstalled;
+      globalThis.SpreadsheetApp = prevSsApp;
+      if (prevPassword) {
+        SystemProperties.set({
+          [Security.settings.superadminPasswordProperty]: prevPassword,
+        });
+      }
+    }
+
+    // 8. Verificación de creación física de hojas vía insertSheet y resiliencia en applyRelationalValidations
+    const mockSheets = {};
+    const mockCreatedSheets = [];
+    const mockSpreadsheet = {
+      getId: () => "mock_ss_validation",
+      getSheets: () => Object.values(mockSheets),
+      getSheetByName: (name) => mockSheets[name] || null,
+      insertSheet: (name, index, opt) => {
+        const fakeSheet = {
+          getName: () => name,
+          getSheetId: () => 1000 + Object.keys(mockSheets).length,
+          getIndex: () => index,
+          getMaxRows: () => 100,
+          getMaxColumns: () => 20,
+          isSheetHidden: () => false,
+          getFilter: () => null,
+          getProtections: () => [],
+          getRange: () => ({
+            getValues: () => [["Sample"]],
+            setValues: () => {},
+            setDataValidation: () => {},
+          }),
+        };
+        mockSheets[name] = fakeSheet;
+        mockCreatedSheets.push(name);
+        return fakeSheet;
+      },
+    };
+
+    const banksDef = SystemDefinitions.getSystemSheetByKey("banks");
+    const createdSheet = VisualCompiler.ensureSystemSheet(
+      banksDef,
+      mockSpreadsheet,
+      {
+        batchContext: { requests: [], usedSheetIds: {} },
+      },
+    );
+    assert(
+      createdSheet && mockSheets["Bancos"],
+      "ensureSystemSheet invoca spreadsheet.insertSheet para que la hoja exista inmediatamente en memoria.",
+    );
+
+    // Crear el resto de hojas requeridas para validaciones relacionales
+    [
+      "fixed_expenses",
+      "recurring_income",
+      "balance_adjustments",
+      "team",
+    ].forEach((k) => {
+      VisualCompiler.ensureSystemSheet(
+        SystemDefinitions.getSystemSheetByKey(k),
+        mockSpreadsheet,
+        {
+          batchContext: { requests: [], usedSheetIds: {} },
+        },
+      );
+    });
+
+    const prevNewDataValidation = SpreadsheetApp.newDataValidation;
+    SpreadsheetApp.newDataValidation = () => ({
+      requireValueInRange: () => ({
+        setAllowInvalid: () => ({ build: () => ({}) }),
+      }),
+      requireValueInList: () => ({
+        setAllowInvalid: () => ({ build: () => ({}) }),
+      }),
+    });
+
+    let validationThrew = false;
+    try {
+      VisualCompiler.applyRelationalValidations(mockSpreadsheet);
+    } catch (e) {
+      validationThrew = true;
+    } finally {
+      SpreadsheetApp.newDataValidation = prevNewDataValidation;
+    }
+
+    assertEqual(
+      validationThrew,
+      false,
+      "applyRelationalValidations aplica las validaciones sin error de hoja no encontrada.",
+    );
   }
 
   // ==========================================================================

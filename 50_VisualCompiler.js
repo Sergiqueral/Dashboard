@@ -287,18 +287,28 @@ const VisualCompiler = (function () {
       migrateColumnOrder_(sheet, definition);
     }
 
-    if (created) {
-      if (buildOptions.batchContext) {
-        sheet = null;
-      } else {
+    if (
+      created &&
+      spreadsheet &&
+      typeof spreadsheet.insertSheet === "function"
+    ) {
+      try {
+        const totalSheets =
+          typeof spreadsheet.getSheets === "function"
+            ? spreadsheet.getSheets().length
+            : 0;
         const insertIndex = Math.min(
           Math.max(definition.order, 1),
-          spreadsheet.getSheets().length + 1,
+          totalSheets + 1,
         );
         sheet = spreadsheet.insertSheet(definition.name, insertIndex, {
           rows: definition.rows,
           columns: definition.columns,
         });
+      } catch (insertErr) {
+        if (typeof spreadsheet.getSheetByName === "function") {
+          sheet = spreadsheet.getSheetByName(definition.name);
+        }
       }
     }
 
@@ -347,7 +357,7 @@ const VisualCompiler = (function () {
 
     const requests = buildConfiguredSheet(sheet, definition, {
       created,
-      sheetAlreadyCreated: created && !buildOptions.batchContext,
+      sheetAlreadyCreated: Boolean(sheet),
       forceReconcile: buildOptions.forceReconcile === true,
       seedConfig: buildOptions.seedConfig === true,
       seedSampleData: buildOptions.seedSampleData !== false,
@@ -361,7 +371,13 @@ const VisualCompiler = (function () {
       Sheets.Spreadsheets.batchUpdate({ requests }, spreadsheet.getId());
     }
 
-    sheet = spreadsheet.getSheetByName(definition.name);
+    if (
+      !sheet &&
+      spreadsheet &&
+      typeof spreadsheet.getSheetByName === "function"
+    ) {
+      sheet = spreadsheet.getSheetByName(definition.name);
+    }
     return sheet;
   }
 
@@ -1845,8 +1861,41 @@ const VisualCompiler = (function () {
   }
 
   function applyRelationalValidations(spreadsheet) {
+    let ss =
+      spreadsheet ||
+      (typeof SpreadsheetApp !== "undefined" &&
+      typeof SpreadsheetApp.getActiveSpreadsheet === "function"
+        ? SpreadsheetApp.getActiveSpreadsheet()
+        : null);
+
+    if (
+      ss &&
+      typeof SpreadsheetApp !== "undefined" &&
+      typeof SpreadsheetApp.openById === "function" &&
+      typeof ss.getId === "function"
+    ) {
+      try {
+        const freshSs = SpreadsheetApp.openById(ss.getId());
+        if (freshSs) ss = freshSs;
+      } catch (e) {}
+    }
+
     const banksDefinition = SystemDefinitions.getSystemSheetByKey("banks");
-    const banksSheet = spreadsheet.getSheetByName(banksDefinition.name);
+    let banksSheet =
+      ss && typeof ss.getSheetByName === "function"
+        ? ss.getSheetByName(banksDefinition.name)
+        : null;
+
+    if (!banksSheet && ss && typeof ensureSystemSheet === "function") {
+      try {
+        banksSheet = ensureSystemSheet(banksDefinition, ss);
+      } catch (e) {
+        if (typeof ss.getSheetByName === "function") {
+          banksSheet = ss.getSheetByName(banksDefinition.name);
+        }
+      }
+    }
+
     if (!banksSheet)
       throw new Error(
         `No existe la hoja requerida para validaciones: ${banksDefinition.name}.`,
@@ -1877,7 +1926,21 @@ const VisualCompiler = (function () {
       },
     ].forEach((target) => {
       const definition = SystemDefinitions.getSystemSheetByKey(target.key);
-      const sheet = spreadsheet.getSheetByName(definition.name);
+      let sheet =
+        ss && typeof ss.getSheetByName === "function"
+          ? ss.getSheetByName(definition.name)
+          : null;
+
+      if (!sheet && ss && typeof ensureSystemSheet === "function") {
+        try {
+          sheet = ensureSystemSheet(definition, ss);
+        } catch (e) {
+          if (typeof ss.getSheetByName === "function") {
+            sheet = ss.getSheetByName(definition.name);
+          }
+        }
+      }
+
       if (!sheet)
         throw new Error(
           `No existe la hoja requerida para validaciones: ${definition.name}.`,
@@ -1895,7 +1958,21 @@ const VisualCompiler = (function () {
     });
 
     const teamDefinition = SystemDefinitions.getSystemSheetByKey("team");
-    const teamSheet = spreadsheet.getSheetByName(teamDefinition.name);
+    let teamSheet =
+      ss && typeof ss.getSheetByName === "function"
+        ? ss.getSheetByName(teamDefinition.name)
+        : null;
+
+    if (!teamSheet && ss && typeof ensureSystemSheet === "function") {
+      try {
+        teamSheet = ensureSystemSheet(teamDefinition, ss);
+      } catch (e) {
+        if (typeof ss.getSheetByName === "function") {
+          teamSheet = ss.getSheetByName(teamDefinition.name);
+        }
+      }
+    }
+
     if (!teamSheet)
       throw new Error(
         `No existe la hoja requerida para validaciones: ${teamDefinition.name}.`,

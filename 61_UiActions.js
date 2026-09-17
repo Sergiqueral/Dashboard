@@ -124,15 +124,11 @@ const UiActions = (function () {
       Security.settings.superadminPasswordProperty,
     );
 
-    // Si no se configuró contraseña maestra, solicitamos confirmación simple en lugar de bloquear
-    if (!expectedPassword) {
-      const isConfirmed = confirm(
-        UiText.dialogs.authorizationTitle,
-        UiText.format(UiText.dialogs.authorizationPrompt, {
-          action: policy.label,
-        }),
-      );
-      return isConfirmed ? callback() : false;
+    // Si no se configuró contraseña maestra en la instalación, no existen privilegios
+    // de contraseña que exigir. Se ejecuta la acción directamente (las acciones críticas
+    // o destructivas ya solicitan su propia confirmación estándar, ej: BORRAR TODO).
+    if (!expectedPassword || !String(expectedPassword).trim()) {
+      return callback();
     }
 
     const response = askText(

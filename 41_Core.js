@@ -511,7 +511,13 @@ const Core = (function () {
           { requests: batchContext.requests },
           ss.getId(),
         );
-        ss = SpreadsheetApp.openById(ss.getId());
+        try {
+          SpreadsheetApp.flush();
+        } catch (e) {}
+        try {
+          const freshSs = SpreadsheetApp.openById(ss.getId());
+          if (freshSs) ss = freshSs;
+        } catch (e) {}
       }
 
       // Las validaciones que dependen de otra hoja se instalan una vez que
