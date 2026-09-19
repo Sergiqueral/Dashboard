@@ -71,10 +71,10 @@ const UiText = (function () {
       installModalCleanDesc:
         "Estructura completa de tesorería y finanzas sin datos ficticios ni proveedor. Ideal para introducir tus datos manualmente o conectar tu software más adelante.",
       installModalCleanButton: "🌱 Comenzar en Blanco",
-      installModalDemoBadge: "Recomendado para Evaluar",
+      installModalDemoBadge: "Datos de ejemplo",
       installModalDemoTitle: "Empresa Demo (InnovaCloud 1 año)",
       installModalDemoDesc:
-        "Crea una empresa demo para probar el sistema con más de 1 año de actividad («InnovaCloud Soluciones S.L.»): 43 facturas de ventas, 24 compras y gastos, 5 nóminas con pagas extra, 6 cuentas bancarias con conciliación y previsión de tesorería a 12 meses. Perfecto para evaluar todos los gráficos, widgets CFO y alertas sin configurar nada.",
+        "Crea una empresa demo para probar el sistema. Perfecto para evaluar todos los gráficos, widgets CFO y alertas sin configurar nada.",
       installModalDemoButton: "🧪 Instalar Empresa Demo",
       installModalMarketplaceBadge: "Sincronización Automática",
       installModalMarketplaceTitle: "Conectores ERP y Extensiones Oficiales",
@@ -89,8 +89,8 @@ const UiText = (function () {
         "Escribe una contraseña maestra o déjala vacía...",
       installModalPasswordHelp:
         "Si la dejas en blanco, cualquier usuario con acceso de edición al documento podrá realizar operaciones de mantenimiento.",
-      installModalStelTitle: "STEL Order (Conector Oficial SERVEIX)",
-      installModalStelBadge: "10 € / Licencia Requerida",
+      installModalStelTitle: "Conector STEL Order",
+      installModalStelBadge: "10 € / Licencia requerida",
       installModalStelDesc:
         "Sincroniza en tiempo real tus facturas, recibos de clientes, proveedores y tesorería directamente desde tu cuenta de STEL Order.",
       installModalStelWarning:
