@@ -54,7 +54,8 @@ const UiText = (function () {
       installModeCleanDesc:
         "Sin datos ni proveedor. Lo configurarás tú más adelante.",
       installModeDemoLabel: "Datos de ejemplo",
-      installModeDemoDesc: "Crea una empresa demo para probar el sistema.",
+      installModeDemoDesc:
+        "Crea una empresa demo completa («InnovaCloud Soluciones S.L.») con más de 1 año de vida para probar el sistema: 43 ventas, 24 compras y gastos, nóminas, tesorería y matrices de cashflow.",
       installModeInvalid: "Opción no válida. Se ha cancelado la instalación.",
       installCleanDoneTitle: "✅ Instalación limpia completada",
       installCleanDoneMessage:
@@ -70,21 +71,32 @@ const UiText = (function () {
       installModalCleanDesc:
         "Estructura completa de tesorería y finanzas sin datos ficticios ni proveedor. Ideal para introducir tus datos manualmente o conectar tu software más adelante.",
       installModalCleanButton: "🌱 Comenzar en Blanco",
-      installModalDemoBadge: "Pruebas y Evaluación",
-      installModalDemoTitle: "Datos de Demostración",
+      installModalDemoBadge: "Recomendado para Evaluar",
+      installModalDemoTitle: "Empresa Demo (InnovaCloud 1 año)",
       installModalDemoDesc:
-        "Carga datos financieros simulados de prueba (ventas, compras, préstamos, nóminas) para evaluar de inmediato todos los gráficos, widgets CFO y matrices de cashflow.",
-      installModalDemoButton: "🧪 Cargar Demo",
+        "Crea una empresa demo para probar el sistema con más de 1 año de actividad («InnovaCloud Soluciones S.L.»): 43 facturas de ventas, 24 compras y gastos, 5 nóminas con pagas extra, 6 cuentas bancarias con conciliación y previsión de tesorería a 12 meses. Perfecto para evaluar todos los gráficos, widgets CFO y alertas sin configurar nada.",
+      installModalDemoButton: "🧪 Instalar Empresa Demo",
       installModalMarketplaceBadge: "Sincronización Automática",
       installModalMarketplaceTitle: "Conectores ERP y Extensiones Oficiales",
       installModalMarketplaceDesc:
         "Conecta tu software de facturación (STEL Order, Holded, etc.) para descargar tus facturas y cobros en tiempo real.",
       installModalMarketplaceButton: "🛒 Explorar Catálogo de Conectores",
-      installModalPasswordLabel: "Contraseña Maestra de Seguridad (Opcional):",
+      installModalPasswordLabel: "Contraseña Maestra de Seguridad",
+      installModalPasswordBadge: "Opcional pero Recomendada",
+      installModalPasswordDesc:
+        "Protege el Dashboard contra desinstalaciones accidentales, borrado de fórmulas y reseteo no autorizado si compartes esta hoja con otros usuarios.",
       installModalPasswordPlaceholder:
-        "Déjala en blanco si no deseas contraseña",
+        "Escribe una contraseña maestra o déjala vacía...",
       installModalPasswordHelp:
-        "Protege acciones críticas como desinstalación, reparación o reseteo de formatos.",
+        "Si la dejas en blanco, cualquier usuario con acceso de edición al documento podrá realizar operaciones de mantenimiento.",
+      installModalStelTitle: "STEL Order (Conector Oficial SERVEIX)",
+      installModalStelBadge: "10 € / Licencia Requerida",
+      installModalStelDesc:
+        "Sincroniza en tiempo real tus facturas, recibos de clientes, proveedores y tesorería directamente desde tu cuenta de STEL Order.",
+      installModalStelWarning:
+        "Requiere adquirir la licencia oficial por 10 € (pago único de por vida con soporte) en serveix.me o introducir una clave de licencia válida si ya dispones de una.",
+      installModalStelButton: "🦍 Instalar con datos de STEL Order",
+      installModalStelBuyButton: "🛒 Comprar Licencia (10 €)",
 
       providerModalTitle: "🔌 Conectar o Cambiar Proveedor de Datos",
       providerModalSubtitle:

@@ -24,7 +24,7 @@ const Installation = (function () {
    * @return {{provider: ?Object, credentials: ?Object, seedSampleData: boolean, syncImmediately: boolean}|null}
    *   Null si el usuario cancela la introducción de credenciales reales.
    */
-  function resolveInstallMode_(installMode) {
+  function resolveInstallMode_(installMode, options) {
     if (installMode === "CLEAN") {
       // Instalación limpia: ni proveedor conectado ni datos de muestra en las hojas manuales.
       return {
@@ -77,19 +77,40 @@ const Installation = (function () {
           baseUrl: installation.credentials.baseUrl || provider.defaultBaseUrl,
         };
         provider.testConnection(credentials);
+      } else if (options && options.credentials) {
+        credentials = options.credentials;
+        if (typeof provider.testConnection === "function") {
+          try {
+            provider.testConnection(credentials);
+          } catch (_) {}
+        }
       } else {
-        credentials = ProviderGateway.getCredentials(provider, {
-          persist: false,
-          forcePrompt: true,
-        });
+        const existingKey = SystemProperties.get(provider.apiKeyProperty);
+        if (existingKey) {
+          credentials = {
+            apiKey: existingKey,
+            baseUrl: SystemProperties.get(
+              provider.baseUrlProperty,
+              provider.defaultBaseUrl || "",
+            ),
+          };
+        } else if (options && options.skipPrompt) {
+          credentials = null;
+        } else {
+          credentials = ProviderGateway.getCredentials(provider, {
+            persist: false,
+            forcePrompt: true,
+          });
+        }
       }
-      if (!credentials) return null;
+      if (!credentials && !(options && options.skipPrompt)) return null;
 
       return {
         provider,
         credentials,
         seedSampleData: installation.seedSampleData === true,
-        syncImmediately: installation.syncImmediately === true,
+        syncImmediately:
+          installation.syncImmediately === true && Boolean(credentials),
       };
     }
 
@@ -180,7 +201,7 @@ const Installation = (function () {
       if (!credentials) return false;
     } else {
       // INSTALL: el modo elegido por el usuario decide proveedor, credenciales y semillas.
-      const resolved = resolveInstallMode_(installMode);
+      const resolved = resolveInstallMode_(installMode, options);
       if (!resolved) return false;
 
       provider = resolved.provider;
@@ -240,11 +261,13 @@ const Installation = (function () {
         [CONFIG.storageKeys.installationMode]: installMode,
       });
     }
-    if (provider && credentials) {
+    if (provider) {
       SystemProperties.set({
         [CONFIG.storageKeys.activeProvider]: provider.id,
       });
-      ProviderGateway.persistCredentials(provider, credentials);
+      if (credentials) {
+        ProviderGateway.persistCredentials(provider, credentials);
+      }
     }
 
     // --- MEJORA: PROTECCIÓN TRANSACCIONAL CON ROLLBACK ---

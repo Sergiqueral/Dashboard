@@ -367,10 +367,10 @@ const UiActions = (function () {
     return `
       * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
       body { background: ${p.neutralCanvas}; color: ${p.neutralDarkText}; padding: 18px 20px; }
-      .modal-header { margin-bottom: 14px; border-bottom: 1px solid ${p.neutralBorder}; padding-bottom: 10px; }
-      .modal-header h2 { font-size: 1.15rem; font-weight: 700; color: ${p.neutralDarkText}; display: flex; align-items: center; gap: 8px; }
-      .modal-header p { font-size: 0.82rem; color: ${p.neutralMutedText}; margin-top: 3px; line-height: 1.35; }
-      .cards-container { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; max-height: 380px; overflow-y: auto; padding-right: 2px; }
+      .modal-header { margin-bottom: 12px; border-bottom: 1px solid ${p.neutralBorder}; padding-bottom: 10px; }
+      .modal-header h2 { font-size: 1.12rem; font-weight: 700; color: ${p.neutralDarkText}; display: flex; align-items: center; gap: 8px; }
+      .modal-header p { font-size: 0.81rem; color: ${p.neutralMutedText}; margin-top: 3px; line-height: 1.35; }
+      .cards-container { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; max-height: 390px; overflow-y: auto; padding-right: 4px; }
       .opt-card { background: ${p.neutralSurface}; border-radius: 9px; padding: 12px 14px; border: 1px solid ${p.neutralBorder}; box-shadow: 0 1px 2px rgba(0,0,0,0.04); transition: border-color 0.2s, box-shadow 0.2s; }
       .opt-card:hover { border-color: ${p.brandPrimary}; box-shadow: 0 2px 6px rgba(0,125,165,0.1); }
       .opt-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
@@ -392,11 +392,85 @@ const UiActions = (function () {
       .btn-secondary:hover:not(:disabled) { background: ${p.neutralBorder}; }
       .btn-accent { background: #7e22ce; color: ${p.neutralWhite}; }
       .btn-accent:hover:not(:disabled) { background: #6b21a8; }
-      .password-section { background: ${p.neutralSurface}; border-radius: 7px; padding: 9px 12px; border: 1px dashed ${p.neutralDivider}; margin-bottom: 12px; }
-      .password-label { font-size: 0.76rem; font-weight: 600; color: ${p.neutralDarkText}; display: block; margin-bottom: 3px; }
-      .password-input { width: 100%; padding: 5px 9px; border: 1px solid ${p.neutralBorder}; border-radius: 5px; font-size: 0.8rem; outline: none; }
-      .password-input:focus { border-color: ${p.brandPrimary}; }
-      .password-help { font-size: 0.7rem; color: ${p.neutralLightText}; margin-top: 2px; display: block; }
+      .password-section {
+        background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%);
+        border: 1.5px solid #7dd3fc;
+        border-left: 5px solid #0284c7;
+        border-radius: 9px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 2px 6px rgba(2, 132, 199, 0.08);
+      }
+      .password-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 4px;
+      }
+      .password-label {
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: #0369a1;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .password-tag {
+        font-size: 0.66rem;
+        font-weight: 700;
+        background: #e0f2fe;
+        color: #0284c7;
+        padding: 2px 8px;
+        border-radius: 10px;
+        border: 1px solid #bae6fd;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .password-desc {
+        font-size: 0.77rem;
+        color: #475569;
+        line-height: 1.35;
+        margin-bottom: 8px;
+      }
+      .password-input-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .password-input {
+        width: 100%;
+        padding: 7px 36px 7px 10px;
+        border: 1.5px solid #94a3b8;
+        border-radius: 6px;
+        font-size: 0.84rem;
+        background: #ffffff;
+        color: #1e293b;
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
+      }
+      .password-input:focus {
+        border-color: #0284c7;
+        box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+      }
+      .password-toggle-btn {
+        position: absolute;
+        right: 8px;
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 1rem;
+        color: #64748b;
+        padding: 2px;
+        display: flex;
+        align-items: center;
+      }
+      .password-help {
+        font-size: 0.72rem;
+        color: #64748b;
+        margin-top: 5px;
+        display: block;
+        line-height: 1.3;
+      }
       .loading-overlay { display: none; text-align: center; padding: 20px; background: rgba(255,255,255,0.92); border-radius: 10px; position: fixed; inset: 0; align-items: center; justify-content: center; flex-direction: column; gap: 10px; z-index: 100; }
       .loading-overlay.active { display: flex; }
       .spinner { width: 28px; height: 28px; border: 3px solid ${p.brandPrimaryLight}; border-top-color: ${p.brandPrimary}; border-radius: 50%; animation: spin 0.8s linear infinite; }
@@ -424,6 +498,11 @@ const UiActions = (function () {
         ? AdBillboard.getAvailableOffers()
         : [];
 
+    const isStelInstalled =
+      typeof ProviderGateway !== "undefined" &&
+      typeof ProviderGateway.hasProvider === "function" &&
+      ProviderGateway.hasProvider("STEL_ORDER");
+
     let providerCardsHtml = "";
     if (providerOptions.length > 0) {
       providerCardsHtml = providerOptions
@@ -433,11 +512,24 @@ const UiActions = (function () {
             opt.mode === "MOCK" ||
             (opt.label && opt.label.toLowerCase().includes("ejemplo"));
           const badgeClass = isDemo ? "badge-demo" : "badge-recommended";
-          const badgeLabel = isDemo ? "Pruebas / Demo" : "Conector ERP";
+          const badgeLabel = isDemo
+            ? UiText.dialogs.installModalDemoBadge || "Recomendado para evaluar"
+            : "Conector ERP";
           const btnClass = isDemo ? "btn-secondary" : "btn-primary";
           const symbol = isDemo ? "🧪" : "🔌";
+          const cardBorder = isDemo ? "border-left: 3px solid #f59e0b;" : "";
+          const desc = isDemo
+            ? UiText.dialogs.installModalDemoDesc ||
+              opt.description ||
+              "Crea una empresa demo para probar el sistema («InnovaCloud Soluciones S.L.») con más de 1 año de vida: 43 facturas de ventas, 24 compras y gastos operativos, 5 empleados con nóminas y pagas extra, 6 cuentas bancarias con conciliación y previsión de tesorería a 12 meses."
+            : opt.description || "";
+          const btnText = isDemo
+            ? UiText.dialogs.installModalDemoButton ||
+              "🧪 Instalar Empresa Demo"
+            : `${symbol} Instalar ${opt.label}`;
+
           return `
-            <div class="opt-card">
+            <div class="opt-card" style="${cardBorder}">
               <div class="opt-card-header">
                 <div class="opt-card-title">
                   <span class="opt-symbol">${symbol}</span>
@@ -445,16 +537,62 @@ const UiActions = (function () {
                 </div>
                 <span class="badge-status ${badgeClass}">${badgeLabel}</span>
               </div>
-              <p class="opt-card-desc">${opt.description || ""}</p>
+              <p class="opt-card-desc">${desc}</p>
               <div class="opt-card-footer">
                 <button class="btn ${btnClass}" onclick="install('${opt.mode}')">
-                  ${symbol} Instalar ${opt.label}
+                  ${btnText}
                 </button>
               </div>
             </div>
           `;
         })
         .join("");
+    }
+
+    let stelPromoCardHtml = "";
+    if (!isStelInstalled) {
+      stelPromoCardHtml = `
+        <div class="opt-card" style="border-left: 3px solid #FD6C00;">
+          <div class="opt-card-header">
+            <div class="opt-card-title">
+              <span class="opt-symbol">🦍</span>
+              <span>${UiText.dialogs.installModalStelTitle || "STEL Order (Conector Oficial SERVEIX)"}</span>
+            </div>
+            <span class="badge-status" style="background:#fff3e8; color:#d95a00; border:1px solid #fed7aa; font-weight:700;">
+              ${UiText.dialogs.installModalStelBadge || "10 € / Licencia requerida"}
+            </span>
+          </div>
+          <p class="opt-card-desc">
+            ${UiText.dialogs.installModalStelDesc || "Sincroniza en tiempo real tus facturas, recibos de clientes, proveedores y tesorería directamente desde tu cuenta de STEL Order."}
+          </p>
+          <div style="background:#fff7ed; border-radius:6px; border:1px solid #ffedd5; padding:8px 10px; margin-bottom:10px; font-size:0.77rem; color:#9a3412; line-height:1.35;">
+            <strong>⚠️ Licencia comercial requerida:</strong> ${UiText.dialogs.installModalStelWarning || "Para conectar tus datos reales de STEL Order debes adquirir la licencia oficial por 10 € (pago único de por vida con soporte) en serveix.me o introducir una clave de licencia válida si ya dispones de una."}
+          </div>
+          <div class="opt-card-footer" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <a href="https://www.serveix.me" target="_blank" class="btn" style="background:#ffedd5; color:#c2410c; border:1px solid #fdba74; font-size:0.75rem; text-decoration:none;">
+              ${UiText.dialogs.installModalStelBuyButton || "🛒 Comprar Licencia (10 €)"}
+            </a>
+            <button class="btn" style="background:#FD6C00; color:#ffffff; font-weight:700;" onclick="toggleStelBox()">
+              ${UiText.dialogs.installModalStelButton || "🦍 Instalar con datos de STEL Order"}
+            </button>
+          </div>
+
+          <div id="stelLicenseBox" style="display:none; margin-top:10px; padding:10px 12px; background:#faf5ff; border:1px solid #e9d5ff; border-radius:7px;">
+            <div style="font-size:0.78rem; font-weight:700; color:#581c87; margin-bottom:4px;">
+              🔑 Clave de Licencia de STEL Order:
+            </div>
+            <div style="display:flex; gap:6px; margin-bottom:4px;">
+              <input type="text" id="stelLicenseKey" placeholder="STEL-XXXX-XXXX o STEL-0000-0000-0000" onkeydown="if(event.key==='Enter'){event.preventDefault(); installStelOrderWithKey();}" style="flex:1; padding:6px 9px; font-size:0.8rem; border:1px solid #c084fc; border-radius:5px; text-transform:uppercase; outline:none;" />
+              <button type="button" class="btn" style="background:#7e22ce; color:#fff;" onclick="installStelOrderWithKey()">
+                Validar e Instalar
+              </button>
+            </div>
+            <small style="font-size:0.7rem; color:#6b21a8;">
+              Introduce la clave recibida tras comprar en <strong>serveix.me</strong> (o <code>STEL-0000-0000-0000</code> para test).
+            </small>
+          </div>
+        </div>
+      `;
     }
 
     let marketplaceCardHtml = "";
@@ -494,7 +632,12 @@ const UiActions = (function () {
         </head>
         <body>
           <div class="modal-header">
-            <h2>🚀 ${UiText.dialogs.installModalTitle || "Asistente de Instalación del Dashboard"}</h2>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:1.15rem;">📊</span>
+              <span style="font-size:1.05rem; font-weight:700; color:${p.neutralDarkText};">
+                Bienvenido a la Configuración de tu Dashboard
+              </span>
+            </div>
             <p>${UiText.dialogs.installModalSubtitle || "Selecciona cómo deseas inicializar tu panel de control financiero:"}</p>
           </div>
 
@@ -521,17 +664,29 @@ const UiActions = (function () {
             </div>
 
             ${providerCardsHtml}
+            ${stelPromoCardHtml}
             ${marketplaceCardHtml}
           </div>
 
-          <!-- Sección Contraseña Opcional -->
+          <!-- Sección Contraseña Opcional Mejorada -->
           <div class="password-section">
-            <label class="password-label" for="masterPassword">
-              ${UiText.dialogs.installModalPasswordLabel || "🔒 Contraseña Maestra de Seguridad (Opcional):"}
-            </label>
-            <input type="password" id="masterPassword" class="password-input" placeholder="${UiText.dialogs.installModalPasswordPlaceholder || "Déjala en blanco si no deseas contraseña"}" />
+            <div class="password-header">
+              <label class="password-label" for="masterPassword">
+                🛡️ ${UiText.dialogs.installModalPasswordLabel || "Contraseña Maestra de Seguridad"}
+              </label>
+              <span class="password-tag">${UiText.dialogs.installModalPasswordBadge || "Opcional pero Recomendada"}</span>
+            </div>
+            <p class="password-desc">
+              ${UiText.dialogs.installModalPasswordDesc || "Protege el Dashboard contra desinstalaciones accidentales, borrado de fórmulas y reseteo no autorizado si compartes esta hoja con otros usuarios."}
+            </p>
+            <div class="password-input-wrapper">
+              <input type="password" id="masterPassword" class="password-input" placeholder="${UiText.dialogs.installModalPasswordPlaceholder || "Escribe una contraseña maestra o déjala vacía..."}" />
+              <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility()" title="Mostrar u ocultar contraseña">
+                👁️
+              </button>
+            </div>
             <span class="password-help">
-              ${UiText.dialogs.installModalPasswordHelp || "Protege acciones críticas como desinstalación, reparación o reseteo de formatos."}
+              💡 ${UiText.dialogs.installModalPasswordHelp || "Si la dejas en blanco, cualquier usuario con acceso de edición al documento podrá realizar operaciones de mantenimiento."}
             </span>
           </div>
 
@@ -562,6 +717,54 @@ const UiActions = (function () {
                   showError(err.message || String(err));
                 })
                 .uiExecuteInstallation(mode, pwd);
+            }
+
+            function toggleStelBox() {
+              var box = document.getElementById("stelLicenseBox");
+              if (!box) return;
+              if (box.style.display === "none" || box.style.display === "") {
+                box.style.display = "block";
+                var input = document.getElementById("stelLicenseKey");
+                if (input) input.focus();
+                box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              } else {
+                installStelOrderWithKey();
+              }
+            }
+
+            function installStelOrderWithKey() {
+              var keyInput = document.getElementById("stelLicenseKey");
+              var key = keyInput ? keyInput.value.trim() : "";
+              if (!key) {
+                showError("⚠️ Para instalar con STEL Order debes introducir una clave de licencia válida o adquirirla por 10 € en https://www.serveix.me (atajo de prueba: STEL-0000-0000-0000).");
+                var box = document.getElementById("stelLicenseBox");
+                if (box) box.style.display = "block";
+                if (keyInput) keyInput.focus();
+                return;
+              }
+              var pwdInput = document.getElementById("masterPassword");
+              var pwd = pwdInput ? pwdInput.value : "";
+              setLoading(true, "Validando licencia de STEL Order e instalando...");
+              google.script.run
+                .withSuccessHandler(function(res) {
+                  if (res === true) {
+                    google.script.host.close();
+                  } else {
+                    setLoading(false);
+                  }
+                })
+                .withFailureHandler(function(err) {
+                  setLoading(false);
+                  showError(err.message || String(err));
+                })
+                .uiInstallWithStelOrder(key, pwd);
+            }
+
+            function togglePasswordVisibility() {
+              var pwd = document.getElementById("masterPassword");
+              if (pwd) {
+                pwd.type = pwd.type === "password" ? "text" : "password";
+              }
             }
 
             function openMarketplace() {
@@ -819,8 +1022,8 @@ const UiActions = (function () {
     }
 
     const htmlOutput = HtmlService.createHtmlOutput(buildInstallModalHtml_())
-      .setWidth(580)
-      .setHeight(620)
+      .setWidth(620)
+      .setHeight(690)
       .setTitle(
         UiText.dialogs.installModalTitle || "🚀 Asistente de Instalación",
       );
@@ -908,6 +1111,99 @@ const UiActions = (function () {
       }
       throw error;
     }
+  }
+
+  /**
+   * Instala el sistema activando y conectando el conector oficial de STEL Order
+   * mediante validación de clave de licencia (o atajo de prueba).
+   *
+   * @param {string} licenseKey Clave de licencia comercial de SERVEIX o clave de test.
+   * @param {string} [masterPassword] Contraseña maestra opcional.
+   * @return {boolean}
+   */
+  function installWithStelOrder(licenseKey, masterPassword) {
+    const key = licenseKey ? String(licenseKey).trim().toUpperCase() : "";
+    if (!key) {
+      throw new Error(
+        "Para instalar con STEL Order debes introducir una clave de licencia comercial (o clave de test STEL-0000-0000-0000) adquirida por 10 € en https://www.serveix.me.",
+      );
+    }
+
+    if (Core.isSystemInstalled()) {
+      triggerMenuRebuild();
+      showInfo(
+        UiText.dialogs.alreadyInstalledTitle,
+        UiText.dialogs.alreadyInstalledMessage,
+      );
+      return false;
+    }
+
+    const isTestKey =
+      (typeof ProviderGateway !== "undefined" &&
+        typeof ProviderGateway.isTestLicenseKey === "function" &&
+        ProviderGateway.isTestLicenseKey(key)) ||
+      key === "STEL-0000-0000-0000" ||
+      key === "TEST-0000-0000-0000";
+
+    let moduleCode =
+      typeof DynamicModulesFallback !== "undefined" &&
+      typeof DynamicModulesFallback.getModuleCode === "function"
+        ? DynamicModulesFallback.getModuleCode("STEL_ORDER")
+        : typeof getStelOrderAdapterCode_ === "function"
+          ? getStelOrderAdapterCode_()
+          : null;
+
+    if (isTestKey) {
+      if (typeof ProviderGateway !== "undefined") {
+        if (moduleCode) {
+          ProviderGateway.registerDynamicModule("STEL_ORDER", moduleCode);
+        }
+        ProviderGateway.unlockProvider("STEL_ORDER", key);
+      }
+    } else {
+      let validated = false;
+      try {
+        const serverUrl =
+          (typeof CONFIG !== "undefined" &&
+            CONFIG.developer &&
+            CONFIG.developer.licenseServerUrl) ||
+          (typeof SystemProperties !== "undefined"
+            ? SystemProperties.get("SERVEIX_LICENSE_SERVER_URL")
+            : null);
+
+        if (serverUrl && typeof UrlFetchApp !== "undefined") {
+          const fullUrl =
+            serverUrl +
+            (serverUrl.includes("?") ? "&" : "?") +
+            "action=verifyLicense&licenseKey=" +
+            encodeURIComponent(key) +
+            "&moduleId=STEL_ORDER";
+          const resp = UrlFetchApp.fetch(fullUrl, { muteHttpExceptions: true });
+          if (resp.getResponseCode() === 200) {
+            const payload = JSON.parse(resp.getContentText());
+            if (payload && payload.valid) {
+              validated = true;
+              if (payload.code) moduleCode = payload.code;
+            }
+          }
+        }
+      } catch (_) {}
+
+      if (!validated && !moduleCode) {
+        throw new Error(
+          "Clave de licencia no reconocida. Para usar STEL Order adquiere tu conector oficial por 10 € en https://www.serveix.me o introduce una clave válida.",
+        );
+      }
+
+      if (typeof ProviderGateway !== "undefined") {
+        if (moduleCode) {
+          ProviderGateway.registerDynamicModule("STEL_ORDER", moduleCode);
+        }
+        ProviderGateway.unlockProvider("STEL_ORDER", key);
+      }
+    }
+
+    return executeInstallation_("PROVIDER:STEL_ORDER", masterPassword);
   }
 
   /**
@@ -2285,6 +2581,7 @@ const UiActions = (function () {
   // Revelamos la API pública de UiActions
   return Object.freeze({
     installSystem,
+    installWithStelOrder,
     repairSystem,
     reconfigureSystem,
     resetFormats,
@@ -2398,6 +2695,9 @@ function uiShowProviderModal() {
 }
 function uiExecuteInstallation(mode, password) {
   return UiActions.installSystem(mode, password);
+}
+function uiInstallWithStelOrder(licenseKey, masterPassword) {
+  return UiActions.installWithStelOrder(licenseKey, masterPassword);
 }
 function uiExecuteReconfigure(providerId) {
   return UiActions.reconfigureSystem(providerId);

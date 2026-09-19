@@ -1426,6 +1426,76 @@ const DevTests = (function () {
         );
       }
     }
+
+    // 5. Verificación de Asistente Modal de Instalación mejorado
+    if (
+      typeof UiActions !== "undefined" &&
+      typeof UiActions.buildInstallModalHtml === "function"
+    ) {
+      const modalHtml = UiActions.buildInstallModalHtml();
+
+      // a) No repite el título en <h2> (ya mostrado en la barra de Google Sheets)
+      assert(
+        !modalHtml.includes(
+          "<h2>🚀 Asistente de Instalación del Dashboard</h2>",
+        ),
+        "El modal de instalación no duplica el título del encabezado con h2 idéntico.",
+      );
+      assert(
+        modalHtml.includes("Bienvenido a la Configuración de tu Dashboard"),
+        "El modal de instalación muestra un encabezado de bienvenida limpio y no redundante.",
+      );
+
+      // b) Descripción ampliada con ejemplos reales de la empresa demo
+      assert(
+        modalHtml.includes("InnovaCloud Soluciones S.L.") &&
+          modalHtml.includes("43 facturas"),
+        "El modal de instalación describe detalladamente la empresa demo (InnovaCloud, 43 facturas, etc.).",
+      );
+
+      // c) Tarjeta destacada de Contraseña Maestra de Seguridad con toggle de visibilidad
+      assert(
+        modalHtml.includes("Contraseña Maestra de Seguridad") &&
+          modalHtml.includes("togglePasswordVisibility()"),
+        "El modal de instalación incluye la tarjeta de seguridad de contraseña maestra con botón de alternancia de visibilidad.",
+      );
+
+      // d) Oferta de STEL Order con aviso de pago de 10 € o clave de licencia
+      assert(
+        modalHtml.includes("10 €") &&
+          modalHtml.includes("serveix.me") &&
+          modalHtml.includes("installStelOrderWithKey()"),
+        "El modal de instalación presenta el conector de STEL Order detallando la licencia de 10 € y el campo de clave.",
+      );
+
+      // e) Funciones de instalación de STEL Order exportadas
+      assertEqual(
+        typeof UiActions.installWithStelOrder,
+        "function",
+        "UiActions exporta installWithStelOrder.",
+      );
+      assertEqual(
+        typeof uiInstallWithStelOrder,
+        "function",
+        "globalThis expone uiInstallWithStelOrder para Google Apps Script.",
+      );
+
+      // f) Validación de clave requerida
+      let keyError = false;
+      try {
+        UiActions.installWithStelOrder("");
+      } catch (e) {
+        keyError = true;
+        assert(
+          e.message.includes("10 €") || e.message.includes("STEL"),
+          "installWithStelOrder rechaza clave vacía indicando la adquisición de licencia por 10 €.",
+        );
+      }
+      assert(
+        keyError,
+        "installWithStelOrder lanza error si la clave está vacía.",
+      );
+    }
   }
 
   // ==========================================================================

@@ -1153,7 +1153,7 @@ const MockProvider = (function () {
     installation: Object.freeze({
       label: "Datos de ejemplo (InnovaCloud 1 año)",
       description:
-        "Crea una empresa completa con 13 meses de histórico contable, plantilla y tesorería.",
+        "Crea una empresa demo para probar el sistema («InnovaCloud Soluciones S.L.») con más de 1 año de vida: 43 facturas de ventas, 24 compras y gastos operativos, 5 empleados con nóminas y pagas extra, 6 cuentas bancarias con conciliación y previsión de tesorería a 12 meses.",
       seedSampleData: true,
       syncImmediately: true,
       credentials: Object.freeze({
