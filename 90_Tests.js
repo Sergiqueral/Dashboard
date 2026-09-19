@@ -1583,18 +1583,18 @@ const DevTests = (function () {
       "Hoja 'app_control' es invisible para el usuario.",
     );
 
-    // 2. Integridad de resolución dinámica en CONFIG.sheets
+    // 2. Integridad de resolución dinámica en SystemCatalog
     assert(
-      CONFIG.sheets && CONFIG.sheets.app_kpis === "App_KPIs",
-      "CONFIG.sheets.app_kpis resuelve a 'App_KPIs'.",
+      SystemCatalog.getSheetName("app_kpis") === "App_KPIs",
+      "SystemCatalog.getSheetName('app_kpis') resuelve a 'App_KPIs'.",
     );
     assert(
-      CONFIG.sheets && CONFIG.sheets.app_cashflow === "App_Cashflow",
-      "CONFIG.sheets.app_cashflow resuelve a 'App_Cashflow'.",
+      SystemCatalog.getSheetName("app_cashflow") === "App_Cashflow",
+      "SystemCatalog.getSheetName('app_cashflow') resuelve a 'App_Cashflow'.",
     );
     assert(
-      CONFIG.sheets && CONFIG.sheets.app_control === "App_Control",
-      "CONFIG.sheets.app_control resuelve a 'App_Control'.",
+      SystemCatalog.getSheetName("app_control") === "App_Control",
+      "SystemCatalog.getSheetName('app_control') resuelve a 'App_Control'.",
     );
 
     // 3. Validación de esquemas y perfiles
@@ -1688,7 +1688,9 @@ const DevTests = (function () {
       const mockFreshSs = {
         getId: () => "mock_ss_123",
         getSheetByName: (name) =>
-          name === CONFIG.sheets.config ? mockFreshSheet : null,
+          name === SystemCatalog.getSheetName(SystemCatalog.SHEET_KEYS.CONFIG)
+            ? mockFreshSheet
+            : null,
       };
 
       globalThis.SpreadsheetApp = {

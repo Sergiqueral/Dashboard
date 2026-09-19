@@ -120,7 +120,7 @@ const SyncGateway = (function () {
         : getSystemDataHeaders;
 
     ["sales", "purchases", "refunds", "expenses"].forEach((kind) => {
-      const sheetName = CONFIG.sheets[kind];
+      const sheetName = SystemCatalog.getSheetName(kind);
       const sheet = spreadsheet.getSheetByName(sheetName);
       if (!sheet) return;
 
@@ -146,7 +146,9 @@ const SyncGateway = (function () {
   function restoreDataSnapshot_(spreadsheet, snapshot) {
     Object.keys(snapshot).forEach((kind) => {
       const { dataStartRow, columnCount, rowCount, values } = snapshot[kind];
-      const sheet = spreadsheet.getSheetByName(CONFIG.sheets[kind]);
+      const sheet = spreadsheet.getSheetByName(
+        SystemCatalog.getSheetName(kind),
+      );
       if (!sheet) return;
 
       const oldRows = Math.max(sheet.getLastRow() - dataStartRow + 1, 0);

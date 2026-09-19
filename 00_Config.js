@@ -2,8 +2,8 @@
  * @file 00_Config.js
  * @description Nivel: Configuración del Sistema e Infraestructura (Capa Base).
  * Responsabilidad: Parámetros constantes, límites de ejecución, convenciones de nomenclatura,
- * identidad de plataforma, resiliencia HTTP y puente dinámico al catálogo del sistema.
- * @version 2.3.2
+ * identidad de plataforma y resiliencia HTTP.
+ * @version 2.4.0
  */
 
 /**
@@ -13,9 +13,8 @@
 const CONFIG = (function () {
   /**
    * @private
-   * Cachés privadas para optimización de memoria RAM y ciclos de CPU.
+   * Caché privada para optimización de memoria RAM y ciclos de CPU.
    */
-  let _cachedSheets = null;
   let _cachedPartner = undefined; // 'undefined' permite cachear 'null' como respuesta válida
 
   /**
@@ -130,37 +129,6 @@ const CONFIG = (function () {
       minCashProtected: 2000,
     }),
 
-    // ==========================================================================
-    // 5. PUENTE AL CATÁLOGO Y GESTIÓN DE CACHÉ
-    // ==========================================================================
-
-    /**
-     * @function sheets
-     * @description Puente dinámico memoizado hacia SystemCatalog.
-     * @returns {Object|null}
-     */
-    get sheets() {
-      if (!_cachedSheets) {
-        _cachedSheets =
-          typeof SystemCatalog !== "undefined"
-            ? SystemCatalog.getNamesMap()
-            : null;
-      }
-      return _cachedSheets;
-    },
-
-    /**
-     * @function invalidateSheetsCache
-     * @description Invalida la caché del catálogo de hojas (mantiene retrocompatibilidad).
-     */
-    invalidateSheetsCache: function () {
-      _cachedSheets = null;
-    },
-
-    /**
-     * @function invalidatePartnerCache
-     * @description Invalida la caché del proveedor activo si cambia en tiempo de ejecución.
-     */
     invalidatePartnerCache: function () {
       _cachedPartner = undefined;
     },
@@ -170,7 +138,6 @@ const CONFIG = (function () {
      * @description Purga todas las cachés en memoria del sistema.
      */
     invalidateCaches: function () {
-      _cachedSheets = null;
       _cachedPartner = undefined;
     },
   });

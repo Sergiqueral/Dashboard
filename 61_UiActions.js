@@ -2249,9 +2249,9 @@ const UiActions = (function () {
     if (!e || !e.range) return false;
     const sheet = e.range.getSheet();
     const configSheetName =
-      (typeof CONFIG !== "undefined" &&
-        CONFIG.sheets &&
-        CONFIG.sheets.config) ||
+      (typeof SystemCatalog !== "undefined" &&
+        typeof SystemCatalog.getSheetName === "function" &&
+        SystemCatalog.getSheetName("config")) ||
       "Ajustes";
 
     if (sheet.getName() !== configSheetName) return false;

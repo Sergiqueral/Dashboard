@@ -62,7 +62,10 @@ const DashboardCore = (function () {
     // REUTILIZACIÓN IN-PLACE: Reutilizar la hoja Dashboard existente sin destruir su sheetId
     // Evita dejar IDs residuales obsoletos o desincronizar la pestaña activa del usuario
     // --------------------------------------------------------------------------
-    let dashboard = ss ? ss.getSheetByName(CONFIG.sheets.dashboard) : null;
+    const dashboardSheetName = SystemCatalog.getSheetName(
+      SystemCatalog.SHEET_KEYS.DASHBOARD,
+    );
+    let dashboard = ss ? ss.getSheetByName(dashboardSheetName) : null;
     if (
       !dashboard &&
       ss &&
@@ -71,15 +74,13 @@ const DashboardCore = (function () {
     ) {
       try {
         const freshSs = SpreadsheetApp.openById(ss.getId());
-        dashboard = freshSs
-          ? freshSs.getSheetByName(CONFIG.sheets.dashboard)
-          : null;
+        dashboard = freshSs ? freshSs.getSheetByName(dashboardSheetName) : null;
         if (dashboard) ss = freshSs;
       } catch (e) {}
     }
 
     if (!dashboard) {
-      dashboard = ss.insertSheet(CONFIG.sheets.dashboard, 1);
+      dashboard = ss.insertSheet(dashboardSheetName, 1);
     } else {
       // TEARDOWN PREVIO: Limpieza defensiva del lienzo del Dashboard antes de repintar.
       // Se utiliza try-catch para absorber excepciones no críticas (ej: permisos insuficientes de edición,
@@ -1587,9 +1588,9 @@ const DashboardCore = (function () {
 
     let matrizDatos = [];
     const matrizSheetName =
-      (typeof CONFIG !== "undefined" &&
-        CONFIG.sheets &&
-        CONFIG.sheets.cashflow_engine) ||
+      (typeof SystemCatalog !== "undefined" &&
+        typeof SystemCatalog.getSheetName === "function" &&
+        SystemCatalog.getSheetName(SystemCatalog.SHEET_KEYS.CASHFLOW_ENGINE)) ||
       "Matriz_Cashflow";
     const matrizSheet = ss.getSheetByName(matrizSheetName);
     if (matrizSheet) matrizDatos = matrizSheet.getDataRange().getValues();

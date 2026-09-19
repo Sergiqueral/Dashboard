@@ -12,8 +12,11 @@ const AppSheetBridge = (function () {
    * @private
    */
   function getSheetName_(key, fallback) {
-    if (typeof CONFIG !== "undefined" && CONFIG.sheets && CONFIG.sheets[key]) {
-      return CONFIG.sheets[key];
+    if (
+      typeof SystemCatalog !== "undefined" &&
+      typeof SystemCatalog.getSheetName === "function"
+    ) {
+      return SystemCatalog.getSheetName(key, fallback);
     }
     return fallback;
   }

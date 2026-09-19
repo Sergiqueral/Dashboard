@@ -21,12 +21,15 @@ const Core = (function () {
    * PRIVADA: Reutiliza la hoja vacía predeterminada como Dashboard cuando es seguro.
    */
   function prepareDefaultSheet_(ss) {
-    if (ss.getSheetByName(CONFIG.sheets.dashboard)) return;
+    const dashboardName = SystemCatalog.getSheetName(
+      SystemCatalog.SHEET_KEYS.DASHBOARD,
+    );
+    if (ss.getSheetByName(dashboardName)) return;
     const sheets = ss.getSheets();
     if (sheets.length !== 1) return;
     const defaultSheet = sheets[0];
     if (isBlankDefaultSheet_(defaultSheet, sheets.length))
-      defaultSheet.setName(CONFIG.sheets.dashboard);
+      defaultSheet.setName(dashboardName);
   }
 
   /**
@@ -54,7 +57,10 @@ const Core = (function () {
       if (!hasProp) return false;
       try {
         const ss = SpreadsheetApp.getActiveSpreadsheet();
-        return Boolean(ss && ss.getSheetByName(CONFIG.sheets.dashboard));
+        const dashboardName = SystemCatalog.getSheetName(
+          SystemCatalog.SHEET_KEYS.DASHBOARD,
+        );
+        return Boolean(ss && ss.getSheetByName(dashboardName));
       } catch (e) {
         return hasProp;
       }
@@ -72,7 +78,10 @@ const Core = (function () {
       if (!hasProp) return false;
       try {
         const ss = SpreadsheetApp.getActiveSpreadsheet();
-        return Boolean(ss && !ss.getSheetByName(CONFIG.sheets.dashboard));
+        const dashboardName = SystemCatalog.getSheetName(
+          SystemCatalog.SHEET_KEYS.DASHBOARD,
+        );
+        return Boolean(ss && !ss.getSheetByName(dashboardName));
       } catch (e) {
         return false;
       }
@@ -414,7 +423,7 @@ const Core = (function () {
       }
       if (!ss) return;
 
-      const managedNames = new Set(Object.values(CONFIG.sheets));
+      const managedNames = new Set(SystemCatalog.getManagedNames());
       managedNames.add("Instrucciones");
       managedNames.add("Instruccuiones");
       managedNames.add("Manual");
@@ -635,7 +644,10 @@ const Core = (function () {
         } catch (e) {}
       }
 
-      const config = ss.getSheetByName(CONFIG.sheets.config);
+      const configSheetName = SystemCatalog.getSheetName(
+        SystemCatalog.SHEET_KEYS.CONFIG,
+      );
+      const config = ss.getSheetByName(configSheetName);
       if (config && config.getLastRow() <= 1) populateFn();
 
       _sheetsEnsuredThisRun = true;

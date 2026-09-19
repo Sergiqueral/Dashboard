@@ -282,7 +282,7 @@ const Installation = (function () {
         const freshSs = ss || SpreadsheetApp.getActiveSpreadsheet();
         if (freshSs) {
           const dashboardSheet = freshSs.getSheetByName(
-            CONFIG.sheets.dashboard,
+            SystemCatalog.getSheetName(SystemCatalog.SHEET_KEYS.DASHBOARD),
           );
           if (dashboardSheet) {
             freshSs.setActiveSheet(dashboardSheet);
@@ -420,7 +420,7 @@ const Installation = (function () {
 
   function findSurplusSheets_() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const managedNames = Object.values(CONFIG.sheets);
+    const managedNames = SystemCatalog.getManagedNames();
     return ss
       .getSheets()
       .map((sheet) => sheet.getName())
@@ -435,7 +435,9 @@ const Installation = (function () {
     let placeholderId = null;
     try {
       const placeholder =
-        ss.getSheetByName(CONFIG.sheets.dashboard) || ss.getSheets()[0];
+        ss.getSheetByName(
+          SystemCatalog.getSheetName(SystemCatalog.SHEET_KEYS.DASHBOARD),
+        ) || ss.getSheets()[0];
       if (placeholder) placeholderId = placeholder.getSheetId();
     } catch (e) {}
 
@@ -932,7 +934,10 @@ const Installation = (function () {
 
   function refreshConfigSheet_() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const configSheet = ss.getSheetByName(CONFIG.sheets.config);
+    const configSheetName = SystemCatalog.getSheetName(
+      SystemCatalog.SHEET_KEYS.CONFIG,
+    );
+    const configSheet = ss.getSheetByName(configSheetName);
     if (!configSheet) return;
 
     const template = BodyTemplates.getTemplate(
@@ -1048,10 +1053,11 @@ const Installation = (function () {
     }
 
     // 3. Identificar hojas a destruir
-    const managedNames = Object.values(CONFIG.sheets);
-    const namesToDelete = managedNames.filter(
-      (name) => name !== CONFIG.sheets.log,
+    const managedNames = SystemCatalog.getManagedNames();
+    const logSheetName = SystemCatalog.getSheetName(
+      SystemCatalog.SHEET_KEYS.LOG,
     );
+    const namesToDelete = managedNames.filter((name) => name !== logSheetName);
 
     // 4. Salvaguardar que el libro conserve al menos una hoja visible antes de borrar
     Core.preventEmptySpreadsheet(namesToDelete);

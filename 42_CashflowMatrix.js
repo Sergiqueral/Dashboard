@@ -14,7 +14,7 @@ const CashflowMatrix = (function () {
   const MIN_FORECAST_MONTHS = 12;
 
   /**
-   * Resuelve el nombre dinámico de una hoja desde CONFIG.sheets (conectado a 01_SheetCatalog.js).
+   * Resuelve el nombre dinámico de una hoja desde SystemCatalog.
    * Elimina magic strings cumpliendo con el principio DRY.
    * @private
    * @param {string} key - Clave canónica del catálogo (ej. "sales", "fixed_expenses", "cashflow_engine").
@@ -22,8 +22,11 @@ const CashflowMatrix = (function () {
    * @returns {string}
    */
   function getSheetName_(key, fallback) {
-    if (typeof CONFIG !== "undefined" && CONFIG.sheets && CONFIG.sheets[key]) {
-      return CONFIG.sheets[key];
+    if (
+      typeof SystemCatalog !== "undefined" &&
+      typeof SystemCatalog.getSheetName === "function"
+    ) {
+      return SystemCatalog.getSheetName(key, fallback);
     }
     return fallback;
   }

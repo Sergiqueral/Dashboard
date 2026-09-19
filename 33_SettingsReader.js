@@ -168,8 +168,11 @@ const SettingsReader = (function () {
         ? SpreadsheetApp.getActiveSpreadsheet()
         : null);
 
+    const configSheetName = SystemCatalog.getSheetName(
+      SystemCatalog.SHEET_KEYS.CONFIG,
+    );
     let sheet = spreadsheet
-      ? spreadsheet.getSheetByName(CONFIG.sheets.config)
+      ? spreadsheet.getSheetByName(configSheetName)
       : null;
 
     // Resiliencia ante creación en la misma ejecución (Sheets API batchUpdate):
@@ -184,15 +187,13 @@ const SettingsReader = (function () {
     ) {
       try {
         const freshSs = SpreadsheetApp.openById(spreadsheet.getId());
-        sheet = freshSs ? freshSs.getSheetByName(CONFIG.sheets.config) : null;
+        sheet = freshSs ? freshSs.getSheetByName(configSheetName) : null;
         if (sheet) spreadsheet = freshSs;
       } catch (e) {}
     }
 
     if (!sheet)
-      throw new Error(
-        `No existe la hoja de configuración ${CONFIG.sheets.config}.`,
-      );
+      throw new Error(`No existe la hoja de configuración ${configSheetName}.`);
 
     const layout =
       typeof SettingsLayout !== "undefined" ? SettingsLayout : SETTINGS_LAYOUT;

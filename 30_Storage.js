@@ -23,10 +23,10 @@ const Storage = (function () {
   function replaceData(data) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const mapping = {
-      sales: CONFIG.sheets.sales,
-      purchases: CONFIG.sheets.purchases,
-      refunds: CONFIG.sheets.refunds,
-      expenses: CONFIG.sheets.expenses,
+      sales: SystemCatalog.getSheetName(SystemCatalog.SHEET_KEYS.SALES),
+      purchases: SystemCatalog.getSheetName(SystemCatalog.SHEET_KEYS.PURCHASES),
+      refunds: SystemCatalog.getSheetName(SystemCatalog.SHEET_KEYS.REFUNDS),
+      expenses: SystemCatalog.getSheetName(SystemCatalog.SHEET_KEYS.EXPENSES),
     };
 
     Object.keys(mapping).forEach((kind) => {
@@ -90,15 +90,18 @@ const Storage = (function () {
    */
   function logEvent(result, action, records, durationMs, details) {
     try {
+      const logSheetName = SystemCatalog.getSheetName(
+        SystemCatalog.SHEET_KEYS.LOG,
+      );
       let ss = SpreadsheetApp.getActiveSpreadsheet();
-      let sheet = ss ? ss.getSheetByName(CONFIG.sheets.log) : null;
+      let sheet = ss ? ss.getSheetByName(logSheetName) : null;
 
       // Si no se encuentra en el objeto en memoria, intentamos refrescar vía openById
       // por si la hoja fue creada en la misma ejecución mediante Sheets API (batchUpdate)
       if (!sheet && ss) {
         try {
           const freshSs = SpreadsheetApp.openById(ss.getId());
-          sheet = freshSs.getSheetByName(CONFIG.sheets.log);
+          sheet = freshSs.getSheetByName(logSheetName);
           if (sheet) ss = freshSs;
         } catch (e) {}
       }
@@ -117,7 +120,7 @@ const Storage = (function () {
           // forzamos recarga definitiva de la hoja ya existente en Google Sheets
           try {
             sheet = SpreadsheetApp.openById(ss.getId()).getSheetByName(
-              CONFIG.sheets.log,
+              logSheetName,
             );
           } catch (ignored) {}
         }
