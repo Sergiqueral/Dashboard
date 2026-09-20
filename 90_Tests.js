@@ -1437,12 +1437,12 @@ const DevTests = (function () {
       // a) No repite el título en <h2> (ya mostrado en la barra de Google Sheets)
       assert(
         !modalHtml.includes(
-          "<h2>🚀 Asistente de Instalación del Dashboard</h2>",
+          "<h2>🚀 Asistente de instalación del dashboard</h2>",
         ),
         "El modal de instalación no duplica el título del encabezado con h2 idéntico.",
       );
       assert(
-        modalHtml.includes("Bienvenido a la Configuración de tu Dashboard"),
+        modalHtml.includes("Configura tu dashboard"),
         "El modal de instalación muestra un encabezado de bienvenida limpio y no redundante.",
       );
 
@@ -1453,9 +1453,9 @@ const DevTests = (function () {
         "El modal de instalación describe detalladamente la empresa demo (InnovaCloud, 43 facturas, etc.).",
       );
 
-      // c) Tarjeta destacada de Contraseña Maestra de Seguridad con toggle de visibilidad
+      // c) Tarjeta destacada de Contraseña maestra de seguridad con toggle de visibilidad
       assert(
-        modalHtml.includes("Contraseña Maestra de Seguridad") &&
+        modalHtml.includes("Contraseña maestra de seguridad") &&
           modalHtml.includes("togglePasswordVisibility()"),
         "El modal de instalación incluye la tarjeta de seguridad de contraseña maestra con botón de alternancia de visibilidad.",
       );

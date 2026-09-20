@@ -525,7 +525,7 @@ const UiActions = (function () {
             : opt.description || "";
           const btnText = isDemo
             ? UiText.dialogs.installModalDemoButton ||
-              "🧪 Instalar Empresa Demo"
+              "🧪 Instalar empresa demo"
             : `${symbol} Instalar ${opt.label}`;
 
           return `
@@ -635,7 +635,7 @@ const UiActions = (function () {
             <div style="display:flex; align-items:center; gap:8px;">
               <span style="font-size:1.15rem;">📊</span>
               <span style="font-size:1.05rem; font-weight:700; color:${p.neutralDarkText};">
-                Bienvenido a la Configuración de tu Dashboard
+                Configura tu dashboard
               </span>
             </div>
             <p>${UiText.dialogs.installModalSubtitle || "Selecciona cómo deseas inicializar tu panel de control financiero:"}</p>
@@ -649,7 +649,7 @@ const UiActions = (function () {
               <div class="opt-card-header">
                 <div class="opt-card-title">
                   <span class="opt-symbol">🌱</span>
-                  <span>${UiText.dialogs.installModalCleanTitle || "Instalación en Blanco"}</span>
+                  <span>${UiText.dialogs.installModalCleanTitle || "Instalación en blanco"}</span>
                 </div>
                 <span class="badge-status badge-recommended">${UiText.dialogs.installModalCleanBadge || "Comenzar desde cero"}</span>
               </div>
@@ -658,7 +658,7 @@ const UiActions = (function () {
               </p>
               <div class="opt-card-footer">
                 <button class="btn btn-primary" onclick="install('CLEAN')">
-                  ${UiText.dialogs.installModalCleanButton || "🌱 Comenzar en Blanco"}
+                  ${UiText.dialogs.installModalCleanButton || "🌱 Comenzar en blanco"}
                 </button>
               </div>
             </div>
@@ -672,12 +672,12 @@ const UiActions = (function () {
           <div class="password-section">
             <div class="password-header">
               <label class="password-label" for="masterPassword">
-                🛡️ ${UiText.dialogs.installModalPasswordLabel || "Contraseña Maestra de Seguridad"}
+                🛡️ ${UiText.dialogs.installModalPasswordLabel || "Contraseña maestra de seguridad"}
               </label>
               <span class="password-tag">${UiText.dialogs.installModalPasswordBadge || "Opcional pero Recomendada"}</span>
             </div>
             <p class="password-desc">
-              ${UiText.dialogs.installModalPasswordDesc || "Protege el Dashboard contra desinstalaciones accidentales, borrado de fórmulas y reseteo no autorizado si compartes esta hoja con otros usuarios."}
+              ${UiText.dialogs.installModalPasswordDesc || "Protege el Dashboard si compartes esta hoja con otros usuarios."}
             </p>
             <div class="password-input-wrapper">
               <input type="password" id="masterPassword" class="password-input" placeholder="${UiText.dialogs.installModalPasswordPlaceholder || "Escribe una contraseña maestra o déjala vacía..."}" />
@@ -686,7 +686,7 @@ const UiActions = (function () {
               </button>
             </div>
             <span class="password-help">
-              💡 ${UiText.dialogs.installModalPasswordHelp || "Si la dejas en blanco, cualquier usuario con acceso de edición al documento podrá realizar operaciones de mantenimiento."}
+              💡 ${UiText.dialogs.installModalPasswordHelp || "Déjala en blanco para que cualquier usuario pueda realizar operaciones de mantenimiento."}
             </span>
           </div>
 
@@ -998,7 +998,7 @@ const UiActions = (function () {
   }
 
   /**
-   * Abre la ventana modal interactiva del Asistente de Instalación del Dashboard.
+   * Abre la ventana modal interactiva del 🚀 Asistente de instalación del dashboard.
    * @return {boolean}
    */
   function showInstallModal() {

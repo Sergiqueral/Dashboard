@@ -62,41 +62,41 @@ const UiText = (function () {
         "El Dashboard está instalado y listo para usar.\n\n💡 ¿Utilizas un software de facturación o ERP? Puedes conectar tus facturas y cobros automáticamente consultando los conectores disponibles en el menú «🚀 Conectores ERP y Ofertas» o en https://www.serveix.me.",
 
       // Asistentes Modales Visuales en HTML (Onboarding y Proveedores)
-      installModalTitle: "Asistente de Instalación del Dashboard",
+      installModalTitle: "🚀 Asistente de instalación del dashboard",
       installModalSubtitle:
         "Selecciona cómo deseas inicializar tu panel de control de tesorería y finanzas:",
       installModalInstalling: "Instalando sistema...",
       installModalCleanBadge: "Comenzar desde cero",
-      installModalCleanTitle: "Instalación en Blanco",
+      installModalCleanTitle: "Instalación en blanco",
       installModalCleanDesc:
         "Estructura completa de tesorería y finanzas sin datos ficticios ni proveedor. Ideal para introducir tus datos manualmente o conectar tu software más adelante.",
-      installModalCleanButton: "🌱 Comenzar en Blanco",
+      installModalCleanButton: "🌱 Comenzar en blanco",
       installModalDemoBadge: "Datos de ejemplo",
-      installModalDemoTitle: "Empresa Demo (InnovaCloud 1 año)",
+      installModalDemoTitle: "Empresa demo (InnovaCloud 1 año)",
       installModalDemoDesc:
         "Crea una empresa demo para probar el sistema. Perfecto para evaluar todos los gráficos, widgets CFO y alertas sin configurar nada.",
-      installModalDemoButton: "🧪 Instalar Empresa Demo",
+      installModalDemoButton: "🧪 Instalar empresa demo",
       installModalMarketplaceBadge: "Sincronización Automática",
       installModalMarketplaceTitle: "Conectores ERP y Extensiones Oficiales",
       installModalMarketplaceDesc:
         "Conecta tu software de facturación (STEL Order, Holded, etc.) para descargar tus facturas y cobros en tiempo real.",
       installModalMarketplaceButton: "🛒 Explorar Catálogo de Conectores",
-      installModalPasswordLabel: "Contraseña Maestra de Seguridad",
+      installModalPasswordLabel: "Contraseña maestra de seguridad",
       installModalPasswordBadge: "Opcional pero Recomendada",
       installModalPasswordDesc:
-        "Protege el Dashboard contra desinstalaciones accidentales, borrado de fórmulas y reseteo no autorizado si compartes esta hoja con otros usuarios.",
+        "Protege el Dashboard si compartes esta hoja con otros usuarios.",
       installModalPasswordPlaceholder:
         "Escribe una contraseña maestra o déjala vacía...",
       installModalPasswordHelp:
-        "Si la dejas en blanco, cualquier usuario con acceso de edición al documento podrá realizar operaciones de mantenimiento.",
+        "Déjala en blanco para que cualquier usuario pueda realizar operaciones de mantenimiento.",
       installModalStelTitle: "Conector STEL Order",
       installModalStelBadge: "10 € / Licencia requerida",
       installModalStelDesc:
         "Sincroniza en tiempo real tus facturas, recibos de clientes, proveedores y tesorería directamente desde tu cuenta de STEL Order.",
       installModalStelWarning:
-        "Requiere adquirir la licencia oficial por 10 € (pago único de por vida con soporte) en serveix.me o introducir una clave de licencia válida si ya dispones de una.",
+        "Requiere una licencia por 10 € (pago único de por vida con soporte).",
       installModalStelButton: "🦍 Instalar con datos de STEL Order",
-      installModalStelBuyButton: "🛒 Comprar Licencia (10 €)",
+      installModalStelBuyButton: "🛒 Comprar licencia (10 €)",
 
       providerModalTitle: "🔌 Conectar o Cambiar Proveedor de Datos",
       providerModalSubtitle:

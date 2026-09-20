@@ -1151,9 +1151,9 @@ const MockProvider = (function () {
     apiKeyProperty: "MOCK_API_KEY",
     baseUrlProperty: "MOCK_BASE_URL",
     installation: Object.freeze({
-      label: "Datos de ejemplo (InnovaCloud 1 año)",
+      label: "Datos de ejemplo",
       description:
-        "Crea una empresa demo para probar el sistema («InnovaCloud Soluciones S.L.») con más de 1 año de vida: 43 facturas de ventas, 24 compras y gastos operativos, 5 empleados con nóminas y pagas extra, 6 cuentas bancarias con conciliación y previsión de tesorería a 12 meses.",
+        "Crea una empresa demo para probar el sistema con facturas de ventas, compras y gastos operativos, empleados con nóminas y pagas extra, cuentas bancarias con conciliación y previsión de tesorería.",
       seedSampleData: true,
       syncImmediately: true,
       credentials: Object.freeze({
