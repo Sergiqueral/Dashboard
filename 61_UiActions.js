@@ -579,12 +579,12 @@ const UiActions = (function () {
 
           <div id="stelLicenseBox" style="display:none; margin-top:10px; padding:10px 12px; background:#faf5ff; border:1px solid #e9d5ff; border-radius:7px;">
             <div style="font-size:0.78rem; font-weight:700; color:#581c87; margin-bottom:4px;">
-              🔑 Clave de Licencia de STEL Order:
+              🔑 Clave de licencia de STEL Order:
             </div>
             <div style="display:flex; gap:6px; margin-bottom:4px;">
               <input type="text" id="stelLicenseKey" placeholder="STEL-XXXX-XXXX o STEL-0000-0000-0000" onkeydown="if(event.key==='Enter'){event.preventDefault(); installStelOrderWithKey();}" style="flex:1; padding:6px 9px; font-size:0.8rem; border:1px solid #c084fc; border-radius:5px; text-transform:uppercase; outline:none;" />
               <button type="button" class="btn" style="background:#7e22ce; color:#fff;" onclick="installStelOrderWithKey()">
-                Validar e Instalar
+                Validar e instalar
               </button>
             </div>
             <small style="font-size:0.7rem; color:#6b21a8;">
@@ -635,10 +635,9 @@ const UiActions = (function () {
             <div style="display:flex; align-items:center; gap:8px;">
               <span style="font-size:1.15rem;">📊</span>
               <span style="font-size:1.05rem; font-weight:700; color:${p.neutralDarkText};">
-                Configura tu dashboard
+                Selecciona cómo deseas inicializar tu panel de control financiero:
               </span>
             </div>
-            <p>${UiText.dialogs.installModalSubtitle || "Selecciona cómo deseas inicializar tu panel de control financiero:"}</p>
           </div>
 
           <div id="errorBanner" class="error-banner"></div>
